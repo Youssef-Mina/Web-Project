@@ -8,6 +8,7 @@ const Category = require("../models/Category");
 const MenuItem = require("../models/MenuItem");
 const Order = require("../models/Order");
 const { priceOrder, validateItems, PricingError } = require("../services/pricing");
+const paymob = require("../services/paymob");
 
 const router = express.Router();
 
@@ -157,6 +158,87 @@ router.post("/orders", async (req, res, next) => {
     if (err instanceof PricingError) {
       const { status, message, code, items } = err;
       return res.status(status).json({ error: message, ...(code && { code }), ...(items && { items }) });
+    }
+    next(err);
+  }
+});
+
+const ORDER_NOT_FOUND = "Order not found";
+
+// Lines of the order that are no longer on the menu or are sold out now.
+async function unavailableLines(order) {
+  const menuItems = await MenuItem.find({
+    restaurantId: order.restaurantId,
+    _id: { $in: order.items.map((line) => line.menuItemId) }
+  }).select("isAvailable");
+  const available = new Set(menuItems.filter((item) => item.isAvailable).map((item) => String(item._id)));
+  return order.items.filter((line) => !available.has(String(line.menuItemId)));
+}
+
+// POST /api/public/orders/:id/pay
+// body { trackingToken } -> 200 { checkoutUrl }
+// Only starts a Paymob checkout. The order becomes paid only from a verified Paymob callback.
+router.post("/orders/:id/pay", async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { trackingToken } = req.body ?? {};
+
+    if (typeof trackingToken !== "string" || !TOKEN_PATTERN.test(trackingToken)) {
+      return res.status(400).json({ error: "trackingToken is missing or invalid" });
+    }
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ error: ORDER_NOT_FOUND });
+    }
+
+    // A wrong token looks exactly like a missing order
+    const order = await Order.findOne({ _id: id, trackingToken }).select("+paymobClientSecret");
+    if (!order) {
+      return res.status(404).json({ error: ORDER_NOT_FOUND });
+    }
+    if (order.status !== "pending_payment") {
+      return res.status(409).json({ error: "This order is not waiting for payment" });
+    }
+
+    const missing = await unavailableLines(order);
+    if (missing.length) {
+      return res.status(409).json({
+        error: "Some items are sold out",
+        code: "ITEMS_UNAVAILABLE",
+        items: missing.map((line) => ({ id: String(line.menuItemId), name: line.name }))
+      });
+    }
+
+    // Paymob accepts one intention per order reference: a second "Pay" reuses the first.
+    if (order.paymobClientSecret) {
+      return res.json({ checkoutUrl: paymob.checkoutUrlFor(order.paymobClientSecret) });
+    }
+
+    let payment;
+    try {
+      payment = await paymob.createPayment(order); // amount = order.totalPiastres from the DB
+    } catch (err) {
+      // A double tap raced us: the other request created the intention and saved it.
+      const winner = await Order.findById(order._id).select("+paymobClientSecret");
+      if (winner?.status === "pending_payment" && winner.paymobClientSecret) {
+        return res.json({ checkoutUrl: paymob.checkoutUrlFor(winner.paymobClientSecret) });
+      }
+      throw err;
+    }
+
+    const saved = await Order.findOneAndUpdate(
+      { _id: order._id, status: "pending_payment", paymobClientSecret: { $exists: false } },
+      { $set: { paymobOrderId: payment.paymobOrderId, paymobClientSecret: payment.clientSecret } },
+      { new: true }
+    );
+    if (!saved) {
+      return res.status(409).json({ error: "This order is not waiting for payment" });
+    }
+
+    res.json({ checkoutUrl: payment.checkoutUrl });
+  } catch (err) {
+    if (err instanceof paymob.PaymobError) {
+      console.error(err.message, err.details ?? "");
+      return res.status(500).json({ error: "Card payment is unavailable right now. Please try again." });
     }
     next(err);
   }
