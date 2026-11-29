@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { Chime } from './chime';
 import { StaffOrder } from './staff-order-api';
+import { isTableNumber, tableLabel } from './table-label';
 
 export const BOARD_POLL_MS = 5000;
 /** How long a new ticket stays highlighted. */
@@ -20,6 +21,7 @@ const paidTime = (order: StaffOrder) => Date.parse(order.paidAt ?? order.created
 })
 export class KitchenBoard implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
+  protected readonly isTableNumber = isTableNumber;
   private readonly router = inject(Router);
   private readonly chime = inject(Chime);
   private readonly title = inject(Title);
@@ -111,7 +113,7 @@ export class KitchenBoard implements OnInit, OnDestroy {
   protected async advance(order: StaffOrder): Promise<void> {
     if (this.saving().has(order._id)) return;
     const status = order.status === 'paid' ? 'preparing' : 'ready';
-    const failed = `Table ${order.tableNumber} was not updated. Check the connection and try again.`;
+    const failed = `${tableLabel(order.tableNumber)} was not updated. Check the connection and try again.`;
     this.saving.update((ids) => new Set(ids).add(order._id));
     this.say('');
 

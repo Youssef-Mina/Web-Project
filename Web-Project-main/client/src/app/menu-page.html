@@ -19,7 +19,7 @@
   <header class="masthead">
     <div class="masthead-row">
       <h1 class="restaurant">{{ s.data.restaurant.name }}</h1>
-      <span class="table-chip">Table {{ s.data.table.number }}</span>
+      <span class="table-chip">{{ label(s.data.table.number) }}</span>
     </div>
 
     @if (s.data.menu.length > 1) {

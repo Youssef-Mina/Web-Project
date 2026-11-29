@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { StaffOrder } from './staff-order-api';
+import { isTableNumber, tableLabel } from './table-label';
 
 export const WAITER_POLL_MS = 5000;
 const NOTICE_MS = 8000;
@@ -19,6 +20,7 @@ const readyTime = (order: StaffOrder) =>
 })
 export class WaiterBoard implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
+  protected readonly isTableNumber = isTableNumber;
   private readonly router = inject(Router);
   private readonly title = inject(Title);
 
@@ -90,7 +92,7 @@ export class WaiterBoard implements OnInit, OnDestroy {
 
   protected async serve(order: StaffOrder): Promise<void> {
     if (this.saving().has(order._id)) return;
-    const failed = `Table ${order.tableNumber} was not updated. Check the connection and try again.`;
+    const failed = `${tableLabel(order.tableNumber)} was not updated. Check the connection and try again.`;
     this.saving.update((ids) => new Set(ids).add(order._id));
     this.say('');
 

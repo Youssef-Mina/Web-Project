@@ -4,7 +4,7 @@
     @if (cart.restaurantName()) {
       <div class="venue">
         <span class="restaurant">{{ cart.restaurantName() }}</span>
-        <span class="table-chip">Table {{ cart.tableNumber() }}</span>
+        <span class="table-chip">{{ label(cart.tableNumber()) }}</span>
       </div>
     }
   </div>

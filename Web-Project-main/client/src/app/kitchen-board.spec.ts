@@ -151,4 +151,14 @@ describe('KitchenBoard', () => {
     expect(tables(0)).toEqual(['1']);
     expect(root().textContent).toContain('Can’t reach the server');
   });
+
+  it('shows a named table without the word "Table"', async () => {
+    server();
+    orders = [order('Terrace 10', 'paid', 3), order('7', 'paid', 1)];
+    await render();
+    const labels = Array.from(root().querySelectorAll('p.table'), (p) =>
+      p.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(labels).toEqual(['Terrace 10', 'Table 7']);
+  });
 });

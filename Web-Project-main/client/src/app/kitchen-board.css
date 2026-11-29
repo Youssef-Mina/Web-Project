@@ -23,10 +23,13 @@ h2 { display: flex; justify-content: space-between; margin-bottom: 12px; padding
   align-items: start; }
 .ticket { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 3px solid #43574f;
   border-radius: 14px; background: var(--card); overflow-wrap: anywhere; }
-.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .table { color: var(--quiet); font-weight: 600; }
 .table b { display: block; color: #fff; font-size: 4.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
-.meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; color: var(--quiet);
+/* A name is longer than a number: smaller, and on a row of its own above the order code. */
+.table.named { flex: 1 0 100%; min-width: 0; }
+.table.named b { font-size: 2.5rem; line-height: 1.1; }
+.meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; color: var(--quiet); flex: none; margin-left: auto;
   font-size: 1.1rem; }
 .meta strong { padding: 2px 12px; border-radius: 6px; background: var(--new); color: var(--dark); }
 .code { color: #fff; font-size: 1.6rem; font-weight: 800; letter-spacing: 0.08em; }

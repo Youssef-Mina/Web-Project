@@ -93,7 +93,7 @@ export class TablesPage implements OnInit {
     if (!saved) return;
     this.replace(saved);
     this.renamingId.set('');
-    this.done.set(`${tableLabel(table)} is now ${tableLabel(saved)}. Print its new card.`);
+    this.done.set(`${tableLabel(table.number)} is now ${tableLabel(saved.number)}. Print its new card.`);
   }
 
   protected async toggleActive(table: ManagerTable): Promise<void> {
@@ -121,7 +121,7 @@ export class TablesPage implements OnInit {
     if (!saved) return;
     this.replace(saved);
     this.confirmingId.set('');
-    this.done.set(`${tableLabel(saved)} has a new QR code. Print its new card.`);
+    this.done.set(`${tableLabel(saved.number)} has a new QR code. Print its new card.`);
   }
 
   private replace(saved: ManagerTable): void {

@@ -13,6 +13,7 @@ const Table = require("../models/Table");
 const Category = require("../models/Category");
 const MenuItem = require("../models/MenuItem");
 const User = require("../models/User");
+const { tableLabel } = require("../services/tableLabel");
 
 const DEMO_PASSWORD = "demo-pass-123";
 const STAFF_ROLES = [
@@ -161,7 +162,7 @@ async function main() {
   for (const data of SAMPLE) {
     const { restaurant, tables, staff } = await seedRestaurant(data);
     for (const table of tables) {
-      console.log(`${restaurant.name} · Table ${table.number}`);
+      console.log(`${restaurant.name} · ${tableLabel(table.number)}`);
       console.log(`  ${baseUrl}/t/${table.qrToken}`);
     }
     console.log("  Staff logins:");

@@ -5,6 +5,7 @@ import { CartService } from './cart.service';
 import { EgpPipe } from './egp.pipe';
 import { TableMenu, fetchMenu } from './menu-api';
 import { STATUS_LABELS, SavedOrder, fetchOrder, forgetOrder, savedOrder } from './order-api';
+import { tableLabel } from './table-label';
 
 // The loader is injectable so tests can swap in a fake one.
 export const MENU_LOADER = new InjectionToken<(qrToken: string) => Promise<TableMenu>>('MENU_LOADER', {
@@ -29,6 +30,7 @@ export class MenuPage implements OnInit {
 
   protected readonly state = signal<MenuState>({ kind: 'loading' });
   protected readonly cart = inject(CartService);
+  protected readonly label = tableLabel;
   /** This table's latest order on this phone; status is '' until (or unless) the server answers. */
   protected readonly lastOrder = signal<(SavedOrder & { status: string }) | null>(null);
 
@@ -59,7 +61,7 @@ export class MenuPage implements OnInit {
     this.state.set({ kind: 'loading' });
     try {
       const data = await this.loadMenu(this.qrToken());
-      this.title.setTitle(`${data.restaurant.name} · Table ${data.table.number}`);
+      this.title.setTitle(`${data.restaurant.name} · ${tableLabel(data.table.number)}`);
       this.cart.setRestaurantInfo(data.restaurant.name, data.table.number);
       this.state.set({ kind: 'ready', data });
     } catch (err) {
