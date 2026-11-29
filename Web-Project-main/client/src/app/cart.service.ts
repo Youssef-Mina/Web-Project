@@ -92,6 +92,12 @@ export class CartService {
     if (this.cart()?.sent) this.save(this.lines());
   }
 
+  /** Puts the dishes of an order that can't be paid back into the cart. */
+  restore(lines: CartLine[], orderNote: string): void {
+    this._orderNote.set(orderNote);
+    this.save(lines);
+  }
+
   markSent(): void {
     const cart = this.cart();
     if (cart) this.store({ ...cart, sent: true });

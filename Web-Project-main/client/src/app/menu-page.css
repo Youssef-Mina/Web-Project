@@ -78,6 +78,19 @@
   font-weight: 500;
 }
 
+.order-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 20px;
+  background: var(--nile-wash);
+  color: var(--nile);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 /* Menu */
 .sheet {
   flex: 1;

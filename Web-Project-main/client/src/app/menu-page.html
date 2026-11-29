@@ -35,6 +35,17 @@
     <p class="closed" role="status">Ordering is unavailable right now.</p>
   }
 
+  @if (lastOrder(); as order) {
+    <a
+      class="order-banner"
+      [routerLink]="['/orders', order.orderId]"
+      [queryParams]="{ t: order.trackingToken }"
+    >
+      <span>Your order {{ order.shortCode }}{{ order.status ? ' · ' + order.status : '' }}</span>
+      <span aria-hidden="true">&#8594;</span>
+    </a>
+  }
+
   <main class="sheet" aria-live="polite">
     @for (category of s.data.menu; track category.id) {
       <section class="category" [id]="'cat-' + category.id">
