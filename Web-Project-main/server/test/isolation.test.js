@@ -79,6 +79,15 @@ test("no cookie -> 401 on staff and admin routes", async () => {
   }
 });
 
+test("login and /me include the restaurant name (null for platform_admin)", async () => {
+  const kitchen = await loginAs("kitchen@nile.test");
+  const me = await kitchen.get("/api/auth/me");
+  assert.deepEqual(me.body.restaurant, { name: "Nile Café" });
+
+  const login = await request(app).post("/api/auth/login").send({ email: "admin@platform.test", password: PASSWORD });
+  assert.equal(login.body.restaurant, null);
+});
+
 test("waiter on /api/admin -> 403", async () => {
   const waiter = await loginAs("waiter@nile.test");
   const res = await waiter.get("/api/admin/restaurants");
