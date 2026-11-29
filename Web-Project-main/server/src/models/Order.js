@@ -51,6 +51,11 @@ const orderSchema = new mongoose.Schema(
     status: { type: String, enum: STATUSES, default: "pending_payment" },
     trackingToken: { type: String, required: true, unique: true, default: newTrackingToken },
     clientRequestId: { type: String, required: true, unique: true },
+    // Set when the guest starts paying (POST /api/public/orders/:id/pay).
+    paymobOrderId: { type: String, trim: true },
+    // Paymob allows one intention per order reference, so a repeated "Pay" reuses it.
+    // Hidden by default: it opens this order's checkout.
+    paymobClientSecret: { type: String, select: false },
     statusHistory: [
       {
         _id: false,
