@@ -36,8 +36,9 @@ app.use("/api/auth", authRoutes);
 app.use("/api/staff", staffRoutes);
 app.use("/api/admin", adminRoutes);
 
-// Table QR codes open /t/<qrToken>: send the Angular app, which reads the token from the URL.
-app.get("/t/:qrToken", (req, res) => {
+// Table QR codes open /t/<qrToken>; staff use /login, /r/<page> and /admin.
+// All of them get the Angular app, which reads the URL and shows the right page.
+app.get(["/t/:qrToken", "/login", "/r/:page", "/admin"], (req, res) => {
   const indexFile = path.join(CLIENT_DIR, "index.html");
   if (!fs.existsSync(indexFile)) {
     return res.status(503).type("text").send("Client not built. Run npm run build in client/");

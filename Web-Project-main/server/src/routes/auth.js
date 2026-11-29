@@ -3,6 +3,7 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
 const User = require("../models/User");
+const Restaurant = require("../models/Restaurant");
 const { requireAuth, setAuthCookie, clearAuthCookie } = require("../middleware/auth");
 
 const router = express.Router();
@@ -22,7 +23,15 @@ const loginLimiter = rateLimit({
   message: { error: "Too many login attempts. Try again in 15 minutes" }
 });
 
-// POST /api/auth/login  { email, password } -> 200 { user } + httpOnly cookie
+// What the staff app needs to know about the session
+async function sessionBody(user) {
+  const restaurant = user.restaurantId
+    ? await Restaurant.findById(user.restaurantId).select("name")
+    : null;
+  return { user, restaurant: restaurant ? { name: restaurant.name } : null };
+}
+
+// POST /api/auth/login  { email, password } -> 200 { user, restaurant } + httpOnly cookie
 router.post("/login", loginLimiter, async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
@@ -41,16 +50,21 @@ router.post("/login", loginLimiter, async (req, res, next) => {
       return res.status(401).json({ error: WRONG_LOGIN });
     }
 
+    const body = await sessionBody(user);
     setAuthCookie(res, user);
-    res.json({ user });
+    res.json(body);
   } catch (err) {
     next(err);
   }
 });
 
-// GET /api/auth/me -> { user }
-router.get("/me", requireAuth, (req, res) => {
-  res.json({ user: req.user });
+// GET /api/auth/me -> { user, restaurant }
+router.get("/me", requireAuth, async (req, res, next) => {
+  try {
+    res.json(await sessionBody(req.user));
+  } catch (err) {
+    next(err);
+  }
 });
 
 // POST /api/auth/logout -> clears the cookie
