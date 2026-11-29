@@ -9,6 +9,7 @@ const mongoose = require("mongoose");
 const QRCode = require("qrcode");
 require("../models/Restaurant"); // registers the model so populate() works
 const Table = require("../models/Table");
+const { tableLabel } = require("../services/tableLabel");
 
 const OUT_DIR = path.join(__dirname, "..", "..", "qr-codes");
 
@@ -44,11 +45,12 @@ async function main() {
     await QRCode.toFile(file, url, { width: 600, margin: 2 });
     const dataUrl = await QRCode.toDataURL(url, { width: 600, margin: 2 });
 
+    const label = escapeHtml(tableLabel(table.number));
     cards.push(`
       <div class="card">
-        <img src="${dataUrl}" alt="QR code for ${escapeHtml(restaurant.name)} table ${escapeHtml(table.number)}">
+        <img src="${dataUrl}" alt="QR code for ${escapeHtml(restaurant.name)}, ${label}">
         <h2>${escapeHtml(restaurant.name)}</h2>
-        <p class="table">Table ${escapeHtml(table.number)}</p>
+        <p class="table">${label}</p>
         <p>Scan to order and pay</p>
       </div>`);
 

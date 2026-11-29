@@ -6,6 +6,7 @@ import { EgpPipe } from './egp.pipe';
 import { forgetOrder } from './order-api';
 import { OrderService, PlacedOrder } from './order.service';
 import { REDIRECT } from './redirect';
+import { tableLabel } from './table-label';
 
 @Component({
   selector: 'app-cart-page',
@@ -20,6 +21,7 @@ export class CartPage implements OnInit {
 
   protected readonly cart = inject(CartService);
   protected readonly maxQty = MAX_QTY;
+  protected readonly label = tableLabel;
   protected readonly sending = signal(false);
   protected readonly error = signal('');
   protected readonly soldOut = signal<string[]>([]);

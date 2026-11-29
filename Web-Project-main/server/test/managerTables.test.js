@@ -107,6 +107,15 @@ test("duplicate table number in the same restaurant -> 409 (create and rename)",
   assert.equal(seven.status, 201);
 });
 
+test("the duplicate message names the table the same way the screens do", async () => {
+  for (const [number, message] of [["70", "Table 70 already exists"], ["Roof 1", "Roof 1 already exists"]]) {
+    await newTable(number);
+    const dup = await manager.post("/api/manager/tables").send({ number });
+    assert.equal(dup.status, 409);
+    assert.equal(dup.body.error, message);
+  }
+});
+
 test("bad input -> 400", async () => {
   for (const body of [{}, { number: "" }, { number: "   " }, { number: 7 }, { number: "x".repeat(11) }, { number: "8", active: "yes" }]) {
     const res = await manager.post("/api/manager/tables").send(body);

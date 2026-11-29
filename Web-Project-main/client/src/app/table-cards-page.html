@@ -17,8 +17,8 @@
       <section class="card">
         <div class="sheet">
           <p class="venue">{{ auth.restaurantName() }}</p>
-          <h2>{{ label(table) }}</h2>
-          <img [src]="api.qrImageUrl(table)" [alt]="'QR code for ' + label(table)" width="600"
+          <h2>{{ label(table.number) }}</h2>
+          <img [src]="api.qrImageUrl(table)" [alt]="'QR code for ' + label(table.number)" width="600"
             height="600" (load)="imageLoaded(table)" (error)="imageFailed.set(true)" />
           <p class="call">Scan to order and pay</p>
         </div>

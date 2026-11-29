@@ -201,4 +201,11 @@ describe('MenuPage', () => {
     expect(banner.getAttribute('href')).toBe('/orders/o1?t=track');
     fetchSpy.mockRestore();
   });
+
+  it('shows a named table without the word "Table"', async () => {
+    await render(async () => ({ ...sampleMenu(), table: { number: 'Terrace 10' } }));
+    const chip = (fixture.nativeElement as HTMLElement).querySelector('.table-chip');
+    expect(chip?.textContent?.trim()).toBe('Terrace 10');
+    expect(document.title).toBe('Nile Café · Terrace 10');
+  });
 });

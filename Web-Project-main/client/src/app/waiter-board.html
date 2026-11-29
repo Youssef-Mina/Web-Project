@@ -16,7 +16,7 @@
   @if (orders()) {
     @for (table of tables(); track table.number) {
       <section>
-        <h2 class="table">Table <b>{{ table.number }}</b></h2>
+        <h2 class="table" [class.named]="!isTableNumber(table.number)">{{ isTableNumber(table.number) ? 'Table ' : '' }}<b>{{ table.number }}</b></h2>
         <ul class="orders">
           @for (order of table.orders; track order._id) {
             <li>

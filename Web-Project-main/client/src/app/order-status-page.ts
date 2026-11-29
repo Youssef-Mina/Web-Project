@@ -5,6 +5,7 @@ import { EgpPipe } from './egp.pipe';
 import { OrderStatus, STATUS_LABELS, TrackedOrder, fetchOrder, tableOfOrder } from './order-api';
 import { OrderService } from './order.service';
 import { REDIRECT } from './redirect';
+import { tableLabel } from './table-label';
 
 export const POLL_MS = 4000;
 /** How long an order is seen waiting for payment before "Pay now" is offered. */
@@ -38,6 +39,7 @@ export class OrderStatusPage implements OnInit, OnDestroy {
   protected readonly tableToken = signal<string | null>(null);
   /** True once the order has stayed pending_payment long enough: the guest may have left checkout. */
   protected readonly showPayNow = signal(false);
+  protected readonly label = tableLabel;
   private payNowTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly steps = STEPS.map((status) => ({ status, label: STATUS_LABELS[status] }));

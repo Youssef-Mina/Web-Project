@@ -2,6 +2,7 @@
 // Keys come from server/.env only. Never log them or send them to the browser
 // (the public key is the one exception: it is meant to be in the checkout URL).
 const crypto = require("crypto");
+const { tableLabel } = require("./tableLabel");
 
 const INTENTION_URL = "https://accept.paymob.com/v1/intention/";
 const CHECKOUT_URL = "https://eg.checkout.paymob.com/";
@@ -39,7 +40,7 @@ function publicApiUrl() {
 function guestBillingData(order) {
   return {
     first_name: "Guest",
-    last_name: `Table ${order.tableNumber}`,
+    last_name: tableLabel(order.tableNumber),
     email: "guest@example.com",
     phone_number: "NA",
     apartment: "NA",

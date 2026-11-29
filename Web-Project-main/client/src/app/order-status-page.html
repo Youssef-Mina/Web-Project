@@ -5,7 +5,7 @@
   <div class="masthead-row">
     <h1>{{ order() ? 'Order ' + order()!.shortCode : 'Your order' }}</h1>
     @if (order(); as o) {
-      <span class="table-chip">Table {{ o.table.number }}</span>
+      <span class="table-chip">{{ label(o.table.number) }}</span>
     }
   </div>
 </header>

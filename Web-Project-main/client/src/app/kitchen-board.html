@@ -27,7 +27,7 @@
             @for (order of column.orders; track order._id) {
               <li class="ticket" [class.fresh]="isFresh(order)">
                 <div class="head">
-                  <p class="table">Table <b>{{ order.tableNumber }}</b></p>
+                  <p class="table" [class.named]="!isTableNumber(order.tableNumber)">{{ isTableNumber(order.tableNumber) ? 'Table ' : '' }}<b>{{ order.tableNumber }}</b></p>
                   <p class="meta">
                     @if (isFresh(order)) {
                       <strong>New</strong>

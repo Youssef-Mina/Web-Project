@@ -7,6 +7,7 @@ const Table = require("../models/Table");
 const { requireRole, scoped } = require("../middleware/auth");
 const { InputError, cleanText, cleanBoolean } = require("../services/input");
 const { tableUrl, qrPng } = require("../services/qr");
+const { tableLabel } = require("../services/tableLabel");
 
 const router = express.Router();
 
@@ -24,7 +25,7 @@ function pickTableFields(body) {
 // The unique index { restaurantId, number } turns a second "Table 7" into error 11000
 function duplicateNumber(err, res, number) {
   if (err.code === 11000 && err.keyPattern?.number) {
-    res.status(409).json({ error: `Table ${number} already exists` });
+    res.status(409).json({ error: `${tableLabel(number)} already exists` });
     return true;
   }
   return false;
