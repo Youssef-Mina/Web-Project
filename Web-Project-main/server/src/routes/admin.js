@@ -1,17 +1,253 @@
 // Platform admin routes: across all restaurants, platform_admin only.
+// Restaurants (create, rename, suspend), their first manager, staff password resets /
+// deactivation, and each restaurant's platform subscription.
 const express = require("express");
+const mongoose = require("mongoose");
 const Restaurant = require("../models/Restaurant");
+const Subscription = require("../models/Subscription"); // also used by populate() below
+const User = require("../models/User");
 const { auth, requireRole } = require("../middleware/auth");
+const { InputError, cleanText, cleanBoolean } = require("../services/input");
 
 const router = express.Router();
 
 router.use(auth, requireRole("platform_admin"));
 
-// GET /api/admin/restaurants -> { restaurants: [...] }
+const RESTAURANT_STATUSES = ["active", "suspended"];
+const SLUG_PATTERN = /^[a-z0-9-]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_PRICE = 100000000; // 1,000,000 EGP a month is plenty
+
+// ---- input checks --------------------------------------------------------------
+
+function cleanSlug(value) {
+  const slug = cleanText(value, "slug", 60).toLowerCase();
+  if (!SLUG_PATTERN.test(slug)) throw new InputError("slug may contain only a-z, 0-9 and -");
+  return slug;
+}
+
+function cleanChoice(value, field, choices) {
+  if (!choices.includes(value)) throw new InputError(`${field} must be one of: ${choices.join(", ")}`);
+  return value;
+}
+
+function cleanEmail(value) {
+  const email = cleanText(value, "email", 120).toLowerCase();
+  if (!EMAIL_PATTERN.test(email)) throw new InputError("email is not valid");
+  return email;
+}
+
+function cleanPassword(value) {
+  if (typeof value !== "string" || value.length < User.MIN_PASSWORD || value.length > User.MAX_PASSWORD) {
+    throw new InputError(`password must be ${User.MIN_PASSWORD}-${User.MAX_PASSWORD} characters`);
+  }
+  return value;
+}
+
+function cleanPrice(value) {
+  if (!Number.isInteger(value) || value < 0 || value > MAX_PRICE) {
+    throw new InputError("pricePiastresPerMonth must be a whole number of piastres, 0 or more");
+  }
+  return value;
+}
+
+function cleanDate(value, field) {
+  const date = typeof value === "string" ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) throw new InputError(`${field} must be an ISO date`);
+  return date;
+}
+
+function requireChanges(changes, fields) {
+  if (Object.keys(changes).length === 0) throw new InputError(`Send at least one of: ${fields}`);
+}
+
+const slugTaken = (err) => err.code === 11000 && err.keyPattern?.slug;
+const SLUG_TAKEN = "That slug is already used by another restaurant";
+
+// ---- replies -------------------------------------------------------------------
+
+const subscriptionReply = (s) => s && ({
+  _id: s._id,
+  restaurantId: s.restaurantId,
+  plan: s.plan,
+  pricePiastresPerMonth: s.pricePiastresPerMonth,
+  status: s.status,
+  currentPeriodEnd: s.currentPeriodEnd,
+  createdAt: s.createdAt,
+  updatedAt: s.updatedAt
+});
+
+const restaurantReply = (r, subscription) => ({
+  _id: r._id,
+  name: r.name,
+  slug: r.slug,
+  status: r.status,
+  currency: r.currency,
+  createdAt: r.createdAt,
+  updatedAt: r.updatedAt,
+  subscription: subscriptionReply(subscription) || null
+});
+
+const userReply = (u) => ({
+  _id: u._id,
+  name: u.name,
+  email: u.email,
+  role: u.role,
+  active: u.active,
+  restaurantId: u.restaurantId
+});
+
+async function findById(Model, id) {
+  return mongoose.isValidObjectId(id) ? Model.findById(id) : null;
+}
+
+// ---- restaurants ---------------------------------------------------------------
+
+// GET /api/admin/restaurants -> { restaurants: [{ ..., subscription }] }
 router.get("/restaurants", async (req, res, next) => {
   try {
-    const restaurants = await Restaurant.find().select("-__v").sort({ name: 1 });
-    res.json({ restaurants });
+    const [restaurants, subscriptions] = await Promise.all([
+      Restaurant.find().sort({ name: 1 }),
+      Subscription.find()
+    ]);
+    const byRestaurant = new Map(subscriptions.map((s) => [String(s.restaurantId), s]));
+    res.json({ restaurants: restaurants.map((r) => restaurantReply(r, byRestaurant.get(String(r._id)))) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/admin/restaurants { name, slug, status? } -> 201 { restaurant } with a trial subscription
+router.post("/restaurants", async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const fields = { name: cleanText(body.name, "name", 80), slug: cleanSlug(body.slug) };
+    if (body.status !== undefined) fields.status = cleanChoice(body.status, "status", RESTAURANT_STATUSES);
+
+    const restaurant = await Restaurant.create(fields);
+    let subscription;
+    try {
+      subscription = await Subscription.startTrial(restaurant._id);
+    } catch (err) {
+      await Restaurant.deleteOne({ _id: restaurant._id }); // never leave a restaurant without one
+      throw err;
+    }
+    res.status(201).json({ restaurant: restaurantReply(restaurant, subscription) });
+  } catch (err) {
+    if (slugTaken(err)) return res.status(409).json({ error: SLUG_TAKEN });
+    next(err);
+  }
+});
+
+// PATCH /api/admin/restaurants/:id { name?, slug?, status? } -> { restaurant }
+router.patch("/restaurants/:id", async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const changes = {};
+    if (body.name !== undefined) changes.name = cleanText(body.name, "name", 80);
+    if (body.slug !== undefined) changes.slug = cleanSlug(body.slug);
+    if (body.status !== undefined) changes.status = cleanChoice(body.status, "status", RESTAURANT_STATUSES);
+    requireChanges(changes, "name, slug, status");
+
+    const restaurant = await findById(Restaurant, req.params.id);
+    if (!restaurant) return res.status(404).json({ error: "Restaurant not found" });
+
+    Object.assign(restaurant, changes);
+    await restaurant.save();
+    const subscription = await Subscription.findOne({ restaurantId: restaurant._id });
+    res.json({ restaurant: restaurantReply(restaurant, subscription) });
+  } catch (err) {
+    if (slugTaken(err)) return res.status(409).json({ error: SLUG_TAKEN });
+    next(err);
+  }
+});
+
+// POST /api/admin/restaurants/:id/managers { name, email, password } -> 201 { user }
+// The password is temporary: the admin hands it over and the manager changes it later.
+router.post("/restaurants/:id/managers", async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const name = cleanText(body.name, "name", 80);
+    const email = cleanEmail(body.email);
+    const password = cleanPassword(body.password);
+
+    const restaurant = await findById(Restaurant, req.params.id);
+    if (!restaurant) return res.status(404).json({ error: "Restaurant not found" });
+
+    const user = new User({ name, email, role: "manager", restaurantId: restaurant._id });
+    user.password = password; // hashed in pre("save")
+    await user.save();
+    res.status(201).json({ user: userReply(user) });
+  } catch (err) {
+    if (err.code === 11000 && err.keyPattern?.email) {
+      return res.status(409).json({ error: "That email is already used by another account" });
+    }
+    next(err);
+  }
+});
+
+// PATCH /api/admin/users/:id { password?, active? } -> { user }
+// Restaurant staff only. Either change logs out every existing session (tokenVersion).
+router.patch("/users/:id", async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const changes = {};
+    if (body.password !== undefined) changes.password = cleanPassword(body.password);
+    if (body.active !== undefined) changes.active = cleanBoolean(body.active, "active");
+    requireChanges(changes, "password, active");
+
+    const user = await findById(User, req.params.id);
+    if (!user || user.role === "platform_admin") return res.status(404).json({ error: "User not found" });
+
+    if (changes.active !== undefined) user.active = changes.active;
+    if (changes.password !== undefined) user.password = changes.password;
+    await user.save();
+    res.json({ user: userReply(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- subscriptions -------------------------------------------------------------
+
+// GET /api/admin/subscriptions -> { subscriptions: [{ ..., restaurant: { name, slug, status } }] }
+router.get("/subscriptions", async (req, res, next) => {
+  try {
+    const subscriptions = await Subscription.find()
+      .populate("restaurantId", "name slug status")
+      .sort({ currentPeriodEnd: 1 });
+    res.json({
+      subscriptions: subscriptions.map((s) => {
+        const r = s.restaurantId; // populated (null if the restaurant is gone)
+        return {
+          ...subscriptionReply(s),
+          restaurantId: r ? r._id : null,
+          restaurant: r ? { name: r.name, slug: r.slug, status: r.status } : null
+        };
+      })
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/admin/subscriptions/:id { plan?, pricePiastresPerMonth?, status?, currentPeriodEnd? }
+router.patch("/subscriptions/:id", async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const changes = {};
+    if (body.plan !== undefined) changes.plan = cleanText(body.plan, "plan", 40);
+    if (body.pricePiastresPerMonth !== undefined) changes.pricePiastresPerMonth = cleanPrice(body.pricePiastresPerMonth);
+    if (body.status !== undefined) changes.status = cleanChoice(body.status, "status", Subscription.STATUSES);
+    if (body.currentPeriodEnd !== undefined) changes.currentPeriodEnd = cleanDate(body.currentPeriodEnd, "currentPeriodEnd");
+    requireChanges(changes, "plan, pricePiastresPerMonth, status, currentPeriodEnd");
+
+    const subscription = await findById(Subscription, req.params.id);
+    if (!subscription) return res.status(404).json({ error: "Subscription not found" });
+
+    Object.assign(subscription, changes);
+    await subscription.save();
+    res.json({ subscription: subscriptionReply(subscription) });
   } catch (err) {
     next(err);
   }

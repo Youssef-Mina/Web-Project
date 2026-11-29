@@ -13,6 +13,7 @@ const Table = require("../models/Table");
 const Category = require("../models/Category");
 const MenuItem = require("../models/MenuItem");
 const User = require("../models/User");
+const Subscription = require("../models/Subscription");
 const { tableLabel } = require("../services/tableLabel");
 
 const DEMO_PASSWORD = "demo-pass-123";
@@ -93,12 +94,14 @@ async function seedRestaurant(data) {
     await Promise.all([
       Table.deleteMany({ restaurantId: oldRestaurant._id }),
       Category.deleteMany({ restaurantId: oldRestaurant._id }),
-      MenuItem.deleteMany({ restaurantId: oldRestaurant._id })
+      MenuItem.deleteMany({ restaurantId: oldRestaurant._id }),
+      Subscription.deleteMany({ restaurantId: oldRestaurant._id })
     ]);
     await Restaurant.deleteOne({ _id: oldRestaurant._id });
   }
 
   const restaurant = await Restaurant.create({ name: data.name, slug: data.slug });
+  await Subscription.startTrial(restaurant._id);
 
   const tables = [];
   for (const number of data.tables) {

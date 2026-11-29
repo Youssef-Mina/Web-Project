@@ -1,6 +1,7 @@
 // Staff login session: a signed JWT in an httpOnly cookie.
 // requireAuth loads the user from the database on every request, so a deactivated
-// account stops working at once. Routes read restaurantId from req.user only (CLAUDE.md rule 3).
+// account stops working at once, and a cookie whose tokenVersion is out of date
+// (password reset, deactivation) gets 401. Routes read restaurantId from req.user only (CLAUDE.md rule 3).
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
@@ -21,7 +22,8 @@ function signToken(user) {
     {
       userId: String(user._id),
       role: user.role,
-      restaurantId: user.restaurantId ? String(user.restaurantId) : null
+      restaurantId: user.restaurantId ? String(user.restaurantId) : null,
+      tokenVersion: user.tokenVersion || 0
     },
     process.env.JWT_SECRET,
     { algorithm: "HS256", expiresIn: `${SESSION_HOURS}h` }
@@ -58,6 +60,11 @@ async function requireAuth(req, res, next) {
     if (!user || !user.active) {
       clearAuthCookie(res);
       return res.status(401).json({ error: "Please log in" });
+    }
+    // Password reset or deactivation since this cookie was issued -> it no longer counts
+    if (payload.tokenVersion !== (user.tokenVersion || 0)) {
+      clearAuthCookie(res);
+      return res.status(401).json({ error: "Session expired. Please log in again" });
     }
 
     req.user = user;

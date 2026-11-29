@@ -16,9 +16,11 @@ const restaurantSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      maxlength: 60,
       match: [/^[a-z0-9-]+$/, "slug may contain only a-z, 0-9 and -"]
     },
     // Suspended restaurants still show their menu but take no orders
+    // (same for a suspended subscription, see services/ordering.js)
     status: {
       type: String,
       enum: ["active", "suspended"],

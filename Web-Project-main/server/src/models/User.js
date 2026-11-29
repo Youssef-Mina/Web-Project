@@ -45,6 +45,13 @@ const userSchema = new mongoose.Schema(
     active: {
       type: Boolean,
       default: true
+    },
+    // Copied into the JWT. A password reset or deactivation bumps it (pre("save") below),
+    // so every cookie issued before that stops working on its next request.
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      min: 0
     }
   },
   {
@@ -84,7 +91,13 @@ userSchema.pre("validate", function (next) {
 });
 
 userSchema.pre("save", async function () {
-  if (this._plainPassword === undefined) return;
+  const passwordChanged = this._plainPassword !== undefined;
+  const deactivated = this.isModified("active") && !this.active;
+  if (!this.isNew && (passwordChanged || deactivated)) {
+    this.tokenVersion = (this.tokenVersion || 0) + 1; // log out every existing session
+  }
+
+  if (!passwordChanged) return;
   this.passwordHash = await bcrypt.hash(this._plainPassword, BCRYPT_ROUNDS);
   this._plainPassword = undefined;
 });
