@@ -22,7 +22,7 @@ export const HOME: Record<Role, string> = {
   kitchen: '/r/kitchen',
   waiter: '/r/waiter',
   manager: '/r/menu',
-  platform_admin: '/admin',
+  platform_admin: '/admin/restaurants',
 };
 
 export const LOGIN_ERROR = 'We could not sign you in. Check your connection and try again.';

@@ -1,0 +1,146 @@
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { AdminAccounts } from './admin-accounts';
+import { AdminApi, AdminRestaurant, SUBSCRIPTION_LABELS, periodEndLabel } from './admin-api';
+import { SaveState } from './save-state';
+
+// The server's limits (server/src/routes/admin.js and models/Restaurant.js).
+const SLUG_PATTERN = /^[a-z0-9-]+$/;
+
+const byName = (a: AdminRestaurant, b: AdminRestaurant) => a.name.localeCompare(b.name);
+
+const EMPTY = { name: '', slug: '' };
+
+@Component({
+  selector: 'app-admin-restaurants-page',
+  imports: [AdminAccounts],
+  templateUrl: './admin-restaurants-page.html',
+  styleUrls: ['./manager-forms.css', './manager-list.css', './admin-restaurants-page.css'],
+})
+export class AdminRestaurantsPage implements OnInit {
+  private readonly api = inject(AdminApi);
+  private readonly title = inject(Title);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** null until loaded. */
+  protected readonly restaurants = signal<AdminRestaurant[] | null>(null);
+  protected readonly loadError = signal('');
+  protected readonly changes = new SaveState();
+  protected readonly done = signal('');
+
+  /** The "add" form. */
+  protected readonly form = signal(EMPTY);
+  private readonly tried = signal(false);
+  private readonly problems = computed(() => {
+    const name = this.form().name.trim();
+    const slug = this.form().slug.trim().toLowerCase();
+    return {
+      name: name.length < 2 || name.length > 80 ? 'Enter a name, 2 to 80 characters.' : '',
+      slug:
+        slug.length > 60 || !SLUG_PATTERN.test(slug)
+          ? 'Use only a-z, 0-9 and -, up to 60 characters.'
+          : '',
+    };
+  });
+  protected readonly errors = computed(() => (this.tried() ? this.problems() : EMPTY));
+
+  /** The restaurant whose accounts are open. */
+  protected readonly openId = signal('');
+  /** The restaurant waiting for "yes, suspend" or "yes, reactivate". */
+  protected readonly confirmingId = signal('');
+  private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
+
+  constructor() {
+    // The safe answer gets the keyboard.
+    effect(() => this.cancelButton()?.nativeElement.focus());
+  }
+
+  ngOnInit(): void {
+    this.title.setTitle('Restaurants');
+    this.load();
+  }
+
+  protected async load(): Promise<void> {
+    this.loadError.set('');
+    const reply = await this.api.restaurants();
+    if (reply.ok) this.restaurants.set([...reply.data].sort(byName));
+    else this.loadError.set(reply.message);
+  }
+
+  protected subscriptionLine({ subscription }: AdminRestaurant): string {
+    if (!subscription) return 'No subscription';
+    const { status, plan, currentPeriodEnd } = subscription;
+    const until = periodEndLabel(currentPeriodEnd);
+    return `Subscription: ${SUBSCRIPTION_LABELS[status]}, ${plan} plan, until ${until}`;
+  }
+
+  protected setField(field: keyof typeof EMPTY, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.form.update((form) => ({ ...form, [field]: value }));
+  }
+
+  protected async add(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.changes.saving().has('add')) return;
+    this.tried.set(true);
+    this.done.set('');
+
+    const invalid = Object.entries(this.problems()).find(([, message]) => message);
+    if (invalid) {
+      this.host.nativeElement.querySelector<HTMLElement>(`#restaurant-${invalid[0]}`)?.focus();
+      return;
+    }
+
+    const { name, slug } = this.form();
+    const saved = await this.changes.run('add', () =>
+      this.api.addRestaurant({ name: name.trim(), slug: slug.trim().toLowerCase() }),
+    );
+    if (!saved) return;
+    this.restaurants.update((all) => [...(all ?? []), saved].sort(byName));
+    this.form.set(EMPTY);
+    this.tried.set(false);
+    this.done.set(`${saved.name} added on a trial. Open its accounts to add a manager.`);
+  }
+
+  protected askToConfirm(restaurant: AdminRestaurant): void {
+    this.done.set('');
+    this.confirmingId.set(restaurant._id);
+  }
+
+  protected closeConfirm(opener: HTMLButtonElement): void {
+    this.confirmingId.set('');
+    opener.focus(); // keyboard users carry on where they were
+  }
+
+  protected async toggleStatus(
+    restaurant: AdminRestaurant,
+    opener: HTMLButtonElement,
+  ): Promise<void> {
+    const status = restaurant.status === 'active' ? 'suspended' : 'active';
+    this.done.set('');
+    const saved = await this.changes.run(restaurant._id, () =>
+      this.api.setRestaurantStatus(restaurant._id, status),
+    );
+    if (!saved) return;
+    this.restaurants.update((all) => all?.map((r) => (r._id === saved._id ? saved : r)) ?? all);
+    this.closeConfirm(opener);
+    this.done.set(
+      saved.status === 'suspended'
+        ? `${saved.name} is suspended.`
+        : `${saved.name} is active again.`,
+    );
+  }
+
+  protected toggleAccounts(restaurant: AdminRestaurant): void {
+    this.openId.update((id) => (id === restaurant._id ? '' : restaurant._id));
+  }
+}

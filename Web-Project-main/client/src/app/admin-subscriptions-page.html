@@ -1,0 +1,112 @@
+<h1>Subscriptions</h1>
+
+<div class="alerts" aria-live="polite">
+  @if (changes.error()) {
+    <p class="alert">{{ changes.error() }}</p>
+  }
+  @if (done()) {
+    <p class="done">{{ done() }}</p>
+  }
+</div>
+
+@if (loadError()) {
+  <div class="load-error" role="alert">
+    <p class="alert">{{ loadError() }}</p>
+    <button type="button" (click)="load()">Try again</button>
+  </div>
+}
+
+@if (rows(); as list) {
+  @if (list.length) {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Restaurant</th>
+          <th scope="col">Plan</th>
+          <th scope="col" class="money">Monthly price</th>
+          <th scope="col">Status</th>
+          <th scope="col">Period end</th>
+          <th scope="col"><span class="hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of list; track row._id) {
+          <tr>
+            <th scope="row">{{ name(row) }}</th>
+            <td data-label="Plan">{{ row.plan }}</td>
+            <td data-label="Monthly price" class="money">{{ row.pricePiastresPerMonth | egp }}</td>
+            <td data-label="Status">
+              <span class="status" [attr.data-status]="row.status">{{ labels[row.status] }}</span>
+            </td>
+            <td data-label="Period end">{{ day(row.currentPeriodEnd) }}</td>
+            <td class="act">
+              <button #editButton type="button" [attr.aria-label]="'Edit subscription of ' + name(row)"
+                [attr.aria-expanded]="editingId() === row._id" (click)="edit(row)">Edit</button>
+            </td>
+          </tr>
+          @if (editingId() === row._id) {
+            <tr class="editor">
+              <td colspan="6">
+                <form id="sub-form" novalidate [attr.aria-label]="'Subscription of ' + name(row)"
+                  (submit)="save($event, row, editButton)" (keydown.escape)="close(editButton)">
+                  <div>
+                    <label for="sub-plan">Plan</label>
+                    <input #planInput id="sub-plan" autocomplete="off" [value]="form().plan"
+                      (input)="setField('plan', $event)" [attr.aria-invalid]="!!errors().plan"
+                      [attr.aria-describedby]="errors().plan ? 'sub-plan-error' : null" />
+                    @if (errors().plan) {
+                      <p class="field-error" id="sub-plan-error">{{ errors().plan }}</p>
+                    }
+                  </div>
+
+                  <div>
+                    <label for="sub-price">Monthly price (EGP)</label>
+                    <input id="sub-price" inputmode="decimal" autocomplete="off" [value]="form().price"
+                      (input)="setField('price', $event)" [attr.aria-invalid]="!!errors().price"
+                      [attr.aria-describedby]="errors().price ? 'sub-price-error' : null" />
+                    @if (errors().price) {
+                      <p class="field-error" id="sub-price-error">{{ errors().price }}</p>
+                    }
+                  </div>
+
+                  <div>
+                    <label for="sub-status">Status</label>
+                    <select id="sub-status" (change)="setField('status', $event)"
+                      [attr.aria-describedby]="form().status === 'suspended' ? 'sub-status-note' : null">
+                      @for (status of statuses; track status) {
+                        <option [value]="status" [selected]="form().status === status">{{ labels[status] }}</option>
+                      }
+                    </select>
+                    @if (form().status === 'suspended') {
+                      <p class="field-error" id="sub-status-note">Guests can’t order while it is suspended.</p>
+                    }
+                  </div>
+
+                  <div>
+                    <label for="sub-end">Period end</label>
+                    <input id="sub-end" type="date" [value]="form().end" (input)="setField('end', $event)"
+                      [attr.aria-invalid]="!!errors().end"
+                      [attr.aria-describedby]="errors().end ? 'sub-end-error' : null" />
+                    @if (errors().end) {
+                      <p class="field-error" id="sub-end-error">{{ errors().end }}</p>
+                    }
+                  </div>
+
+                  <div class="actions">
+                    <button type="submit" class="primary"
+                      [attr.aria-disabled]="changes.saving().has(row._id)">Save changes</button>
+                    <button type="button" (click)="close(editButton)">Cancel</button>
+                  </div>
+                </form>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="empty">No subscriptions yet. Each new restaurant gets one.</p>
+  }
+} @else if (!loadError()) {
+  <p class="empty" role="status">Loading subscriptions…</p>
+}

@@ -13,6 +13,9 @@ export class ManagerShell implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  protected readonly menuLabel: string = 'Manager pages';
+  /** Shown when the user belongs to no restaurant, or its name is unknown. */
+  protected readonly fallbackName: string = 'Manager';
   protected readonly pages = [
     { path: '/r/menu', label: 'Menu' },
     { path: '/r/tables', label: 'Tables & QR' },

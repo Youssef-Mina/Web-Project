@@ -9,19 +9,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { EMAIL_PATTERN, passwordError } from './account-rules';
 import { ManagerApi, StaffMember, StaffRole } from './manager-api';
 import { SaveState } from './save-state';
 
-// The server's limits (server/src/routes/managerStaff.js and models/User.js).
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ROLE_LABELS: Record<StaffMember['role'], string> = {
   manager: 'Manager',
   kitchen: 'Kitchen',
   waiter: 'Waiter',
 };
-
-const passwordError = (password: string) =>
-  password.length < 8 || password.length > 72 ? 'Use 8 to 72 characters.' : '';
 
 /** Managers first, then everyone by name. */
 const byRank = (a: StaffMember, b: StaffMember) =>

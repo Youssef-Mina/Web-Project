@@ -1,0 +1,11 @@
+.restaurants { margin-top: 20px; }
+.who { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.detail { color: var(--quiet); font-size: 0.95rem; }
+.blocked { color: var(--sold-out); font-size: 0.95rem; font-weight: 600; }
+.tag.live { background: var(--nile-wash); color: var(--nile); }
+.toggle { min-width: 108px; }
+.confirm { display: grid; gap: 10px; padding: 14px; border: 2px solid var(--sold-out); border-radius: 10px;
+  background: var(--sand); }
+.confirm-title { color: var(--sold-out); font-weight: 700; }
+.add-restaurant { display: grid; gap: 14px; max-width: 480px; margin-top: 12px; }
+.add-restaurant > button { min-height: 52px; }

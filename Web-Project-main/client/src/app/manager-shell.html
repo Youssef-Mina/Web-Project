@@ -1,6 +1,6 @@
 <div class="side">
-  <p class="venue">{{ auth.restaurantName() ?? 'Manager' }}</p>
-  <nav aria-label="Manager pages">
+  <p class="venue">{{ auth.restaurantName() ?? fallbackName }}</p>
+  <nav [attr.aria-label]="menuLabel">
     @for (page of pages; track page.path) {
       <a [routerLink]="page.path" routerLinkActive="current" ariaCurrentWhenActive="page">{{ page.label }}</a>
     }
