@@ -54,10 +54,21 @@ export const routes: Routes = [
     ],
   },
   {
-    path: 'admin',
-    loadComponent: () => import('./staff-page').then((m) => m.StaffPage),
+    path: 'admin', // the platform admin's pages, inside the same side menu
+    loadComponent: () => import('./admin-shell').then((m) => m.AdminShell),
     canActivate: [authGuard, roleGuard('platform_admin')],
-    data: { heading: 'Platform admin' },
+    children: [
+      {
+        path: 'restaurants',
+        loadComponent: () => import('./admin-restaurants-page').then((m) => m.AdminRestaurantsPage),
+      },
+      {
+        path: 'subscriptions',
+        loadComponent: () =>
+          import('./admin-subscriptions-page').then((m) => m.AdminSubscriptionsPage),
+      },
+      { path: '', pathMatch: 'full', redirectTo: 'restaurants' },
+    ],
   },
   { path: '**', component: ScanPrompt },
 ];

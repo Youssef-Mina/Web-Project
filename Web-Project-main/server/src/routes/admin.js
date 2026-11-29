@@ -186,6 +186,19 @@ router.post("/restaurants/:id/managers", async (req, res, next) => {
   }
 });
 
+// GET /api/admin/restaurants/:id/users -> { users }, so the admin can pick whom to reset
+router.get("/restaurants/:id/users", async (req, res, next) => {
+  try {
+    const restaurant = await findById(Restaurant, req.params.id);
+    if (!restaurant) return res.status(404).json({ error: "Restaurant not found" });
+
+    const users = await User.find({ restaurantId: restaurant._id }).sort({ name: 1 });
+    res.json({ users: users.map(userReply) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // PATCH /api/admin/users/:id { password?, active? } -> { user }
 // Restaurant staff only. Either change logs out every existing session (tokenVersion).
 router.patch("/users/:id", async (req, res, next) => {

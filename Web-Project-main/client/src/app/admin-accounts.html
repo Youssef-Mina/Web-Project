@@ -1,0 +1,116 @@
+<h2>Accounts of {{ restaurant().name }}</h2>
+
+<div aria-live="polite">
+  @if (changes.error()) {
+    <p class="alert">{{ changes.error() }}</p>
+  }
+  @if (done()) {
+    <p class="done">{{ done() }}</p>
+  }
+</div>
+
+@if (loadError()) {
+  <div class="load-error" role="alert">
+    <p class="alert">{{ loadError() }}</p>
+    <button type="button" (click)="load()">Try again</button>
+  </div>
+}
+
+@if (users(); as list) {
+  @if (list.length) {
+    <ul class="rows">
+      @for (user of list; track user._id) {
+        <li>
+          <div class="who">
+            <div class="label">
+              <span class="row-name">{{ user.name }}</span>
+              <span class="role">{{ roleLabels[user.role] }}</span>
+              @if (!user.active) {
+                <span class="tag">Deactivated</span>
+              }
+            </div>
+            <span class="email">{{ user.email }}</span>
+          </div>
+
+          <div class="actions">
+            <button type="button" [attr.aria-label]="'Reset password for ' + user.name"
+              (click)="startReset(user)">Reset password</button>
+            <button type="button"
+              [attr.aria-label]="(user.active ? 'Deactivate ' : 'Reactivate ') + user.name"
+              [attr.aria-disabled]="changes.saving().has(user._id)"
+              (click)="toggleActive(user)">{{ user.active ? 'Deactivate' : 'Reactivate' }}</button>
+          </div>
+
+          @if (resettingId() === user._id) {
+            <form class="reset wide" novalidate (submit)="resetPassword($event, user, resetInput.value)"
+              (keydown.escape)="resettingId.set('')">
+              <label for="new-password">New password for {{ user.name }}</label>
+              <div class="inline">
+                <input #resetInput id="new-password" [type]="showPasswords() ? 'text' : 'password'"
+                  autocomplete="new-password" autocapitalize="none" [attr.aria-invalid]="!!resetError()"
+                  [attr.aria-describedby]="resetError() ? 'reset-error' : null" />
+                <button type="submit" class="primary"
+                  [attr.aria-disabled]="changes.saving().has(user._id)">Save password</button>
+                <button type="button" (click)="resettingId.set('')">Cancel</button>
+              </div>
+              @if (resetError()) {
+                <p class="field-error" id="reset-error" role="alert">{{ resetError() }}</p>
+              }
+              <label class="show">
+                <input type="checkbox" [checked]="showPasswords()"
+                  (change)="showPasswords.set(!showPasswords())" />
+                Show password
+              </label>
+            </form>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="empty">No accounts yet. Add the first manager.</p>
+  }
+
+  <form class="add-manager" novalidate (submit)="addManager($event)">
+    <h3>Add manager</h3>
+    <div>
+      <label for="manager-name">Name</label>
+      <input id="manager-name" autocomplete="off" [value]="form().name" (input)="setField('name', $event)"
+        [attr.aria-invalid]="!!errors().name"
+        [attr.aria-describedby]="errors().name ? 'manager-name-error' : null" />
+      @if (errors().name) {
+        <p class="field-error" id="manager-name-error">{{ errors().name }}</p>
+      }
+    </div>
+
+    <div>
+      <label for="manager-email">Email</label>
+      <input id="manager-email" type="email" autocomplete="off" autocapitalize="none" [value]="form().email"
+        (input)="setField('email', $event)" [attr.aria-invalid]="!!errors().email"
+        [attr.aria-describedby]="errors().email ? 'manager-email-error' : null" />
+      @if (errors().email) {
+        <p class="field-error" id="manager-email-error">{{ errors().email }}</p>
+      }
+    </div>
+
+    <div>
+      <label for="manager-password">Temporary password (8 characters or more)</label>
+      <input id="manager-password" [type]="showPasswords() ? 'text' : 'password'"
+        autocomplete="new-password" autocapitalize="none" [value]="form().password"
+        (input)="setField('password', $event)" [attr.aria-invalid]="!!errors().password"
+        [attr.aria-describedby]="errors().password ? 'manager-password-error' : null" />
+      @if (errors().password) {
+        <p class="field-error" id="manager-password-error">{{ errors().password }}</p>
+      }
+      <label class="show">
+        <input type="checkbox" [checked]="showPasswords()" (change)="showPasswords.set(!showPasswords())" />
+        Show password
+      </label>
+    </div>
+
+    <button type="submit" class="primary" [attr.aria-disabled]="changes.saving().has('add')">
+      Add manager
+    </button>
+  </form>
+} @else if (!loadError()) {
+  <p class="empty" role="status">Loading accounts…</p>
+}

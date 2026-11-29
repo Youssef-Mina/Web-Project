@@ -102,6 +102,7 @@ test("manager -> 403 on every /api/admin route; no cookie -> 401", async () => {
     (a) => a.post("/api/admin/restaurants").send({ name: "Mine", slug: "mine" }),
     (a) => a.patch(`/api/admin/restaurants/${nile._id}`).send({ status: "suspended" }),
     (a) => a.post(`/api/admin/restaurants/${nile._id}/managers`).send({ name: "Me", email: "me@x.test", password: PASSWORD }),
+    (a) => a.get(`/api/admin/restaurants/${nile._id}/users`),
     (a) => a.patch(`/api/admin/users/${nile._id}`).send({ active: false }),
     (a) => a.get("/api/admin/subscriptions"),
     (a) => a.patch(`/api/admin/subscriptions/${sub._id}`).send({ status: "active" })
@@ -262,4 +263,23 @@ test("deactivate then reactivate: the old cookie stays dead; admin can't touch p
   const self = await User.findOne({ role: "platform_admin" });
   assert.equal((await admin.patch(`/api/admin/users/${self._id}`).send({ active: false })).status, 404);
   assert.equal((await admin.get("/api/admin/restaurants")).status, 200, "admin still logged in");
+});
+
+test("a restaurant's users: only its own, no password hashes; unknown restaurant -> 404", async () => {
+  const created = await admin.post("/api/admin/restaurants").send({ name: "Giza Grill", slug: "giza-grill" });
+  const id = created.body.restaurant._id;
+  assert.deepEqual((await admin.get(`/api/admin/restaurants/${id}/users`)).body, { users: [] });
+
+  await makeUser("zaki@giza.test", "waiter", id);
+  await makeUser("boss@giza.test", "manager", id);
+  const res = await admin.get(`/api/admin/restaurants/${id}/users`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.users.map((u) => u.email), ["boss@giza.test", "zaki@giza.test"]); // by name
+  for (const user of res.body.users) {
+    assert.equal(user.restaurantId, id);
+    assert.deepEqual(Object.keys(user).sort(), ["_id", "active", "email", "name", "restaurantId", "role"]);
+  }
+
+  assert.equal((await admin.get(`/api/admin/restaurants/${new mongoose.Types.ObjectId()}/users`)).status, 404);
+  assert.equal((await admin.get("/api/admin/restaurants/not-an-id/users")).status, 404);
 });
