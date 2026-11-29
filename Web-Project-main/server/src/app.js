@@ -5,12 +5,14 @@
 const fs = require("fs");
 const path = require("path");
 const express = require("express");
+const cookieParser = require("cookie-parser");
 
 const logger = require("./middleware/logger");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
 const healthRoutes = require("./routes/health");
 const publicRoutes = require("./routes/public");
+const authRoutes = require("./routes/auth");
 
 // The built Angular guest app (cd client, then build). CLIENT_DIST lets tests point elsewhere.
 const CLIENT_DIR = process.env.CLIENT_DIST
@@ -21,12 +23,14 @@ const app = express();
 // 2. Middleware
 app.use(logger);
 app.use(express.json({ limit: "20kb" }));
+app.use(cookieParser());
 app.use(express.static(path.join(__dirname, "..", "public")));
 app.use(express.static(CLIENT_DIR, { index: false })); // Angular's JS/CSS; "/" stays the landing page
 
 // 3. Routes
 app.use("/api/health", healthRoutes);
 app.use("/api/public", publicRoutes);
+app.use("/api/auth", authRoutes);
 
 // Table QR codes open /t/<qrToken>: send the Angular app, which reads the token from the URL.
 app.get("/t/:qrToken", (req, res) => {
