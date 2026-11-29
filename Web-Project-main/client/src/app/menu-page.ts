@@ -42,6 +42,7 @@ export class MenuPage implements OnInit {
     try {
       const data = await this.loadMenu(this.qrToken());
       this.title.setTitle(`${data.restaurant.name} · Table ${data.table.number}`);
+      this.cart.setRestaurantInfo(data.restaurant.name, data.table.number);
       this.state.set({ kind: 'ready', data });
     } catch (err) {
       this.title.setTitle('Menu unavailable');

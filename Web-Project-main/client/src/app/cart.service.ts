@@ -23,6 +23,9 @@ const storageKey = (qrToken: string) => `cart:${qrToken}`;
 export class CartService {
   private qrToken = '';
   private readonly cart = signal<Cart | null>(null); // null = empty
+  private readonly _restaurantName = signal('');
+  private readonly _tableNumber = signal('');
+  private readonly _orderNote = signal('');
 
   readonly lines = computed(() => this.cart()?.lines ?? []);
   readonly clientRequestId = computed(() => this.cart()?.clientRequestId ?? null);
@@ -30,6 +33,9 @@ export class CartService {
   readonly subtotalPiastres = computed(() =>
     this.lines().reduce((sum, line) => sum + line.pricePiastres * line.quantity, 0),
   );
+  readonly restaurantName = this._restaurantName.asReadonly();
+  readonly tableNumber = this._tableNumber.asReadonly();
+  readonly orderNote = this._orderNote.asReadonly();
 
   /** Switches to this table's saved cart. Call before anything else. */
   open(qrToken: string): void {
@@ -68,6 +74,15 @@ export class CartService {
 
   remove(itemId: string): void {
     this.save(this.lines().filter((line) => line.itemId !== itemId));
+  }
+
+  setRestaurantInfo(name: string, table: string): void {
+    this._restaurantName.set(name);
+    this._tableNumber.set(table);
+  }
+
+  setOrderNote(note: string): void {
+    this._orderNote.set(note);
   }
 
   private update(itemId: string, changes: Partial<CartLine>): void {
