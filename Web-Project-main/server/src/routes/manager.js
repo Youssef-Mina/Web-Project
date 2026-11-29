@@ -1,7 +1,7 @@
 // Manager menu routes: categories and menu items for the manager's own restaurant.
 // Every query goes through scoped(req): restaurantId comes from req.user only, so another
 // restaurant's record is a 404 (CLAUDE.md rule 3). Nothing is hard-deleted:
-// a category is hidden with active:false, an item with isAvailable:false.
+// a category or item is hidden with active:false. isAvailable:false only means sold out.
 const express = require("express");
 const mongoose = require("mongoose");
 const Category = require("../models/Category");
@@ -84,6 +84,7 @@ function pickMenuItemFields(body) {
   if (body.description !== undefined) fields.description = cleanDescription(body.description);
   if (body.priceEgp !== undefined) fields.pricePiastres = egpToPiastres(body.priceEgp);
   if (body.sortOrder !== undefined) fields.sortOrder = cleanSortOrder(body.sortOrder);
+  if (body.active !== undefined) fields.active = cleanBoolean(body.active, "active");
   return fields;
 }
 
@@ -187,13 +188,13 @@ router.post("/menu-items", async (req, res, next) => {
   }
 });
 
-// PATCH /api/manager/menu-items/:id {name?, description?, categoryId?, priceEgp?, sortOrder?} -> { menuItem }
+// PATCH /api/manager/menu-items/:id {name?, description?, categoryId?, priceEgp?, sortOrder?, active?} -> { menuItem }
 router.patch("/menu-items/:id", async (req, res, next) => {
   try {
     const body = req.body || {};
     const fields = pickMenuItemFields(body);
     if (body.categoryId === undefined && Object.keys(fields).length === 0) {
-      throw new InputError("Send at least one of: name, description, categoryId, priceEgp, sortOrder");
+      throw new InputError("Send at least one of: name, description, categoryId, priceEgp, sortOrder, active");
     }
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(404).json({ error: ITEM_NOT_FOUND });
