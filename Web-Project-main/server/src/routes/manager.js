@@ -1,4 +1,5 @@
-// Manager menu routes: categories and menu items for the manager's own restaurant.
+// /api/manager: the manager's own restaurant. This file checks the login once for every
+// manager route, holds the menu routes (categories, menu items), and mounts tables and staff.
 // Every query goes through scoped(req): restaurantId comes from req.user only, so another
 // restaurant's record is a 404 (CLAUDE.md rule 3). Nothing is hard-deleted:
 // a category or item is hidden with active:false. isAvailable:false only means sold out.
@@ -8,33 +9,23 @@ const Category = require("../models/Category");
 const MenuItem = require("../models/MenuItem");
 const { auth, requireRole, scoped } = require("../middleware/auth");
 const { egpToPiastres } = require("../services/money");
+const { InputError, cleanText, cleanBoolean } = require("../services/input");
+const tableRoutes = require("./managerTables");
+const staffRoutes = require("./managerStaff");
 
 const router = express.Router();
 
 router.use(auth, requireRole("manager"));
+router.use(tableRoutes);
+router.use(staffRoutes);
 
 const CATEGORY_NOT_FOUND = "Category not found";
 const ITEM_NOT_FOUND = "Menu item not found";
 const MAX_SORT_ORDER = 10000;
 
-class InputError extends Error {
-  constructor(message) {
-    super(message);
-    this.status = 400;
-  }
-}
-
 // ---- input checks: each returns the clean value or throws a 400 ----
 
-function cleanName(value, maxLength) {
-  if (typeof value !== "string" || !value.trim()) {
-    throw new InputError("name is required");
-  }
-  if (value.trim().length > maxLength) {
-    throw new InputError(`name can be at most ${maxLength} characters`);
-  }
-  return value.trim();
-}
+const cleanName = (value, maxLength) => cleanText(value, "name", maxLength);
 
 function cleanDescription(value) {
   if (typeof value !== "string") {
@@ -49,13 +40,6 @@ function cleanDescription(value) {
 function cleanSortOrder(value) {
   if (!Number.isInteger(value) || value < 0 || value > MAX_SORT_ORDER) {
     throw new InputError(`sortOrder must be a whole number from 0 to ${MAX_SORT_ORDER}`);
-  }
-  return value;
-}
-
-function cleanBoolean(value, field) {
-  if (typeof value !== "boolean") {
-    throw new InputError(`${field} must be true or false`);
   }
   return value;
 }
