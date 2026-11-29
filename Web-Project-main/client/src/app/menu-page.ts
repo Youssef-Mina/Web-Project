@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { CartService } from './cart.service';
 import { EgpPipe } from './egp.pipe';
 import { TableMenu, fetchMenu } from './menu-api';
+import { STATUS_LABELS, SavedOrder, fetchOrder, forgetOrder, savedOrder } from './order-api';
 
 // The loader is injectable so tests can swap in a fake one.
 export const MENU_LOADER = new InjectionToken<(qrToken: string) => Promise<TableMenu>>('MENU_LOADER', {
@@ -28,6 +29,8 @@ export class MenuPage implements OnInit {
 
   protected readonly state = signal<MenuState>({ kind: 'loading' });
   protected readonly cart = inject(CartService);
+  /** This table's latest order on this phone; status is '' until (or unless) the server answers. */
+  protected readonly lastOrder = signal<(SavedOrder & { status: string }) | null>(null);
 
   private readonly loadMenu = inject(MENU_LOADER);
   private readonly title = inject(Title);
@@ -35,6 +38,21 @@ export class MenuPage implements OnInit {
   ngOnInit(): void {
     this.cart.open(this.qrToken());
     this.load();
+    this.loadLastOrder();
+  }
+
+  private async loadLastOrder(): Promise<void> {
+    const qrToken = this.qrToken();
+    const saved = savedOrder(qrToken);
+    if (!saved) return;
+    this.lastOrder.set({ ...saved, status: '' });
+    const result = await fetchOrder(saved.orderId, saved.trackingToken);
+    if (result.kind === 'ok') {
+      this.lastOrder.set({ ...saved, status: STATUS_LABELS[result.order.status] ?? '' });
+    } else if (result.kind === 'not-found') {
+      forgetOrder(qrToken);
+      this.lastOrder.set(null);
+    }
   }
 
   protected async load(): Promise<void> {

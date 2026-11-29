@@ -3,6 +3,7 @@ import { authGuard, roleGuard } from './auth.guards';
 import { Role } from './auth.service';
 import { CartPage } from './cart-page';
 import { MenuPage } from './menu-page';
+import { OrderStatusPage } from './order-status-page';
 import { ScanPrompt } from './scan-prompt';
 
 // Staff screens are loaded only when opened, so guests don't download them.
@@ -16,6 +17,7 @@ const staffPage = (path: string, role: Role, heading: string): Route => ({
 export const routes: Routes = [
   { path: 't/:qrToken/cart', component: CartPage },
   { path: 't/:qrToken', component: MenuPage },
+  { path: 'orders/:id', component: OrderStatusPage }, // ?t=<trackingToken>
   { path: 'login', loadComponent: () => import('./login-page').then((m) => m.LoginPage) },
   staffPage('r/kitchen', 'kitchen', 'Kitchen'),
   staffPage('r/waiter', 'waiter', 'Waiter'),

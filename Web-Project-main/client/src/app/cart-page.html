@@ -23,10 +23,33 @@
 @if (placed(); as order) {
   <main class="empty-state">
     <p class="confirmation" role="status">
-      Order {{ order.shortCode }} created — {{ order.totalPiastres | egp }} — payment comes next
+      Order {{ order.shortCode }} created. Pay to send it to the kitchen.
     </p>
+    <a [routerLink]="['/orders', order.orderId]" [queryParams]="{ t: order.trackingToken }">
+      Track this order
+    </a>
     <a [routerLink]="['/t', qrToken()]">Back to menu</a>
   </main>
+
+  <div class="place-order-dock">
+    @if (error()) {
+      <p class="alert error-alert" role="alert">{{ error() }}</p>
+    }
+    <button
+      type="button"
+      class="place-order-btn pay-btn"
+      [disabled]="paying()"
+      [attr.aria-busy]="paying()"
+      (click)="pay(order)"
+    >
+      @if (paying()) {
+        <span class="spinner" aria-hidden="true"></span>
+        Opening payment…
+      } @else {
+        Pay {{ order.totalPiastres | egp }} by card
+      }
+    </button>
+  </div>
 } @else if (cart.lines().length === 0) {
   <main class="empty-state">
     <p>Your cart is empty.</p>

@@ -1,15 +1,19 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { CartService, MAX_QTY } from './cart.service';
+import { CartLine, CartService, MAX_QTY } from './cart.service';
 import { EgpPipe } from './egp.pipe';
+import { forgetOrder } from './order-api';
 import { OrderService, PlacedOrder } from './order.service';
+import { REDIRECT } from './redirect';
 
 @Component({
   selector: 'app-cart-page',
   imports: [EgpPipe, RouterLink],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.css',
+  // Coming back from checkout with the browser's Back button can restore this page as it was left.
+  host: { '(window:pageshow)': 'paying.set(false)' },
 })
 export class CartPage implements OnInit {
   readonly qrToken = input.required<string>();
@@ -21,7 +25,12 @@ export class CartPage implements OnInit {
   protected readonly soldOut = signal<string[]>([]);
   protected readonly placed = signal<PlacedOrder | null>(null);
 
+  protected readonly paying = signal(false);
+
+  /** What the placed order was made from, in case it can't be paid and must be redone. */
+  private sent: { lines: CartLine[]; note: string } = { lines: [], note: '' };
   private readonly orders = inject(OrderService);
+  private readonly redirect = inject(REDIRECT);
   private readonly title = inject(Title);
 
   ngOnInit(): void {
@@ -36,11 +45,37 @@ export class CartPage implements OnInit {
     this.error.set('');
     this.soldOut.set([]);
 
+    this.sent = { lines: this.cart.lines(), note: this.cart.orderNote() };
     const result = await this.orders.placeOrder(this.qrToken());
     if (result.kind === 'placed') this.placed.set(result.order);
     else if (result.kind === 'sold-out') this.soldOut.set(result.names);
     else this.error.set(result.message);
     this.sending.set(false);
+  }
+
+  protected async pay(order: PlacedOrder): Promise<void> {
+    if (this.paying()) return;
+    this.paying.set(true);
+    this.error.set('');
+
+    const result = await this.orders.payOrder(order.orderId, order.trackingToken);
+    if (result.kind === 'redirect') {
+      this.redirect(result.url); // stay "paying" while the browser leaves
+      return;
+    }
+    if (result.kind === 'sold-out') {
+      // Same as at "Place order": drop the sold-out dishes and let the guest send the rest.
+      forgetOrder(this.qrToken());
+      this.cart.restore(
+        this.sent.lines.filter((line) => !result.ids.includes(line.itemId)),
+        this.sent.note,
+      );
+      this.placed.set(null);
+      this.soldOut.set(result.names);
+    } else {
+      this.error.set(result.message);
+    }
+    this.paying.set(false);
   }
 
   protected onNoteInput(event: Event): void {

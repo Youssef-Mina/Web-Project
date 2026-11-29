@@ -185,4 +185,20 @@ describe('MenuPage', () => {
     expect(root().querySelector('button.add')).toBeNull();
     expect(cartBar()).toBeNull();
   });
+
+  it('links to the saved order of this table with its status', async () => {
+    localStorage.setItem(
+      'order:tok-1234567890abcdef',
+      JSON.stringify({ orderId: 'o1', trackingToken: 'track', shortCode: 'A7K2' }),
+    );
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ status: 'preparing' })));
+    await render(async () => sampleMenu());
+    await settle();
+    const banner = root().querySelector<HTMLAnchorElement>('a.order-banner')!;
+    expect(banner.textContent).toContain('Your order A7K2 · Preparing');
+    expect(banner.getAttribute('href')).toBe('/orders/o1?t=track');
+    fetchSpy.mockRestore();
+  });
 });

@@ -1,0 +1,68 @@
+<header class="masthead">
+  @if (tableToken(); as qrToken) {
+    <a class="back-link" [routerLink]="['/t', qrToken]">&#8592; Menu</a>
+  }
+  <div class="masthead-row">
+    <h1>{{ order() ? 'Order ' + order()!.shortCode : 'Your order' }}</h1>
+    @if (order(); as o) {
+      <span class="table-chip">Table {{ o.table.number }}</span>
+    }
+  </div>
+</header>
+
+@if (notFound()) {
+  <main class="sheet">
+    <p role="alert">We couldn't find this order. Please ask staff.</p>
+  </main>
+} @else if (order(); as o) {
+  <main class="sheet">
+    @if (offline()) {
+      <p class="alert" role="status">Connection lost. Trying again…</p>
+    }
+
+    <div aria-live="polite">
+      @if (o.status === 'pending_payment') {
+        <p class="state"><span class="spinner" aria-hidden="true"></span> Checking your payment…</p>
+      } @else if (o.status === 'payment_failed') {
+        <p class="state failed">Payment failed</p>
+        <button type="button" class="pay-again" [disabled]="paying()" (click)="payAgain()">
+          {{ paying() ? 'Opening payment…' : 'Try again' }}
+        </button>
+      } @else if (o.status === 'refunded') {
+        <p class="state">This order was refunded.</p>
+      } @else {
+        <ol class="steps" aria-label="Order progress">
+          @for (step of steps; track step.status; let i = $index) {
+            <li
+              [class.done]="i <= stepIndex()"
+              [attr.aria-current]="i === stepIndex() ? 'step' : null"
+            >
+              {{ step.label }}
+            </li>
+          }
+        </ol>
+      }
+    </div>
+
+    @if (payError()) {
+      <p class="alert" role="alert">{{ payError() }}</p>
+    }
+
+    <ul class="items" aria-label="Ordered items">
+      @for (item of o.items; track $index) {
+        <li>
+          <span>{{ item.qty }} × {{ item.name }}</span>
+          <span class="money">{{ item.lineTotalPiastres | egp }}</span>
+        </li>
+      }
+    </ul>
+    <div class="total">
+      <span>Total</span>
+      <span class="money">{{ o.totalPiastres | egp }}</span>
+    </div>
+  </main>
+} @else {
+  <main class="sheet" aria-busy="true">
+    <p role="status">{{ offline() ? 'Connection lost. Trying again…' : 'Loading your order…' }}</p>
+  </main>
+}
