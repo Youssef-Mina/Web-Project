@@ -25,16 +25,22 @@ Content-Type: application/json
 | `payment_methods` | `[PAYMOB_CARD_INTEGRATION_ID]` as a number. Test key → test integration id, or Paymob returns 404. |
 | `items` | order lines: `name` (≤ 50 chars), `amount` (unit piastres), `quantity`, `description`. They must add up to `amount`. |
 | `billing_data` | Guests don't log in, so we send placeholders: `"NA"` fields, `country: "EG"`, `email: "guest@example.com"`. **Paymob rejects `"NA"` as an email** (tested: 400 "Enter a valid email address"). |
-| `special_reference` | our Order `_id`. It comes back in the callback as `obj.order.merchant_order_id`. |
-| `notification_url` | `${PUBLIC_API_URL}/api/payments/paymob/callback` (server-to-server POST, built in M4.2) |
-| `redirection_url` | not sent yet. The guest is redirected there with transaction query params (card and wallet only). |
+| `special_reference` | `<orderId>-<attemptNumber>`, e.g. `6b0c…f93e8-2`. It comes back in the callback as `obj.order.merchant_order_id`. |
+| `notification_url` | `${PUBLIC_API_URL}/api/payments/paymob/callback` (server-to-server POST) |
+| `redirection_url` | `${PUBLIC_API_URL}/api/payments/paymob/return`. The guest is redirected there with transaction query params (card and wallet only). |
 
 The response fields we use: `client_secret` (`egy_csk_test_…`), `intention_order_id` (the Paymob order id we
 save as `paymobOrderId`) and `id` (`pi_test_…`).
 
-**`special_reference` must be unique.** A second intention for the same order fails with
-`400 {"merchant_order_id":"An Order with ref: … already exists"}` (tested). So a repeated
-`POST /orders/:id/pay` reuses the saved client secret and does not create a new intention.
+**`special_reference` must be unique.** A second intention with the same reference fails with
+`400 {"merchant_order_id":"An Order with ref: … already exists"}` (tested). So:
+
+- `POST /orders/:id/pay` while `pending_payment` with an open attempt reuses the saved client secret.
+- After `payment_failed`, it creates attempt n+1 with reference `<orderId>-<n+1>`, pushes it to
+  `order.paymentAttempts` and sets the order back to `pending_payment`.
+- Callbacks are matched to the order by `obj.order.id` (Paymob's order id, which the HMAC covers) against
+  `paymentAttempts[].paymobOrderId`. `merchant_order_id` is not in the HMAC, so it is only a cross-check.
+  (Orders from M4.1 used the plain order id as reference and have no attempts; they match on `order.paymobOrderId`.)
 
 ## 2. Send the guest to Unified Checkout
 
@@ -44,10 +50,18 @@ https://eg.checkout.paymob.com/?publicKey=<PAYMOB_PUBLIC_KEY>&clientSecret=<clie
 
 The public key is meant to be in this URL. The secret key and the HMAC secret must never be in it.
 
-## 3. Callbacks (M4.2)
+## 3. Callbacks (built in M4.2: `server/src/routes/payments.js`)
+
+URLs for the Paymob dashboard (Developers → Payment Integrations → the card integration):
+
+- Transaction processed callback: `${PUBLIC_API_URL}/api/payments/paymob/callback`
+- Transaction response callback: `${PUBLIC_API_URL}/api/payments/paymob/return`
+
+Both are also sent with every intention, so the dashboard values are a fallback.
 
 - **Transaction processed callback**: POST JSON to `notification_url`, shaped `{ "type": "TRANSACTION", "obj": { ... } }`.
   `hmac` comes as a **query parameter** (`?hmac=...`). This is the only callback that may mark an order paid.
+  Its body is several KB, so this router parses JSON with a 256kb limit (the rest of the app uses 20kb).
 - **Transaction response callback**: GET to the redirection URL with the same values as query params
   (`id`, `order_id`, etc.). It only drives what the guest sees. It never marks anything paid (CLAUDE.md rule 5).
 
@@ -67,13 +81,27 @@ Useful fields in `obj`: `id` (transaction id), `success`, `pending`, `amount_cen
 
    All of them except `obj.id` are read from inside `obj`, e.g. `obj.amount_cents`, `obj.order.id`, `obj.source_data.pan`.
 2. Concatenate them as strings with no separator. Booleans are `true`/`false` in lower case.
+   A missing or null value adds nothing (empty string). Paymob doesn't document this; it matches its PHP sample.
    Paymob's sample:
    `1000002024-06-13T11:33:44.592345EGPfalsefalse1920364654097558truefalsefalsefalsetruefalse217503754302852false2346MasterCardcardtrue`
 3. HMAC-SHA512 of that string with `PAYMOB_HMAC_SECRET`, as hex.
 4. Compare it with the `hmac` query param using a constant-time compare. If they differ, reject the callback.
 
-Before marking an order paid we will also check: `success === true`, `pending === false`,
-`amount_cents === order.totalPiastres`, `currency === "EGP"`, and that `merchant_order_id` / `order.id` match the order.
+What the callback does after the HMAC check (bad HMAC → 401, nothing stored):
+
+1. Find the order by `obj.order.id`. If it's unknown, reply 200 and ignore it.
+2. Store a `Payment`. A duplicate `paymobTransactionId` → 200, nothing else happens.
+3. `amount_cents !== order.totalPiastres` or `currency !== "EGP"` → stored, order unchanged.
+4. `pending: true` → wait for the final callback.
+5. Success → one `findOneAndUpdate({ _id, status: { $in: ["pending_payment", "payment_failed"] } })` → `paid`, `paidAt`, history.
+   `payment_failed` is included because a guest can retry on the same checkout page after a decline,
+   and Paymob then sends a success for the same intention. `paid` is not in the filter, so this runs once.
+   A second success (e.g. old and new attempt both paid) is logged as a possible refund.
+6. Failure → `findOneAndUpdate({ _id, status: "pending_payment", paymobOrderId: <this attempt> })` → `payment_failed`.
+   A late decline for an older attempt can't fail the current one.
+
+The return redirect (GET) verifies its HMAC too, but only to decide whether to hand out the tracking link
+(`PUBLIC_BASE_URL/orders/<id>?t=<trackingToken>`). It never changes an order.
 
 ## 5. Test credentials (test keys and test integration id only)
 

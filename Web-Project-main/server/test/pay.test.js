@@ -57,8 +57,8 @@ after(async () => {
 beforeEach(async () => {
   await MenuItem.updateOne({ _id: tea._id }, { isAvailable: true });
   calls = [];
-  paymob.createPayment = async (order) => {
-    calls.push(order);
+  paymob.createPayment = async (order, reference) => {
+    calls.push({ order, reference });
     return {
       paymobOrderId: `pm-${calls.length}`,
       clientSecret: `egy_csk_test_${calls.length}`,
@@ -73,10 +73,12 @@ test("pending order + right token -> checkoutUrl, paymobOrderId saved", async ()
   assert.equal(res.status, 200);
   assert.match(res.body.checkoutUrl, /^https:\/\/eg\.checkout\.paymob\.com\/\?publicKey=.+&clientSecret=egy_csk_test_1$/);
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].totalPiastres, 4500);
+  assert.equal(calls[0].order.totalPiastres, 4500);
+  assert.equal(calls[0].reference, `${order._id}-1`);
 
   const saved = await Order.findById(order._id);
   assert.equal(saved.paymobOrderId, "pm-1");
+  assert.deepEqual(saved.paymentAttempts.map((a) => [a.reference, a.paymobOrderId]), [[`${order._id}-1`, "pm-1"]]);
   assert.equal(saved.paymobClientSecret, undefined, "client secret is hidden by default");
   assert.equal(saved.status, "pending_payment", "starting a payment never marks it paid");
 });
@@ -135,13 +137,47 @@ test("Paymob failure -> 500 with a clean message", async () => {
   assert.equal(res.body.error, "Card payment is unavailable right now. Please try again.");
 });
 
-test("intention body: DB total in piastres, EGP, our order id as reference", async () => {
+test("intention body: DB total in piastres, EGP, per-attempt reference, callback + return URLs", async () => {
   const order = await makeOrder();
-  const body = paymob.intentionBody(order, 123, "https://api.example.test");
+  const reference = paymob.attemptReference(order._id, 2);
+  const body = paymob.intentionBody(order, reference, 123, "https://api.example.test");
   assert.equal(body.amount, 4500);
   assert.equal(body.currency, "EGP");
   assert.deepEqual(body.payment_methods, [123]);
-  assert.equal(body.special_reference, String(order._id));
+  assert.equal(body.special_reference, `${order._id}-2`);
   assert.equal(body.items.reduce((sum, i) => sum + i.amount * i.quantity, 0), body.amount);
   assert.equal(body.notification_url, "https://api.example.test/api/payments/paymob/callback");
+  assert.equal(body.redirection_url, "https://api.example.test/api/payments/paymob/return");
+});
+
+test("payment_failed -> pay again starts attempt 2 and sets pending_payment", async () => {
+  const order = await makeOrder();
+  await pay(order);
+  await Order.updateOne({ _id: order._id }, { status: "payment_failed" });
+
+  const res = await pay(order);
+  assert.equal(res.status, 200);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].reference, `${order._id}-2`);
+  const saved = await Order.findById(order._id);
+  assert.equal(saved.status, "pending_payment");
+  assert.equal(saved.paymobOrderId, "pm-2");
+  assert.equal(saved.paymentAttempts.length, 2);
+});
+
+test("GET /orders/:id?t= -> tracking info; wrong or missing token -> 404", async () => {
+  const order = await makeOrder();
+  const ok = await request(app).get(`/api/public/orders/${order._id}`).query({ t: order.trackingToken });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.shortCode, order.shortCode);
+  assert.equal(ok.body.status, "pending_payment");
+  assert.equal(ok.body.totalPiastres, 4500);
+  assert.deepEqual(ok.body.table, { number: "7" });
+  assert.deepEqual(ok.body.items, [{ name: "Tea", qty: 3, unitPricePiastres: 1500, lineTotalPiastres: 4500 }]);
+  assert.equal(ok.body.trackingToken, undefined);
+
+  const wrong = await request(app).get(`/api/public/orders/${order._id}`).query({ t: "y".repeat(32) });
+  assert.equal(wrong.status, 404);
+  const missing = await request(app).get(`/api/public/orders/${order._id}`);
+  assert.equal(missing.status, 404);
 });

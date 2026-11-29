@@ -51,11 +51,22 @@ const orderSchema = new mongoose.Schema(
     status: { type: String, enum: STATUSES, default: "pending_payment" },
     trackingToken: { type: String, required: true, unique: true, default: newTrackingToken },
     clientRequestId: { type: String, required: true, unique: true },
-    // Set when the guest starts paying (POST /api/public/orders/:id/pay).
+    // One entry per Paymob intention (POST /api/public/orders/:id/pay). Paymob accepts each
+    // reference once, so a retry after payment_failed gets "<orderId>-<n+1>".
+    // Callbacks are matched back to the order by paymobOrderId (it is covered by the HMAC).
+    paymentAttempts: [
+      {
+        _id: false,
+        reference: { type: String, required: true, trim: true },
+        paymobOrderId: { type: String, required: true, trim: true },
+        createdAt: { type: Date, default: Date.now }
+      }
+    ],
+    // The current attempt. A repeated "Pay" while pending_payment reuses it.
     paymobOrderId: { type: String, trim: true },
-    // Paymob allows one intention per order reference, so a repeated "Pay" reuses it.
     // Hidden by default: it opens this order's checkout.
     paymobClientSecret: { type: String, select: false },
+    paidAt: { type: Date },
     statusHistory: [
       {
         _id: false,
@@ -68,6 +79,8 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ restaurantId: 1, status: 1, createdAt: -1 });
+orderSchema.index({ "paymentAttempts.paymobOrderId": 1 });
+orderSchema.index({ paymobOrderId: 1 }, { sparse: true });
 
 const Order = mongoose.model("Order", orderSchema);
 Order.STATUSES = STATUSES;
