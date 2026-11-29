@@ -12,6 +12,7 @@ process.env.PUBLIC_BASE_URL = "http://guest.example.test";
 
 const app = require("../src/app");
 const paymob = require("../src/services/paymob");
+const { fakeTransaction } = require("../src/scripts/fakeCallback");
 const Restaurant = require("../src/models/Restaurant");
 const Table = require("../src/models/Table");
 const Category = require("../src/models/Category");
@@ -74,31 +75,15 @@ async function startAttempt(order) {
   return saved.paymentAttempts.at(-1);
 }
 
-function transaction(attempt, { success = true, pending = false, amount = 4500, currency = "EGP" } = {}) {
+function transaction(attempt, { amount = 4500, ...options } = {}) {
   nextTransactionId += 1;
-  return {
-    type: "TRANSACTION",
-    obj: {
-      id: nextTransactionId,
-      pending,
-      amount_cents: amount,
-      success,
-      is_auth: false,
-      is_capture: false,
-      is_standalone_payment: true,
-      is_voided: false,
-      is_refunded: false,
-      is_3d_secure: true,
-      integration_id: 1234567,
-      has_parent_transaction: false,
-      order: { id: Number(attempt.paymobOrderId), merchant_order_id: attempt.reference },
-      created_at: "2026-11-29T10:00:00.123456",
-      currency,
-      source_data: { pan: "2346", type: "card", sub_type: "MasterCard" },
-      error_occured: false,
-      owner: 302852
-    }
-  };
+  return fakeTransaction({
+    id: nextTransactionId,
+    paymobOrderId: attempt.paymobOrderId,
+    reference: attempt.reference,
+    amountPiastres: amount,
+    ...options
+  });
 }
 
 function sendCallback(body, hmac = paymob.sign(paymob.callbackHmacString(body.obj))) {

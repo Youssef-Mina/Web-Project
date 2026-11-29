@@ -117,6 +117,13 @@ Test mobile wallet: `01010101010`, MPIN `123456`, OTP `123456`.
 - Test intentions and transactions are kept for 30 days.
 - Kiosk, BNPL, Apple Pay and Google Pay can't be tested in sandbox.
 
+### Paying without Paymob (development only)
+
+`npm run simulate-paid -- <shortCode>` (in `server/`, with `npm run dev` running) sends our callback route a signed
+success callback for the newest `pending_payment` order with that code. Tap "Pay by card" for the order first.
+The stored `Payment.raw.simulated` is `true`. It refuses when `NODE_ENV=production` or the Paymob keys are live.
+It is not proof that a real Paymob success works.
+
 ## 6. Our `.env` keys
 
 `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_HMAC_SECRET`, `PAYMOB_CARD_INTEGRATION_ID`, `PUBLIC_API_URL`

@@ -10,6 +10,7 @@
     "seed": "node src/scripts/seed.js",
     "qr": "node src/scripts/makeQr.js",
     "create-admin": "node src/scripts/createAdmin.js",
+    "simulate-paid": "node src/scripts/simulatePaid.js",
     "test": "node --test test/"
   },
   "dependencies": {
