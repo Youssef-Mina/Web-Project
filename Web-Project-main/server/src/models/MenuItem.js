@@ -35,8 +35,10 @@ const menuItemSchema = new mongoose.Schema(
         message: "pricePiastres must be a whole number"
       }
     },
-    // false = sold out
+    // false = sold out: guests still see it, greyed, but can't order it
     isAvailable: { type: Boolean, default: true },
+    // false = taken off the menu: guests don't see it at all (no hard deletes)
+    active: { type: Boolean, default: true },
     sortOrder: { type: Number, default: 0 }
   },
   { timestamps: true }

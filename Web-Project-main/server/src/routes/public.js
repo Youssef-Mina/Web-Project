@@ -8,6 +8,7 @@ const Category = require("../models/Category");
 const MenuItem = require("../models/MenuItem");
 const Order = require("../models/Order");
 const { priceOrder, validateItems, PricingError } = require("../services/pricing");
+const { loadOrderableItems, NOT_HIDDEN } = require("../services/menuAvailability");
 const paymob = require("../services/paymob");
 
 const router = express.Router();
@@ -41,7 +42,8 @@ router.get("/tables/:qrToken", async (req, res, next) => {
       Category.find({ restaurantId: restaurant._id, active: true })
         .sort({ sortOrder: 1, name: 1 })
         .select("name"),
-      MenuItem.find({ restaurantId: restaurant._id })
+      // Hidden items are left out; sold-out ones stay (the app greys them)
+      MenuItem.find({ restaurantId: restaurant._id, ...NOT_HIDDEN })
         .sort({ sortOrder: 1, name: 1 })
         .select("categoryId name description pricePiastres isAvailable")
     ]);
@@ -129,8 +131,8 @@ router.post("/orders", async (req, res, next) => {
     if (existing) return existingOrderReply(existing, table, res);
 
     const ids = items.map((item) => item.menuItemId).filter((id) => mongoose.isValidObjectId(id));
-    const menuItems = await MenuItem.find({ restaurantId: restaurant._id, _id: { $in: ids } })
-      .select("name pricePiastres isAvailable");
+    // isAvailable is false if the item is sold out, hidden, or in a hidden category
+    const menuItems = await loadOrderableItems(restaurant._id, ids);
 
     const { lines, totalPiastres } = priceOrder(items, menuItems);
 
@@ -199,12 +201,9 @@ router.get("/orders/:id", async (req, res, next) => {
   }
 });
 
-// Lines of the order that are no longer on the menu or are sold out now.
+// Lines of the order that are now gone, sold out, hidden, or in a hidden category.
 async function unavailableLines(order) {
-  const menuItems = await MenuItem.find({
-    restaurantId: order.restaurantId,
-    _id: { $in: order.items.map((line) => line.menuItemId) }
-  }).select("isAvailable");
+  const menuItems = await loadOrderableItems(order.restaurantId, order.items.map((line) => line.menuItemId));
   const available = new Set(menuItems.filter((item) => item.isAvailable).map((item) => String(item._id)));
   return order.items.filter((line) => !available.has(String(line.menuItemId)));
 }

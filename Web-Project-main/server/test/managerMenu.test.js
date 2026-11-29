@@ -287,6 +287,27 @@ test("menu item: another restaurant's item or category -> 404, nothing changes",
   assert.equal(badId.status, 404);
 });
 
+test("menu item: hide with active:false (separate from sold out), show again", async () => {
+  const cat = await newCategory();
+  const item = await newItem(cat._id);
+  assert.equal(item.active, true);
+
+  const hidden = await manager.patch(`/api/manager/menu-items/${item._id}`).send({ active: false });
+  assert.equal(hidden.status, 200);
+  assert.equal(hidden.body.menuItem.active, false);
+  assert.equal(hidden.body.menuItem.isAvailable, true, "hiding doesn't touch sold out");
+
+  // still listed for the manager, so it can be shown again
+  const list = await manager.get("/api/manager/menu-items");
+  assert.ok(list.body.menuItems.some((m) => m._id === item._id && m.active === false));
+
+  const shown = await manager.patch(`/api/manager/menu-items/${item._id}`).send({ active: true });
+  assert.equal(shown.body.menuItem.active, true);
+
+  const bad = await manager.patch(`/api/manager/menu-items/${item._id}`).send({ active: "no" });
+  assert.equal(bad.status, 400);
+});
+
 // ---- access ----
 
 test("kitchen and waiter -> 403 on every manager route; no cookie -> 401", async () => {
