@@ -8,16 +8,33 @@
       </div>
     }
   </div>
-  <h1 class="page-title">Your cart</h1>
+  <h1 class="page-title">{{ placed() ? 'Your order' : 'Your cart' }}</h1>
 </header>
 
-@if (cart.lines().length === 0) {
+@if (soldOut().length) {
+  <p class="alert sold-out-alert" role="alert">
+    Sorry, {{ soldOut().join(', ') }} just sold out. New total: {{ cart.subtotalPiastres() | egp }}.
+    @if (cart.lines().length) {
+      Tap Place order to send the rest.
+    }
+  </p>
+}
+
+@if (placed(); as order) {
+  <main class="empty-state">
+    <p class="confirmation" role="status">
+      Order {{ order.shortCode }} created — {{ order.totalPiastres | egp }} — payment comes next
+    </p>
+    <a [routerLink]="['/t', qrToken()]">Back to menu</a>
+  </main>
+} @else if (cart.lines().length === 0) {
   <main class="empty-state">
     <p>Your cart is empty.</p>
     <a [routerLink]="['/t', qrToken()]">Back to menu</a>
   </main>
 } @else {
   <main class="sheet">
+    <fieldset class="cart-fields" [disabled]="sending()">
     <ul class="line-list" aria-label="Cart items">
       @for (line of cart.lines(); track line.itemId) {
         <li class="line">
@@ -33,6 +50,7 @@
               <button
                 type="button"
                 [attr.aria-label]="'Add one more ' + line.name"
+                [disabled]="line.quantity >= maxQty"
                 (click)="cart.setQuantity(line.itemId, line.quantity + 1)"
               >+</button>
             </div>
@@ -54,11 +72,14 @@
         id="kitchen-note"
         name="kitchen-note"
         rows="3"
+        maxlength="200"
         placeholder="Allergies, substitutions, special requests…"
         [value]="cart.orderNote()"
         (input)="onNoteInput($event)"
       ></textarea>
     </div>
+
+    </fieldset>
 
     <div class="totals">
       <span>Total</span>
@@ -67,9 +88,22 @@
   </main>
 
   <div class="place-order-dock">
-    <!-- connected in M2 step 4 -->
-    <button type="button" class="place-order-btn" disabled aria-label="Place order">
-      Place order
+    @if (error()) {
+      <p class="alert error-alert" role="alert">{{ error() }}</p>
+    }
+    <button
+      type="button"
+      class="place-order-btn"
+      [disabled]="sending()"
+      [attr.aria-busy]="sending()"
+      (click)="placeOrder()"
+    >
+      @if (sending()) {
+        <span class="spinner" aria-hidden="true"></span>
+        Sending order…
+      } @else {
+        {{ error() ? 'Try again' : 'Place order' }}
+      }
     </button>
   </div>
 }
