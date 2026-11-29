@@ -1,7 +1,7 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { OrderStatus } from './order-api';
-import { OrderStatusPage, POLL_MS } from './order-status-page';
+import { OrderStatusPage, PAY_NOW_AFTER_MS, POLL_MS } from './order-status-page';
 import { REDIRECT } from './redirect';
 
 const order = (status: OrderStatus) => ({
@@ -113,6 +113,30 @@ describe('OrderStatusPage', () => {
     expect(text()).toContain("We couldn't find this order");
     await wait(POLL_MS * 3);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers Pay now only after 8 seconds of pending_payment, and reopens checkout', async () => {
+    const fetchSpy = server('pending_payment');
+    await render();
+    await wait(PAY_NOW_AFTER_MS - 1);
+    expect(root().querySelector('button.pay-again')).toBeNull();
+    await wait(1);
+    const button = root().querySelector<HTMLButtonElement>('button.pay-again')!;
+    expect(button.textContent?.trim()).toBe('Pay now');
+
+    fetchSpy.mockResolvedValueOnce(json({ checkoutUrl: 'https://pay.example.test/x' }));
+    button.click();
+    await wait(0);
+    expect(fetchSpy.mock.calls.at(-1)![0]).toBe('/api/public/orders/o1/pay');
+    expect(redirects).toEqual(['https://pay.example.test/x']);
+  });
+
+  it('never shows Pay now if the payment arrives within 8 seconds', async () => {
+    server('pending_payment', 'paid');
+    await render();
+    await wait(POLL_MS);
+    await wait(PAY_NOW_AFTER_MS);
+    expect(root().querySelector('button.pay-again')).toBeNull();
   });
 
   it('offers Try again after a failed payment and goes to checkout', async () => {

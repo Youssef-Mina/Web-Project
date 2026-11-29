@@ -23,6 +23,11 @@
     <div aria-live="polite">
       @if (o.status === 'pending_payment') {
         <p class="state"><span class="spinner" aria-hidden="true"></span> Checking your payment…</p>
+        @if (showPayNow()) {
+          <button type="button" class="pay-again" [disabled]="paying()" (click)="payAgain()">
+            {{ paying() ? 'Opening payment…' : 'Pay now' }}
+          </button>
+        }
       } @else if (o.status === 'payment_failed') {
         <p class="state failed">Payment failed</p>
         <button type="button" class="pay-again" [disabled]="paying()" (click)="payAgain()">
