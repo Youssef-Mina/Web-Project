@@ -12,6 +12,7 @@ const {
 } = require("../services/pricing");
 const { loadOrderableItems, NOT_HIDDEN } = require("../services/menuAvailability");
 const paymob = require("../services/paymob");
+const { isOrderingOpen, CLOSED_MESSAGE } = require("../services/ordering");
 
 const router = express.Router();
 
@@ -40,14 +41,15 @@ router.get("/tables/:qrToken", async (req, res, next) => {
 
     const restaurant = table.restaurantId; // populated document
 
-    const [categories, items] = await Promise.all([
+    const [categories, items, orderingOpen] = await Promise.all([
       Category.find({ restaurantId: restaurant._id, active: true })
         .sort({ sortOrder: 1, name: 1 })
         .select("name"),
       // Hidden items are left out; sold-out ones stay (the app greys them)
       MenuItem.find({ restaurantId: restaurant._id, ...NOT_HIDDEN })
         .sort({ sortOrder: 1, name: 1 })
-        .select("categoryId name description pricePiastres isAvailable")
+        .select("categoryId name description pricePiastres isAvailable"),
+      isOrderingOpen(restaurant)
     ]);
 
     // Group dishes under their category; hide empty categories
@@ -72,7 +74,7 @@ router.get("/tables/:qrToken", async (req, res, next) => {
         name: restaurant.name,
         slug: restaurant.slug,
         currency: restaurant.currency,
-        orderingOpen: restaurant.status === "active"
+        orderingOpen
       },
       table: { number: table.number },
       menu
@@ -125,8 +127,8 @@ router.post("/orders", async (req, res, next) => {
       return res.status(404).json({ error: NOT_ACTIVE });
     }
     const restaurant = table.restaurantId;
-    if (restaurant.status !== "active") {
-      return res.status(403).json({ error: "This restaurant isn't taking orders right now." });
+    if (!(await isOrderingOpen(restaurant))) {
+      return res.status(403).json({ error: CLOSED_MESSAGE });
     }
 
     const existing = await Order.findOne({ clientRequestId });
@@ -232,6 +234,10 @@ router.post("/orders/:id/pay", async (req, res, next) => {
     }
     if (!PAYABLE.includes(order.status)) {
       return res.status(409).json({ error: "This order is not waiting for payment" });
+    }
+    const restaurant = await Restaurant.findById(order.restaurantId).select("status");
+    if (!(await isOrderingOpen(restaurant))) {
+      return res.status(403).json({ error: CLOSED_MESSAGE });
     }
 
     const missing = await unavailableLines(order);
