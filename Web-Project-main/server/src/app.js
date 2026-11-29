@@ -15,6 +15,7 @@ const publicRoutes = require("./routes/public");
 const authRoutes = require("./routes/auth");
 const staffRoutes = require("./routes/staff");
 const adminRoutes = require("./routes/admin");
+const paymentRoutes = require("./routes/payments");
 
 // The built Angular guest app (cd client, then build). CLIENT_DIST lets tests point elsewhere.
 const CLIENT_DIR = process.env.CLIENT_DIST
@@ -24,6 +25,8 @@ const app = express();
 
 // 2. Middleware
 app.use(logger);
+// Paymob callbacks come before the 20kb JSON limit: that router parses its own (bigger) body.
+app.use("/api/payments", paymentRoutes);
 app.use(express.json({ limit: "20kb" }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, "..", "public")));
@@ -36,9 +39,10 @@ app.use("/api/auth", authRoutes);
 app.use("/api/staff", staffRoutes);
 app.use("/api/admin", adminRoutes);
 
-// Table QR codes open /t/<qrToken>; staff use /login, /r/<page> and /admin.
+// Table QR codes open /t/<qrToken>; guests track at /orders/<id>?t=<token>;
+// staff use /login, /r/<page> and /admin.
 // All of them get the Angular app, which reads the URL and shows the right page.
-app.get(["/t/:qrToken", "/login", "/r/:page", "/admin"], (req, res) => {
+app.get(["/t/:qrToken", "/orders/:id", "/login", "/r/:page", "/admin"], (req, res) => {
   const indexFile = path.join(CLIENT_DIR, "index.html");
   if (!fs.existsSync(indexFile)) {
     return res.status(503).type("text").send("Client not built. Run npm run build in client/");

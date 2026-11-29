@@ -164,6 +164,40 @@ router.post("/orders", async (req, res, next) => {
 });
 
 const ORDER_NOT_FOUND = "Order not found";
+// A guest may (re)start paying from these statuses. Never from paid or later.
+const PAYABLE = ["pending_payment", "payment_failed"];
+
+// GET /api/public/orders/:id?t=<trackingToken>
+// -> { orderId, shortCode, status, table: { number }, items, totalPiastres }
+router.get("/orders/:id", async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { t } = req.query;
+    // Missing, malformed or wrong token: all look like "no such order"
+    if (typeof t !== "string" || !TOKEN_PATTERN.test(t) || !mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ error: ORDER_NOT_FOUND });
+    }
+    const order = await Order.findOne({ _id: id, trackingToken: t });
+    if (!order) {
+      return res.status(404).json({ error: ORDER_NOT_FOUND });
+    }
+    res.json({
+      orderId: order._id,
+      shortCode: order.shortCode,
+      status: order.status,
+      table: { number: order.tableNumber },
+      items: order.items.map((line) => ({
+        name: line.name,
+        qty: line.qty,
+        unitPricePiastres: line.unitPricePiastres,
+        lineTotalPiastres: line.lineTotalPiastres
+      })),
+      totalPiastres: order.totalPiastres
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Lines of the order that are no longer on the menu or are sold out now.
 async function unavailableLines(order) {
@@ -195,7 +229,7 @@ router.post("/orders/:id/pay", async (req, res, next) => {
     if (!order) {
       return res.status(404).json({ error: ORDER_NOT_FOUND });
     }
-    if (order.status !== "pending_payment") {
+    if (!PAYABLE.includes(order.status)) {
       return res.status(409).json({ error: "This order is not waiting for payment" });
     }
 
@@ -208,30 +242,46 @@ router.post("/orders/:id/pay", async (req, res, next) => {
       });
     }
 
-    // Paymob accepts one intention per order reference: a second "Pay" reuses the first.
-    if (order.paymobClientSecret) {
+    // Still waiting on the current attempt: a second "Pay" reuses it.
+    if (order.status === "pending_payment" && order.paymobClientSecret) {
       return res.json({ checkoutUrl: paymob.checkoutUrlFor(order.paymobClientSecret) });
     }
 
+    // New attempt (first one, or a retry after payment_failed) with its own reference.
+    const attemptCount = order.paymentAttempts.length;
+    const reference = paymob.attemptReference(order._id, attemptCount + 1);
+
     let payment;
     try {
-      payment = await paymob.createPayment(order); // amount = order.totalPiastres from the DB
+      payment = await paymob.createPayment(order, reference); // amount = order.totalPiastres from the DB
     } catch (err) {
-      // A double tap raced us: the other request created the intention and saved it.
+      // A double tap raced us: the other request created this attempt and saved it.
       const winner = await Order.findById(order._id).select("+paymobClientSecret");
-      if (winner?.status === "pending_payment" && winner.paymobClientSecret) {
+      if (winner?.status === "pending_payment" && winner.paymobClientSecret
+        && winner.paymentAttempts.length > attemptCount) {
         return res.json({ checkoutUrl: paymob.checkoutUrlFor(winner.paymobClientSecret) });
       }
       throw err;
     }
 
+    // Saved only if nothing changed since we read the order (same status, same attempt count).
+    const update = {
+      $set: {
+        status: "pending_payment",
+        paymobOrderId: payment.paymobOrderId,
+        paymobClientSecret: payment.clientSecret
+      },
+      $push: { paymentAttempts: { reference, paymobOrderId: payment.paymobOrderId } }
+    };
+    if (order.status === "payment_failed") update.$push.statusHistory = { status: "pending_payment" };
+
     const saved = await Order.findOneAndUpdate(
-      { _id: order._id, status: "pending_payment", paymobClientSecret: { $exists: false } },
-      { $set: { paymobOrderId: payment.paymobOrderId, paymobClientSecret: payment.clientSecret } },
+      { _id: order._id, status: order.status, paymentAttempts: { $size: attemptCount } },
+      update,
       { new: true }
     );
     if (!saved) {
-      return res.status(409).json({ error: "This order is not waiting for payment" });
+      return res.status(409).json({ error: "This order changed, please try again" });
     }
 
     res.json({ checkoutUrl: payment.checkoutUrl });
