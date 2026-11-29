@@ -13,4 +13,20 @@ function qrPng(text) {
   return QRCode.toBuffer(text, { ...QR_OPTIONS, type: "png" });
 }
 
-module.exports = { tableUrl, qrPng, QR_OPTIONS };
+// Characters Windows won't allow in a file name, and control characters.
+const UNSAFE_IN_FILE_NAMES = /[<>:"/\\|?*\u0000-\u001f]+/g;
+
+// -> "nile-cafe-table-Terrace 10.png" for the PNG files of "npm run qr".
+// `taken` collects the names used so far: Windows ignores case, and "A/B" and "A-B" end up
+// the same, so a repeat gets -2, -3 ... instead of overwriting another table's code.
+function qrFileName(slug, number, taken = new Set()) {
+  const base = `${slug}-table-${number}`.replace(UNSAFE_IN_FILE_NAMES, "-");
+  let name = `${base}.png`;
+  for (let n = 2; taken.has(name.toLowerCase()); n++) {
+    name = `${base}-${n}.png`;
+  }
+  taken.add(name.toLowerCase());
+  return name;
+}
+
+module.exports = { tableUrl, qrPng, qrFileName, QR_OPTIONS };
