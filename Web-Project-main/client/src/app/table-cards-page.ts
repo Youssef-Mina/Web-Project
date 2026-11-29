@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { AuthService } from './auth.service';
 import { ManagerApi, ManagerTable } from './manager-api';
+import { tableLabel } from './table-label';
 import { byNumber } from './tables-page';
 
 /** One A4 card per active table. Outside the side menu, so only the cards print. */
@@ -16,6 +17,7 @@ export class TableCardsPage implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly api = inject(ManagerApi);
   private readonly title = inject(Title);
+  protected readonly label = tableLabel;
 
   /** null until loaded. */
   protected readonly tables = signal<ManagerTable[] | null>(null);

@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { ManagerApi, ManagerTable } from './manager-api';
 import { SaveState } from './save-state';
+import { tableLabel } from './table-label';
 
 const NUMBER_MAX = 10; // the server's limit
 
@@ -24,6 +25,7 @@ export const byNumber = (a: ManagerTable, b: ManagerTable) =>
 export class TablesPage implements OnInit {
   private readonly api = inject(ManagerApi);
   private readonly title = inject(Title);
+  protected readonly label = tableLabel;
 
   /** null until loaded. */
   protected readonly tables = signal<ManagerTable[] | null>(null);
@@ -91,7 +93,7 @@ export class TablesPage implements OnInit {
     if (!saved) return;
     this.replace(saved);
     this.renamingId.set('');
-    this.done.set(`Table ${table.number} is now table ${saved.number}. Print its new card.`);
+    this.done.set(`${tableLabel(table)} is now ${tableLabel(saved)}. Print its new card.`);
   }
 
   protected async toggleActive(table: ManagerTable): Promise<void> {
@@ -119,7 +121,7 @@ export class TablesPage implements OnInit {
     if (!saved) return;
     this.replace(saved);
     this.confirmingId.set('');
-    this.done.set(`Table ${saved.number} has a new QR code. Print its new card.`);
+    this.done.set(`${tableLabel(saved)} has a new QR code. Print its new card.`);
   }
 
   private replace(saved: ManagerTable): void {

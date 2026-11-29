@@ -35,7 +35,7 @@ let sent: [string, string, unknown][];
 let refuse: { status: number; error: string } | null;
 
 beforeEach(() => {
-  tables = [table('t2', '2'), table('t10', '10'), table('t3', '3', false)];
+  tables = [table('t2', '2'), table('t10', '10'), table('t3', '3', false), table('tr', 'Terrace 10')];
   users = [member('k', 'Karim', 'kitchen'), member('m', 'Mona', 'manager')];
   sent = [];
   refuse = null;
@@ -119,7 +119,7 @@ const texts = (selector: string) =>
 describe('tables screen', () => {
   it('lists tables in number order and marks the deactivated one', async () => {
     await open('/r/tables');
-    expect(texts('.row-name')).toEqual(['Table 2', 'Table 3', 'Table 10']);
+    expect(texts('.row-name')).toEqual(['Table 2', 'Table 3', 'Table 10', 'Terrace 10']);
     expect(text()).toContain('Deactivated');
   });
 
@@ -135,12 +135,18 @@ describe('tables screen', () => {
     await type('#new-table', ' 4 ');
     await submit('.add-table');
     expect(sent).toEqual([['POST', '/api/manager/tables', { number: '4' }]]);
-    expect(texts('.row-name')).toEqual(['Table 2', 'Table 3', 'Table 4', 'Table 10']);
+    expect(texts('.row-name')).toEqual([
+      'Table 2',
+      'Table 3',
+      'Table 4',
+      'Table 10',
+      'Terrace 10',
+    ]);
   });
 
   it("renames a table and shows the server's reason when the number is taken", async () => {
     await open('/r/tables');
-    await click('Rename table 2');
+    await click('Rename Table 2');
     refuse = { status: 409, error: 'Table 10 already exists' };
     await type('#rename-table', '10');
     await submit('.rename');
@@ -155,8 +161,8 @@ describe('tables screen', () => {
 
   it('deactivates and reactivates a table', async () => {
     await open('/r/tables');
-    await click('Deactivate table 2');
-    await click('Reactivate table 3');
+    await click('Deactivate Table 2');
+    await click('Reactivate Table 3');
     expect(sent).toEqual([
       ['PATCH', '/api/manager/tables/t2', { active: false }],
       ['PATCH', '/api/manager/tables/t3', { active: true }],
@@ -165,17 +171,17 @@ describe('tables screen', () => {
 
   it('warns before making a new QR code, and does nothing on Cancel', async () => {
     await open('/r/tables');
-    await click('New QR code for table 2');
-    expect(text()).toContain('Printed codes for table 2 will stop working');
+    await click('New QR code for Table 2');
+    expect(text()).toContain('Printed codes for Table 2 will stop working');
     expect(sent).toEqual([]);
 
     find<HTMLButtonElement>('.confirm .cancel').click();
     await settle();
     expect(root().querySelector('.confirm')).toBeNull();
     expect(sent).toEqual([]);
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('New QR code for table 2');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('New QR code for Table 2');
 
-    await click('New QR code for table 2');
+    await click('New QR code for Table 2');
     find<HTMLButtonElement>('.confirm .primary').click();
     await settle();
     expect(sent).toEqual([['POST', '/api/manager/tables/t2/rotate-token', {}]]);
@@ -187,7 +193,8 @@ describe('table cards print page', () => {
   it('makes one card per active table with its QR image', async () => {
     await open('/r/tables/print');
     const cards = [...root().querySelectorAll('.card')];
-    expect(cards.length).toBe(2);
+    expect(cards.length).toBe(3);
+    expect(texts('.card h2')).toEqual(['Table 2', 'Table 10', 'Terrace 10']);
     expect(cards[0].textContent).toContain('Nile Café');
     expect(cards[0].textContent).toContain('Table 2');
     expect(cards[0].textContent).toContain('Scan to order and pay');
