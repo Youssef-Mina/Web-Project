@@ -15,6 +15,7 @@ const publicRoutes = require("./routes/public");
 const authRoutes = require("./routes/auth");
 const staffRoutes = require("./routes/staff");
 const adminRoutes = require("./routes/admin");
+const managerRoutes = require("./routes/manager");
 const paymentRoutes = require("./routes/payments");
 
 // The built Angular guest app (cd client, then build). CLIENT_DIST lets tests point elsewhere.
@@ -37,6 +38,7 @@ app.use("/api/health", healthRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/staff", staffRoutes);
+app.use("/api/manager", managerRoutes);
 app.use("/api/admin", adminRoutes);
 
 // Table QR codes open /t/<qrToken>; guests track at /orders/<id>?t=<token>;
