@@ -13,7 +13,8 @@
 
 @if (soldOut().length) {
   <p class="alert sold-out-alert" role="alert">
-    Sorry, {{ soldOut().join(', ') }} just sold out. New total: {{ cart.subtotalPiastres() | egp }}.
+    Sorry, {{ soldOut().join(', ') }} {{ soldOut().length === 1 ? 'is' : 'are' }} no longer available.
+    New total: {{ cart.subtotalPiastres() | egp }}.
     @if (cart.lines().length) {
       Tap Place order to send the rest.
     }

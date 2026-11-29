@@ -35,7 +35,10 @@ test("GET /t/:qrToken serves the Angular index.html", async () => {
 });
 
 test("staff app URLs serve the Angular index.html, so a refresh works", async () => {
-  for (const url of ["/login", "/r/kitchen", "/r/waiter", "/r/menu", "/admin"]) {
+  for (const url of [
+    "/login", "/r/kitchen", "/r/waiter", "/r/menu", "/r/menu/dishes/new", "/r/menu/dishes/abc123",
+    "/r/tables", "/r/staff", "/admin"
+  ]) {
     const res = await fetch(`${base}${url}`);
     assert.equal(res.status, 200, url);
     assert.match(await res.text(), /<app-root>/, url);

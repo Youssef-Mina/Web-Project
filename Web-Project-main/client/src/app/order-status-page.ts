@@ -128,7 +128,7 @@ export class OrderStatusPage implements OnInit, OnDestroy {
     }
     this.payError.set(
       result.kind === 'sold-out'
-        ? `Sorry, ${result.names.join(', ')} just sold out. Please make a new order from the menu.`
+        ? `Sorry, ${result.names.join(', ')} ${result.names.length === 1 ? 'is' : 'are'} no longer available. Please make a new order from the menu.`
         : result.message,
     );
     this.paying.set(false);

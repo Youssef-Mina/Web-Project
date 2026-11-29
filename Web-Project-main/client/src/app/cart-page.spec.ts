@@ -63,7 +63,7 @@ describe('CartPage payment', () => {
     replies([201, PLACED], [409, { code: 'ITEMS_UNAVAILABLE', items: [{ id: 'i2', name: 'Om Ali' }] }]);
     await click('.place-order-btn');
     await click('.pay-btn');
-    expect(text()).toContain('Sorry, Om Ali just sold out. New total: EGP 45.50.');
+    expect(text()).toContain('Sorry, Om Ali is no longer available. New total: EGP 45.50.');
     const cart = TestBed.inject(CartService);
     expect(cart.lines().map((line) => line.itemId)).toEqual(['i1']);
     expect(cart.orderNote()).toBe('no sugar');
