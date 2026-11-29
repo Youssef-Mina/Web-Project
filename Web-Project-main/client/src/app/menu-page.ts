@@ -1,5 +1,7 @@
 import { Component, InjectionToken, OnInit, inject, input, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { CartService } from './cart.service';
 import { EgpPipe } from './egp.pipe';
 import { TableMenu, fetchMenu } from './menu-api';
 
@@ -16,7 +18,7 @@ type MenuState =
 
 @Component({
   selector: 'app-menu-page',
-  imports: [EgpPipe],
+  imports: [EgpPipe, RouterLink],
   templateUrl: './menu-page.html',
   styleUrl: './menu-page.css',
 })
@@ -25,11 +27,13 @@ export class MenuPage implements OnInit {
   readonly qrToken = input.required<string>();
 
   protected readonly state = signal<MenuState>({ kind: 'loading' });
+  protected readonly cart = inject(CartService);
 
   private readonly loadMenu = inject(MENU_LOADER);
   private readonly title = inject(Title);
 
   ngOnInit(): void {
+    this.cart.open(this.qrToken());
     this.load();
   }
 
