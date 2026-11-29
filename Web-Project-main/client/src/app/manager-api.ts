@@ -31,9 +31,36 @@ export interface DishFields {
   priceEgp: number;
 }
 
+// As served by routes/managerTables.js and routes/managerStaff.js.
+export interface ManagerTable {
+  _id: string;
+  number: string;
+  /** false = its QR code doesn't work. */
+  active: boolean;
+  /** Changes with the QR code, so it also tells an old QR image from a new one. */
+  updatedAt: string;
+}
+
+export type StaffRole = 'kitchen' | 'waiter';
+
+export interface StaffMember {
+  _id: string;
+  name: string;
+  email: string;
+  role: StaffRole | 'manager';
+  active: boolean;
+}
+
+export interface NewStaff {
+  name: string;
+  email: string;
+  password: string;
+  role: StaffRole;
+}
+
 export type Reply<T> = { ok: true; data: T } | { ok: false; message: string };
 
-export const LOAD_ERROR = 'Could not load the menu. Check your connection and try again.';
+export const LOAD_ERROR = 'Could not load this page. Check your connection and try again.';
 export const SAVE_ERROR = 'Could not save. Check your connection and try again.';
 const TIMEOUT_MS = 15_000;
 const API = '/api/manager';
@@ -69,6 +96,40 @@ export class ManagerApi {
   setAvailable(id: string, isAvailable: boolean) {
     const path = `/menu-items/${id}/availability`;
     return this.save<ManagerDish>('PATCH', path, { isAvailable }, 'menuItem');
+  }
+
+  tables() {
+    return this.get<ManagerTable[]>('/tables', 'tables');
+  }
+
+  addTable(number: string) {
+    return this.save<ManagerTable>('POST', '/tables', { number }, 'table');
+  }
+
+  updateTable(id: string, fields: { number?: string; active?: boolean }) {
+    return this.save<ManagerTable>('PATCH', `/tables/${id}`, fields, 'table');
+  }
+
+  /** The table's printed QR codes stop working at once. */
+  newQrCode(id: string) {
+    return this.save<ManagerTable>('POST', `/tables/${id}/rotate-token`, {}, 'table');
+  }
+
+  /** The image needs the manager's cookie, which the browser sends with it. */
+  qrImageUrl(table: ManagerTable): string {
+    return `${API}/tables/${table._id}/qr.png?v=${encodeURIComponent(table.updatedAt)}`;
+  }
+
+  staff() {
+    return this.get<StaffMember[]>('/staff', 'users');
+  }
+
+  addStaff(fields: NewStaff) {
+    return this.save<StaffMember>('POST', '/staff', fields, 'user');
+  }
+
+  updateStaff(id: string, fields: { role?: StaffRole; password?: string; active?: boolean }) {
+    return this.save<StaffMember>('PATCH', `/staff/${id}`, fields, 'user');
   }
 
   private get<T>(path: string, key: string) {

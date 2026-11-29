@@ -14,6 +14,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { EgpPipe } from './egp.pipe';
 import { ManagerApi, ManagerCategory, ManagerDish, Reply } from './manager-api';
+import { SaveState } from './save-state';
 
 const NAME_MAX = 50;
 const MAX_SORT_ORDER = 10_000; // the server's limit
@@ -31,7 +32,7 @@ const byOrder = (a: { sortOrder: number; name: string }, b: { sortOrder: number;
   selector: 'app-menu-manage-page',
   imports: [EgpPipe, RouterLink],
   templateUrl: './menu-manage-page.html',
-  styleUrls: ['./manager-forms.css', './menu-manage-page.css'],
+  styleUrls: ['./manager-forms.css', './manager-list.css', './menu-manage-page.css'],
 })
 export class MenuManagePage implements OnInit {
   private readonly api = inject(ManagerApi);
@@ -42,10 +43,7 @@ export class MenuManagePage implements OnInit {
   protected readonly categories = signal<ManagerCategory[] | null>(null);
   private readonly dishes = signal<ManagerDish[]>([]);
   protected readonly loadError = signal('');
-  /** Why the last change was not saved. */
-  protected readonly saveError = signal('');
-  /** What is being saved: "categories", "<dishId>:available" or "<dishId>:active". */
-  protected readonly saving = signal<ReadonlySet<string>>(new Set());
+  protected readonly changes = new SaveState();
 
   protected readonly addError = signal('');
   protected readonly editingId = signal('');
@@ -85,7 +83,7 @@ export class MenuManagePage implements OnInit {
     if (this.addError()) return input.focus();
 
     const last = Math.max(-1, ...(this.categories() ?? []).map((c) => c.sortOrder));
-    const saved = await this.run('categories', () =>
+    const saved = await this.changes.run('categories', () =>
       this.api.addCategory(name, Math.min(last + 1, MAX_SORT_ORDER)),
     );
     if (!saved) return;
@@ -104,7 +102,7 @@ export class MenuManagePage implements OnInit {
     this.renameError.set(nameError(name));
     if (this.renameError()) return;
 
-    const saved = await this.run('categories', () =>
+    const saved = await this.changes.run('categories', () =>
       this.api.updateCategory(category._id, { name }),
     );
     if (!saved) return;
@@ -113,7 +111,7 @@ export class MenuManagePage implements OnInit {
   }
 
   protected async toggleHidden(category: ManagerCategory): Promise<void> {
-    const saved = await this.run('categories', () =>
+    const saved = await this.changes.run('categories', () =>
       this.api.updateCategory(category._id, { active: !category.active }),
     );
     if (saved) this.replaceCategory(saved);
@@ -123,12 +121,12 @@ export class MenuManagePage implements OnInit {
   protected async move(index: number, step: -1 | 1, button: EventTarget | null): Promise<void> {
     const list = [...(this.categories() ?? [])];
     const target = index + step;
-    if (this.saving().has('categories') || !list[target]) return;
+    if (this.changes.saving().has('categories') || !list[target]) return;
     [list[index], list[target]] = [list[target], list[index]];
     const changed = list.map((c, i) => ({ c, i })).filter(({ c, i }) => c.sortOrder !== i);
 
     this.categories.set(list); // show it at once
-    const saved = await this.run('categories', async (): Promise<Reply<true>> => {
+    const saved = await this.changes.run('categories', async (): Promise<Reply<true>> => {
       for (const { c, i } of changed) {
         const reply = await this.api.updateCategory(c._id, { sortOrder: i });
         if (!reply.ok) return reply;
@@ -146,7 +144,7 @@ export class MenuManagePage implements OnInit {
   }
 
   protected async toggleAvailable(dish: ManagerDish): Promise<void> {
-    const saved = await this.run(`${dish._id}:available`, () =>
+    const saved = await this.changes.run(`${dish._id}:available`, () =>
       this.api.setAvailable(dish._id, !dish.isAvailable),
     );
     // Only this switch's field: the other one may have been saved meanwhile.
@@ -154,22 +152,10 @@ export class MenuManagePage implements OnInit {
   }
 
   protected async toggleOnMenu(dish: ManagerDish): Promise<void> {
-    const saved = await this.run(`${dish._id}:active`, () =>
+    const saved = await this.changes.run(`${dish._id}:active`, () =>
       this.api.updateDish(dish._id, { active: !dish.active }),
     );
     if (saved) this.patchDish(dish._id, { active: saved.active });
-  }
-
-  /** Runs one change at a time per key. null = not saved (the reason is shown) or already saving. */
-  private async run<T>(key: string, change: () => Promise<Reply<T>>): Promise<T | null> {
-    if (this.saving().has(key)) return null;
-    this.saving.update((keys) => new Set(keys).add(key));
-    this.saveError.set('');
-    const reply = await change();
-    this.saving.update((keys) => new Set([...keys].filter((k) => k !== key)));
-    if (reply.ok) return reply.data;
-    this.saveError.set(reply.message);
-    return null;
   }
 
   private replaceCategory(saved: ManagerCategory): void {
