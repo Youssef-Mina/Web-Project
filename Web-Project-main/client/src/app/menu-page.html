@@ -51,7 +51,40 @@
                   <span class="badge">Sold out</span>
                 }
               </div>
-              <span class="price">{{ item.pricePiastres | egp }}</span>
+              <div class="dish-side">
+                <span class="price">{{ item.pricePiastres | egp }}</span>
+                @if (item.isAvailable && s.data.restaurant.orderingOpen) {
+                  @let quantity = cart.quantityOf(item.id);
+                  @if (quantity === 0) {
+                    <button
+                      type="button"
+                      class="add"
+                      [attr.aria-label]="'Add ' + item.name"
+                      (click)="cart.add(item)"
+                    >
+                      Add
+                    </button>
+                  } @else {
+                    <div class="stepper">
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Remove one ' + item.name"
+                        (click)="cart.setQuantity(item.id, quantity - 1)"
+                      >
+                        −
+                      </button>
+                      <span class="quantity">{{ quantity }}</span>
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Add one more ' + item.name"
+                        (click)="cart.add(item)"
+                      >
+                        +
+                      </button>
+                    </div>
+                  }
+                }
+              </div>
             </li>
           }
         </ul>
@@ -60,4 +93,12 @@
       <p class="empty">No dishes yet.</p>
     }
   </main>
+
+  @if (s.data.restaurant.orderingOpen && cart.itemCount() > 0) {
+    <div class="cart-dock">
+      <a class="cart-bar" [routerLink]="['/t', qrToken(), 'cart']">
+        {{ cart.itemCount() }} · View cart · {{ cart.subtotalPiastres() | egp }}
+      </a>
+    </div>
+  }
 }
