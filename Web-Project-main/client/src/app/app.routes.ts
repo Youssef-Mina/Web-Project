@@ -6,12 +6,6 @@ import { OrderStatusPage } from './order-status-page';
 import { ScanPrompt } from './scan-prompt';
 
 // Staff screens are loaded only when opened, so guests don't download them.
-const comingSoon = (path: string, heading: string): Route => ({
-  path,
-  loadComponent: () => import('./coming-soon-page').then((m) => m.ComingSoonPage),
-  data: { heading },
-});
-
 const dishForm = (path: string): Route => ({
   path,
   loadComponent: () => import('./dish-form-page').then((m) => m.DishFormPage),
@@ -33,6 +27,11 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard('waiter')],
   },
   {
+    path: 'r/tables/print', // a page of its own: no side menu on paper
+    loadComponent: () => import('./table-cards-page').then((m) => m.TableCardsPage),
+    canActivate: [authGuard, roleGuard('manager')],
+  },
+  {
     path: 'r', // the manager's pages, inside the side menu
     loadComponent: () => import('./manager-shell').then((m) => m.ManagerShell),
     canActivate: [authGuard, roleGuard('manager')],
@@ -43,8 +42,14 @@ export const routes: Routes = [
       },
       dishForm('menu/dishes/new'),
       dishForm('menu/dishes/:dishId'),
-      comingSoon('tables', 'Tables & QR'),
-      comingSoon('staff', 'Staff'),
+      {
+        path: 'tables',
+        loadComponent: () => import('./tables-page').then((m) => m.TablesPage),
+      },
+      {
+        path: 'staff',
+        loadComponent: () => import('./staff-manage-page').then((m) => m.StaffManagePage),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'menu' },
     ],
   },

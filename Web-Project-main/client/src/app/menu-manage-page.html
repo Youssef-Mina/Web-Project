@@ -1,8 +1,8 @@
 <h1>Menu</h1>
 
-<div class="alerts" aria-live="assertive">
-  @if (saveError()) {
-    <p class="alert">{{ saveError() }}</p>
+<div class="alerts" aria-live="polite">
+  @if (changes.error()) {
+    <p class="alert">{{ changes.error() }}</p>
   }
 </div>
 
@@ -18,11 +18,11 @@
     <h2 id="categories-heading">Categories</h2>
 
     @if (list.length) {
-      <ul class="categories">
+      <ul class="rows categories">
         @for (category of list; track category._id; let i = $index, first = $first, last = $last) {
           <li>
             @if (editingId() === category._id) {
-              <form class="rename" novalidate (submit)="rename($event, category, renameInput.value)"
+              <form class="rename wide" novalidate (submit)="rename($event, category, renameInput.value)"
                 (keydown.escape)="editingId.set('')">
                 <label for="rename-category">New name for {{ category.name }}</label>
                 <div class="inline">
@@ -38,23 +38,23 @@
               </form>
             } @else {
               <div class="label">
-                <span class="category-name">{{ category.name }}</span>
+                <span class="row-name category-name">{{ category.name }}</span>
                 @if (!category.active) {
                   <span class="tag">Hidden from guests</span>
                 }
               </div>
               <div class="actions">
                 <button type="button" class="arrow" [attr.aria-label]="'Move ' + category.name + ' up'"
-                  [attr.aria-disabled]="first || saving().has('categories')"
+                  [attr.aria-disabled]="first || changes.saving().has('categories')"
                   (click)="move(i, -1, $event.currentTarget)"><span aria-hidden="true">↑</span></button>
                 <button type="button" class="arrow" [attr.aria-label]="'Move ' + category.name + ' down'"
-                  [attr.aria-disabled]="last || saving().has('categories')"
+                  [attr.aria-disabled]="last || changes.saving().has('categories')"
                   (click)="move(i, 1, $event.currentTarget)"><span aria-hidden="true">↓</span></button>
                 <button type="button" [attr.aria-label]="'Rename ' + category.name"
                   (click)="startRename(category)">Rename</button>
                 <button type="button" class="visibility"
                   [attr.aria-label]="(category.active ? 'Hide ' : 'Show ') + category.name"
-                  [attr.aria-disabled]="saving().has('categories')"
+                  [attr.aria-disabled]="changes.saving().has('categories')"
                   (click)="toggleHidden(category)">{{ category.active ? 'Hide' : 'Show' }}</button>
               </div>
             }
@@ -70,7 +70,7 @@
       <div class="inline">
         <input #newCategory id="new-category" autocomplete="off" [attr.aria-invalid]="!!addError()"
           [attr.aria-describedby]="addError() ? 'add-error' : null" />
-        <button type="submit" class="primary" [attr.aria-disabled]="saving().has('categories')">
+        <button type="submit" class="primary" [attr.aria-disabled]="changes.saving().has('categories')">
           Add category
         </button>
       </div>
@@ -120,7 +120,7 @@
                   <button type="button" role="switch" class="switch"
                     [attr.aria-checked]="row.dish.isAvailable"
                     [attr.aria-label]="'Available: ' + row.dish.name"
-                    [attr.aria-busy]="saving().has(row.dish._id + ':available')"
+                    [attr.aria-busy]="changes.saving().has(row.dish._id + ':available')"
                     (click)="toggleAvailable(row.dish)">
                     <span class="track" aria-hidden="true"></span>
                     <span class="state" aria-hidden="true">{{ row.dish.isAvailable ? 'Yes' : 'Sold out' }}</span>
@@ -131,7 +131,7 @@
                   <button type="button" role="switch" class="switch"
                     [attr.aria-checked]="row.dish.active"
                     [attr.aria-label]="'On menu: ' + row.dish.name"
-                    [attr.aria-busy]="saving().has(row.dish._id + ':active')"
+                    [attr.aria-busy]="changes.saving().has(row.dish._id + ':active')"
                     (click)="toggleOnMenu(row.dish)">
                     <span class="track" aria-hidden="true"></span>
                     <span class="state" aria-hidden="true">{{ row.dish.active ? 'Yes' : 'Hidden' }}</span>
