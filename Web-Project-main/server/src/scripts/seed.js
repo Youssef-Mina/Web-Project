@@ -2,6 +2,8 @@
 // Creates two sample restaurants, each with a Table 7, two categories and four dishes.
 // Safe to run again: it rebuilds the sample data but KEEPS each Table 7's QR token,
 // so QR codes you already printed keep working.
+// Also creates a manager, kitchen and waiter login per restaurant (DEV ONLY: shared demo password).
+// Refuses to run when NODE_ENV=production.
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "..", "..", ".env") });
 
@@ -10,6 +12,15 @@ const Restaurant = require("../models/Restaurant");
 const Table = require("../models/Table");
 const Category = require("../models/Category");
 const MenuItem = require("../models/MenuItem");
+const User = require("../models/User");
+
+const DEMO_PASSWORD = "demo-pass-123";
+const STAFF_ROLES = [
+  { role: "manager", label: "Manager" },
+  { role: "kitchen", label: "Kitchen" },
+  { role: "waiter", label: "Waiter" }
+];
+const staffEmail = (role, slug) => `${role}@${slug}.test`;
 
 // Prices in EGP here for readability; converted to piastres below.
 const SAMPLE = [
@@ -63,6 +74,16 @@ async function seedRestaurant(data) {
   // Remember existing QR tokens before deleting anything
   const oldRestaurant = await Restaurant.findOne({ slug: data.slug });
   const keptTokens = {};
+  const emails = STAFF_ROLES.map((s) => staffEmail(s.role, data.slug));
+
+  // Old staff of this restaurant, plus any leftover account using a seed email
+  await User.deleteMany({
+    role: { $ne: "platform_admin" },
+    $or: [
+      ...(oldRestaurant ? [{ restaurantId: oldRestaurant._id }] : []),
+      { email: { $in: emails } }
+    ]
+  });
 
   if (oldRestaurant) {
     const oldTables = await Table.find({ restaurantId: oldRestaurant._id });
@@ -105,10 +126,28 @@ async function seedRestaurant(data) {
     })));
   }
 
-  return { restaurant, tables };
+  const staff = [];
+  for (const { role, label } of STAFF_ROLES) {
+    const user = new User({
+      restaurantId: restaurant._id,
+      name: `${data.name} ${label}`,
+      email: staffEmail(role, data.slug),
+      role
+    });
+    user.password = DEMO_PASSWORD; // hashed by the pre-save hook
+    staff.push(await user.save());
+  }
+
+  return { restaurant, tables, staff };
 }
 
 async function main() {
+  if (process.env.NODE_ENV === "production") {
+    console.error("Refusing to seed: NODE_ENV=production. The seed deletes data and creates demo logins.");
+    process.exitCode = 1;
+    return;
+  }
+
   if (!process.env.MONGO_URI) {
     console.error("MONGO_URI is missing in server/.env");
     process.exit(1);
@@ -120,13 +159,19 @@ async function main() {
   console.log("Connected to MongoDB\n");
 
   for (const data of SAMPLE) {
-    const { restaurant, tables } = await seedRestaurant(data);
+    const { restaurant, tables, staff } = await seedRestaurant(data);
     for (const table of tables) {
       console.log(`${restaurant.name} · Table ${table.number}`);
-      console.log(`  ${baseUrl}/t/${table.qrToken}\n`);
+      console.log(`  ${baseUrl}/t/${table.qrToken}`);
     }
+    console.log("  Staff logins:");
+    for (const user of staff) {
+      console.log(`    ${user.role.padEnd(8)} ${user.email}`);
+    }
+    console.log("");
   }
 
+  console.log(`All staff demo logins use the password: ${DEMO_PASSWORD}`);
   console.log("Seed complete. Run \"npm run qr\" to make the QR images.");
 }
 
