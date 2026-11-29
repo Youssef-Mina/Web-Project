@@ -71,7 +71,9 @@ const orderSchema = new mongoose.Schema(
       {
         _id: false,
         status: { type: String, enum: STATUSES, required: true },
-        at: { type: Date, default: Date.now }
+        at: { type: Date, default: Date.now },
+        // Staff member who made the change; absent for guest/Paymob-driven changes.
+        byUserId: { type: mongoose.Schema.Types.ObjectId, ref: "User" }
       }
     ]
   },
