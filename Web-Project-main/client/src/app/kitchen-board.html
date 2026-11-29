@@ -1,0 +1,62 @@
+<header>
+  <h1>{{ auth.restaurantName() ?? 'Kitchen' }}</h1>
+  @if (soundOn()) {
+    <span class="sound">Sound on</span>
+  } @else {
+    <button type="button" class="sound" (click)="enableSound()">Enable sound</button>
+  }
+  <button type="button" [disabled]="leaving()" (click)="logout()">Logout</button>
+</header>
+
+<main>
+  <div aria-live="polite">
+    @if (offline()) {
+      <p class="alert">Can’t reach the server. {{ orders() ? 'These tickets may be out of date.' : '' }} Retrying…</p>
+    }
+    @if (notice()) {
+      <p class="alert">{{ notice() }}</p>
+    }
+  </div>
+
+  @if (orders()) {
+    <div class="board">
+      @for (column of columns(); track column.status) {
+        <section [class]="column.status">
+          <h2>{{ column.title }} <span>{{ column.orders.length }}</span></h2>
+          <ul class="tickets">
+            @for (order of column.orders; track order._id) {
+              <li class="ticket" [class.fresh]="isFresh(order)">
+                <div class="head">
+                  <p class="table">Table <b>{{ order.tableNumber }}</b></p>
+                  <p class="meta">
+                    @if (isFresh(order)) {
+                      <strong>New</strong>
+                    }
+                    <span class="code">{{ order.shortCode }}</span>
+                    <span>Paid {{ minutes(order) }} min ago</span>
+                  </p>
+                </div>
+                <ul class="items">
+                  @for (item of order.items; track $index) {
+                    <li><b>{{ item.qty }} ×</b> {{ item.name }}</li>
+                  }
+                </ul>
+                @if (order.note) {
+                  <p class="note">Note: {{ order.note }}</p>
+                }
+                <button type="button" class="act" [disabled]="saving().has(order._id)" (click)="advance(order)">
+                  {{ saving().has(order._id) ? 'Saving…' : column.action }}
+                </button>
+              </li>
+            }
+          </ul>
+          @if (!column.orders.length) {
+            <p class="empty">{{ column.empty }}</p>
+          }
+        </section>
+      }
+    </div>
+  } @else if (!offline()) {
+    <p class="empty">Loading tickets…</p>
+  }
+</main>

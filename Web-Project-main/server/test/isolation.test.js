@@ -138,6 +138,20 @@ test("?status= filters within the own restaurant; bad status -> 400", async () =
   assert.equal(bad.status, 400);
 });
 
+test("?status=paid,preparing returns both, own restaurant only; one bad entry -> 400", async () => {
+  const kitchen = await loginAs("kitchen@nile.test");
+
+  const open = await kitchen.get("/api/staff/orders?status=paid,preparing");
+  assert.equal(open.status, 200);
+  assert.deepEqual(open.body.orders.map((o) => o.status).sort(), ["paid", "preparing"]);
+  assert.ok(open.body.orders.every((o) => o.restaurantId === ids.nile));
+
+  for (const query of ["status=paid,nope", "status=paid,", "status=paid&status=preparing"]) {
+    const bad = await kitchen.get(`/api/staff/orders?${query}`);
+    assert.equal(bad.status, 400, query);
+  }
+});
+
 test("a deactivated account is locked out at once -> 401", async () => {
   const waiter = await loginAs("waiter@nile.test");
   await User.updateOne({ email: "waiter@nile.test" }, { active: false });

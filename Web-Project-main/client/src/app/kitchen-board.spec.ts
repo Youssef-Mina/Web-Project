@@ -1,0 +1,154 @@
+import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Chime } from './chime';
+import { BOARD_POLL_MS, KitchenBoard } from './kitchen-board';
+import { StaffOrder } from './staff-order-api';
+
+const order = (id: string, status: StaffOrder['status'], minutesAgo: number): StaffOrder => ({
+  _id: id,
+  tableNumber: id,
+  shortCode: `A${id}K2`,
+  status,
+  items: [{ name: 'Om Ali', qty: 2 }],
+  note: id === '1' ? 'no nuts' : '',
+  paidAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+  createdAt: new Date(Date.now() - 90 * 60_000).toISOString(),
+});
+
+describe('KitchenBoard', () => {
+  let fixture: ComponentFixture<KitchenBoard>;
+  let orders: StaffOrder[];
+  let patchStatus: number;
+  let chime: { enable: ReturnType<typeof vi.fn>; play: ReturnType<typeof vi.fn> };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    orders = [];
+    patchStatus = 200;
+    chime = { enable: vi.fn(async () => true), play: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: Chime, useValue: chime }],
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  const server = () =>
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (init?.method !== 'PATCH') return json({ orders });
+      if (patchStatus !== 200) return json({ error: 'Order is preparing' }, patchStatus);
+      const id = String(url).split('/')[4];
+      const { status } = JSON.parse(String(init.body));
+      orders = orders.map((o) => (o._id === id ? { ...o, status } : o));
+      return json({ order: orders.find((o) => o._id === id) });
+    });
+
+  async function wait(ms: number) {
+    await vi.advanceTimersByTimeAsync(ms);
+    fixture.detectChanges();
+  }
+
+  async function render() {
+    fixture = TestBed.createComponent(KitchenBoard);
+    fixture.detectChanges();
+    await wait(0);
+  }
+
+  const root = () => fixture.nativeElement as HTMLElement;
+  const columns = () => Array.from(root().querySelectorAll('section'));
+  const tables = (column: number) =>
+    Array.from(columns()[column].querySelectorAll('.table b'), (b) => b.textContent?.trim());
+  const button = (label: string) =>
+    Array.from(root().querySelectorAll('button')).find((b) => b.textContent?.trim() === label)!;
+
+  it('shows paid and preparing tickets in two columns, oldest first', async () => {
+    const fetchSpy = server();
+    orders = [order('3', 'paid', 2), order('2', 'preparing', 9), order('1', 'paid', 6)];
+    await render();
+    expect(fetchSpy.mock.calls[0][0]).toBe('/api/staff/orders?status=paid,preparing');
+    expect(tables(0)).toEqual(['1', '3']);
+    expect(tables(1)).toEqual(['2']);
+    const text = columns()[0].textContent!.replace(/\s+/g, ' ');
+    for (const part of ['New · paid', 'A1K2', '2 × Om Ali', 'no nuts', '6 min']) {
+      expect(text).toContain(part);
+    }
+  });
+
+  it('polls every 5 seconds and stops when the page is left', async () => {
+    const fetchSpy = server();
+    await render();
+    await wait(BOARD_POLL_MS - 1);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    await wait(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+    await vi.advanceTimersByTimeAsync(BOARD_POLL_MS * 3);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('highlights and chimes once for a new ticket, not for ones already there', async () => {
+    server();
+    orders = [order('1', 'paid', 6)];
+    await render();
+    expect(chime.play).not.toHaveBeenCalled();
+    expect(root().querySelector('.fresh')).toBeNull();
+
+    orders = [...orders, order('2', 'paid', 0)];
+    await wait(BOARD_POLL_MS);
+    await wait(BOARD_POLL_MS);
+    expect(chime.play).toHaveBeenCalledTimes(1);
+    expect(root().querySelector('.fresh .table b')?.textContent?.trim()).toBe('2');
+  });
+
+  it('enables sound on a tap', async () => {
+    server();
+    await render();
+    button('Enable sound').click();
+    await wait(0);
+    expect(chime.enable).toHaveBeenCalled();
+    expect(root().textContent).toContain('Sound on');
+  });
+
+  it('moves a ticket along with its one button', async () => {
+    const fetchSpy = server();
+    orders = [order('1', 'paid', 6)];
+    await render();
+    button('Start preparing').click();
+    await wait(0);
+    expect(tables(1)).toEqual(['1']);
+    const [url, init] = fetchSpy.mock.calls.find(([, i]) => i?.method === 'PATCH')!;
+    expect(url).toBe('/api/staff/orders/1/status');
+    expect(init!.body).toBe('{"status":"preparing"}');
+
+    button('Mark ready').click();
+    await wait(0);
+    expect(tables(1)).toEqual([]);
+  });
+
+  it('refreshes the board on 409', async () => {
+    const fetchSpy = server();
+    orders = [order('1', 'paid', 6)];
+    await render();
+    patchStatus = 409;
+    orders = [order('1', 'preparing', 6)]; // another screen got there first
+    button('Start preparing').click();
+    await wait(0);
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(tables(0)).toEqual([]);
+    expect(tables(1)).toEqual(['1']);
+    expect(root().textContent).toContain('already changed');
+  });
+
+  it('keeps the last tickets and says so when the server is unreachable', async () => {
+    const fetchSpy = server();
+    orders = [order('1', 'paid', 6)];
+    await render();
+    fetchSpy.mockRejectedValue(new Error('offline'));
+    await wait(BOARD_POLL_MS);
+    expect(tables(0)).toEqual(['1']);
+    expect(root().textContent).toContain('Can’t reach the server');
+  });
+});
