@@ -7,6 +7,8 @@ import { OrderService } from './order.service';
 import { REDIRECT } from './redirect';
 
 export const POLL_MS = 4000;
+/** How long an order is seen waiting for payment before "Pay now" is offered. */
+export const PAY_NOW_AFTER_MS = 8000;
 
 const STEPS: OrderStatus[] = ['paid', 'preparing', 'ready', 'served'];
 // Nothing more will happen to these, so polling stops.
@@ -34,6 +36,9 @@ export class OrderStatusPage implements OnInit, OnDestroy {
   protected readonly paying = signal(false);
   protected readonly payError = signal('');
   protected readonly tableToken = signal<string | null>(null);
+  /** True once the order has stayed pending_payment long enough: the guest may have left checkout. */
+  protected readonly showPayNow = signal(false);
+  private payNowTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly steps = STEPS.map((status) => ({ status, label: STATUS_LABELS[status] }));
   /** Index of the current step; -1 while the order isn't paid. */
@@ -57,6 +62,18 @@ export class OrderStatusPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stop();
+    clearTimeout(this.payNowTimer);
+  }
+
+  // Counts from when this page first sees pending_payment; any other status starts over.
+  private watchPending(status: OrderStatus): void {
+    if (status !== 'pending_payment') {
+      clearTimeout(this.payNowTimer);
+      this.payNowTimer = undefined;
+      this.showPayNow.set(false);
+      return;
+    }
+    this.payNowTimer ??= setTimeout(() => this.showPayNow.set(true), PAY_NOW_AFTER_MS);
   }
 
   protected stop(): void {
@@ -92,6 +109,7 @@ export class OrderStatusPage implements OnInit, OnDestroy {
     this.offline.set(result.kind === 'error');
     if (result.kind === 'ok') {
       this.order.set(result.order);
+      this.watchPending(result.order.status);
       if (FINAL.includes(result.order.status)) return;
     }
     this.timer = setTimeout(() => this.poll(run), POLL_MS);
