@@ -13,6 +13,8 @@ const errorHandler = require("./middleware/errorHandler");
 const healthRoutes = require("./routes/health");
 const publicRoutes = require("./routes/public");
 const authRoutes = require("./routes/auth");
+const staffRoutes = require("./routes/staff");
+const adminRoutes = require("./routes/admin");
 
 // The built Angular guest app (cd client, then build). CLIENT_DIST lets tests point elsewhere.
 const CLIENT_DIR = process.env.CLIENT_DIST
@@ -31,6 +33,8 @@ app.use(express.static(CLIENT_DIR, { index: false })); // Angular's JS/CSS; "/" 
 app.use("/api/health", healthRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/staff", staffRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Table QR codes open /t/<qrToken>: send the Angular app, which reads the token from the URL.
 app.get("/t/:qrToken", (req, res) => {

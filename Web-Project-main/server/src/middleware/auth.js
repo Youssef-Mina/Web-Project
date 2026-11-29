@@ -67,4 +67,35 @@ async function requireAuth(req, res, next) {
   }
 }
 
-module.exports = { requireAuth, setAuthCookie, clearAuthCookie, COOKIE_NAME };
+// requireRole("kitchen", "waiter") -> 403 for any other role. Use after requireAuth.
+function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return res.status(403).json({ error: "You don't have access to this" });
+    }
+    next();
+  };
+}
+
+// The ONLY source of restaurantId for staff queries (CLAUDE.md rule 3).
+// Spread it LAST into a filter so nothing from the request can override it:
+//   Order.find({ status, ...scoped(req) })
+function scoped(req) {
+  const restaurantId = req.user && req.user.restaurantId;
+  if (!restaurantId) {
+    const err = new Error("This account is not linked to a restaurant");
+    err.status = 403;
+    throw err;
+  }
+  return { restaurantId };
+}
+
+module.exports = {
+  auth: requireAuth,
+  requireAuth,
+  requireRole,
+  scoped,
+  setAuthCookie,
+  clearAuthCookie,
+  COOKIE_NAME
+};
