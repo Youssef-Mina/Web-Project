@@ -2,7 +2,7 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 
-// Placeholder for the kitchen, waiter, manager and admin screens (built in M5 and M6).
+// Placeholder for the manager and admin screens (built in M6).
 @Component({
   selector: 'app-staff-page',
   template: `

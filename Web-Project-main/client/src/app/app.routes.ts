@@ -24,7 +24,11 @@ export const routes: Routes = [
     loadComponent: () => import('./kitchen-board').then((m) => m.KitchenBoard),
     canActivate: [authGuard, roleGuard('kitchen')],
   },
-  staffPage('r/waiter', 'waiter', 'Waiter'),
+  {
+    path: 'r/waiter',
+    loadComponent: () => import('./waiter-board').then((m) => m.WaiterBoard),
+    canActivate: [authGuard, roleGuard('waiter')],
+  },
   staffPage('r/menu', 'manager', 'Menu management'),
   staffPage('admin', 'platform_admin', 'Platform admin'),
   { path: '**', component: ScanPrompt },

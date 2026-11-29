@@ -10,4 +10,5 @@ export interface StaffOrder {
   note: string;
   paidAt?: string;
   createdAt: string;
+  statusHistory?: { status: OrderStatus; at: string }[];
 }
