@@ -52,6 +52,7 @@ test("rejects sold-out items with 409 and lists them", () => {
     (err) => {
       assert.equal(err.status, 409);
       assert.equal(err.code, "ITEMS_UNAVAILABLE");
+      assert.equal(err.message, "Sorry, Om Ali is no longer available");
       assert.deepEqual(err.items, [{ id: omAli, name: "Om Ali" }]);
       return true;
     }

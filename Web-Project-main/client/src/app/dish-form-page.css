@@ -1,0 +1,10 @@
+:host { max-width: 560px; }
+.back { display: inline-flex; align-items: center; min-height: 44px; color: var(--nile); font-weight: 600;
+  text-decoration: none; }
+h1 { margin-bottom: 20px; }
+.retry { margin-top: 12px; }
+.dish-form { display: grid; gap: 18px; }
+.price { max-width: 200px; font-variant-numeric: tabular-nums; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions .primary { flex: 1 1 200px; min-height: 52px; }
+.actions .button { min-height: 52px; }

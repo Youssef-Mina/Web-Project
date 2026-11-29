@@ -7,7 +7,9 @@ const Table = require("../models/Table");
 const Category = require("../models/Category");
 const MenuItem = require("../models/MenuItem");
 const Order = require("../models/Order");
-const { priceOrder, validateItems, PricingError } = require("../services/pricing");
+const {
+  priceOrder, validateItems, unavailableMessage, PricingError
+} = require("../services/pricing");
 const { loadOrderableItems, NOT_HIDDEN } = require("../services/menuAvailability");
 const paymob = require("../services/paymob");
 
@@ -235,7 +237,7 @@ router.post("/orders/:id/pay", async (req, res, next) => {
     const missing = await unavailableLines(order);
     if (missing.length) {
       return res.status(409).json({
-        error: "Some items are sold out",
+        error: unavailableMessage(missing.map((line) => line.name)),
         code: "ITEMS_UNAVAILABLE",
         items: missing.map((line) => ({ id: String(line.menuItemId), name: line.name }))
       });

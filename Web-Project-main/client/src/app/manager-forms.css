@@ -1,0 +1,19 @@
+/* Headings, buttons, fields and messages shared by the manager pages. */
+:host { display: block; }
+h1, h2, p { margin: 0; }
+h1 { font-family: var(--serif); font-size: 1.8rem; line-height: 1.2; }
+h2 { font-family: var(--serif); font-size: 1.3rem; line-height: 1.2; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 0 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: #fff; color: var(--ink);
+  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+button.primary, .button.primary { border-color: var(--nile); background: var(--nile); color: #fff; }
+button:disabled, button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.95rem; }
+input, select, textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line-strong);
+  border-radius: 10px; background: #fff; color: var(--ink); font: inherit; }
+textarea { resize: vertical; }
+[aria-invalid="true"] { border-color: var(--sold-out); border-width: 2px; }
+.field-error { margin-top: 6px; color: var(--sold-out); font-weight: 600; font-size: 0.9rem; }
+.alert { padding: 12px 16px; border-radius: 10px; background: var(--sand); color: var(--sold-out);
+  font-weight: 600; }
+.quiet { color: var(--quiet); }

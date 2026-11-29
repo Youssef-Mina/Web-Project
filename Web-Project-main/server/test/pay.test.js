@@ -125,6 +125,7 @@ test("item sold out since ordering -> 409 ITEMS_UNAVAILABLE", async () => {
   const res = await pay(order);
   assert.equal(res.status, 409);
   assert.equal(res.body.code, "ITEMS_UNAVAILABLE");
+  assert.equal(res.body.error, "Sorry, Tea is no longer available");
   assert.deepEqual(res.body.items, [{ id: String(tea._id), name: "Tea" }]);
   assert.equal(calls.length, 0);
 });

@@ -1,17 +1,20 @@
 import { Route, Routes } from '@angular/router';
 import { authGuard, roleGuard } from './auth.guards';
-import { Role } from './auth.service';
 import { CartPage } from './cart-page';
 import { MenuPage } from './menu-page';
 import { OrderStatusPage } from './order-status-page';
 import { ScanPrompt } from './scan-prompt';
 
 // Staff screens are loaded only when opened, so guests don't download them.
-const staffPage = (path: string, role: Role, heading: string): Route => ({
+const comingSoon = (path: string, heading: string): Route => ({
   path,
-  loadComponent: () => import('./staff-page').then((m) => m.StaffPage),
-  canActivate: [authGuard, roleGuard(role)],
+  loadComponent: () => import('./coming-soon-page').then((m) => m.ComingSoonPage),
   data: { heading },
+});
+
+const dishForm = (path: string): Route => ({
+  path,
+  loadComponent: () => import('./dish-form-page').then((m) => m.DishFormPage),
 });
 
 export const routes: Routes = [
@@ -29,7 +32,27 @@ export const routes: Routes = [
     loadComponent: () => import('./waiter-board').then((m) => m.WaiterBoard),
     canActivate: [authGuard, roleGuard('waiter')],
   },
-  staffPage('r/menu', 'manager', 'Menu management'),
-  staffPage('admin', 'platform_admin', 'Platform admin'),
+  {
+    path: 'r', // the manager's pages, inside the side menu
+    loadComponent: () => import('./manager-shell').then((m) => m.ManagerShell),
+    canActivate: [authGuard, roleGuard('manager')],
+    children: [
+      {
+        path: 'menu',
+        loadComponent: () => import('./menu-manage-page').then((m) => m.MenuManagePage),
+      },
+      dishForm('menu/dishes/new'),
+      dishForm('menu/dishes/:dishId'),
+      comingSoon('tables', 'Tables & QR'),
+      comingSoon('staff', 'Staff'),
+      { path: '', pathMatch: 'full', redirectTo: 'menu' },
+    ],
+  },
+  {
+    path: 'admin',
+    loadComponent: () => import('./staff-page').then((m) => m.StaffPage),
+    canActivate: [authGuard, roleGuard('platform_admin')],
+    data: { heading: 'Platform admin' },
+  },
   { path: '**', component: ScanPrompt },
 ];

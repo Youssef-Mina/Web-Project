@@ -1,0 +1,155 @@
+<h1>Menu</h1>
+
+<div class="alerts" aria-live="assertive">
+  @if (saveError()) {
+    <p class="alert">{{ saveError() }}</p>
+  }
+</div>
+
+@if (loadError()) {
+  <div class="load-error" role="alert">
+    <p class="alert">{{ loadError() }}</p>
+    <button type="button" (click)="load()">Try again</button>
+  </div>
+}
+
+@if (categories(); as list) {
+  <section aria-labelledby="categories-heading">
+    <h2 id="categories-heading">Categories</h2>
+
+    @if (list.length) {
+      <ul class="categories">
+        @for (category of list; track category._id; let i = $index, first = $first, last = $last) {
+          <li>
+            @if (editingId() === category._id) {
+              <form class="rename" novalidate (submit)="rename($event, category, renameInput.value)"
+                (keydown.escape)="editingId.set('')">
+                <label for="rename-category">New name for {{ category.name }}</label>
+                <div class="inline">
+                  <input #renameInput id="rename-category" [value]="category.name" autocomplete="off"
+                    [attr.aria-invalid]="!!renameError()"
+                    [attr.aria-describedby]="renameError() ? 'rename-error' : null" />
+                  <button type="submit" class="primary">Save</button>
+                  <button type="button" (click)="editingId.set('')">Cancel</button>
+                </div>
+                @if (renameError()) {
+                  <p class="field-error" id="rename-error" role="alert">{{ renameError() }}</p>
+                }
+              </form>
+            } @else {
+              <div class="label">
+                <span class="category-name">{{ category.name }}</span>
+                @if (!category.active) {
+                  <span class="tag">Hidden from guests</span>
+                }
+              </div>
+              <div class="actions">
+                <button type="button" class="arrow" [attr.aria-label]="'Move ' + category.name + ' up'"
+                  [attr.aria-disabled]="first || saving().has('categories')"
+                  (click)="move(i, -1, $event.currentTarget)"><span aria-hidden="true">↑</span></button>
+                <button type="button" class="arrow" [attr.aria-label]="'Move ' + category.name + ' down'"
+                  [attr.aria-disabled]="last || saving().has('categories')"
+                  (click)="move(i, 1, $event.currentTarget)"><span aria-hidden="true">↓</span></button>
+                <button type="button" [attr.aria-label]="'Rename ' + category.name"
+                  (click)="startRename(category)">Rename</button>
+                <button type="button" class="visibility"
+                  [attr.aria-label]="(category.active ? 'Hide ' : 'Show ') + category.name"
+                  [attr.aria-disabled]="saving().has('categories')"
+                  (click)="toggleHidden(category)">{{ category.active ? 'Hide' : 'Show' }}</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty">No categories yet. Add one, such as “Hot drinks”, then add dishes to it.</p>
+    }
+
+    <form class="add-category" novalidate (submit)="addCategory($event, newCategory)">
+      <label for="new-category">New category name</label>
+      <div class="inline">
+        <input #newCategory id="new-category" autocomplete="off" [attr.aria-invalid]="!!addError()"
+          [attr.aria-describedby]="addError() ? 'add-error' : null" />
+        <button type="submit" class="primary" [attr.aria-disabled]="saving().has('categories')">
+          Add category
+        </button>
+      </div>
+      @if (addError()) {
+        <p class="field-error" id="add-error" role="alert">{{ addError() }}</p>
+      }
+    </form>
+  </section>
+
+  <section aria-labelledby="dishes-heading">
+    <div class="section-head">
+      <h2 id="dishes-heading">Dishes</h2>
+      @if (list.length) {
+        <a class="button primary" routerLink="/r/menu/dishes/new">Add dish</a>
+      }
+    </div>
+    <p class="quiet">
+      Turn off “Available” when a dish is sold out: guests still see it. Turn off “On menu” to hide it.
+    </p>
+
+    @if (rows().length) {
+      <div class="dishes">
+        <table role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Name</th>
+              <th role="columnheader" scope="col">Category</th>
+              <th role="columnheader" scope="col" class="price">Price</th>
+              <th role="columnheader" scope="col">Available</th>
+              <th role="columnheader" scope="col">On menu</th>
+              <th role="columnheader" scope="col"><span class="visually-hidden">Edit</span></th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (row of rows(); track row.dish._id) {
+              <tr role="row">
+                <td role="cell" class="name">{{ row.dish.name }}</td>
+                <td role="cell" class="category">
+                  {{ row.category.name }}
+                  @if (!row.category.active) {
+                    <span class="tag">Hidden</span>
+                  }
+                </td>
+                <td role="cell" class="price">{{ row.dish.pricePiastres | egp }}</td>
+                <td role="cell" class="available">
+                  <span class="cell-label" aria-hidden="true">Available</span>
+                  <button type="button" role="switch" class="switch"
+                    [attr.aria-checked]="row.dish.isAvailable"
+                    [attr.aria-label]="'Available: ' + row.dish.name"
+                    [attr.aria-busy]="saving().has(row.dish._id + ':available')"
+                    (click)="toggleAvailable(row.dish)">
+                    <span class="track" aria-hidden="true"></span>
+                    <span class="state" aria-hidden="true">{{ row.dish.isAvailable ? 'Yes' : 'Sold out' }}</span>
+                  </button>
+                </td>
+                <td role="cell" class="on-menu">
+                  <span class="cell-label" aria-hidden="true">On menu</span>
+                  <button type="button" role="switch" class="switch"
+                    [attr.aria-checked]="row.dish.active"
+                    [attr.aria-label]="'On menu: ' + row.dish.name"
+                    [attr.aria-busy]="saving().has(row.dish._id + ':active')"
+                    (click)="toggleOnMenu(row.dish)">
+                    <span class="track" aria-hidden="true"></span>
+                    <span class="state" aria-hidden="true">{{ row.dish.active ? 'Yes' : 'Hidden' }}</span>
+                  </button>
+                </td>
+                <td role="cell" class="edit">
+                  <a class="button" [routerLink]="['/r/menu/dishes', row.dish._id]"
+                    [attr.aria-label]="'Edit ' + row.dish.name">Edit</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="empty">{{ list.length ? 'No dishes yet. Tap Add dish.' : 'Add a category first.' }}</p>
+    }
+  </section>
+} @else if (!loadError()) {
+  <p class="empty" role="status">Loading the menu…</p>
+}

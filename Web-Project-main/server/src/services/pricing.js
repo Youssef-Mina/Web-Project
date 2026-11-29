@@ -4,6 +4,10 @@
 const MAX_LINES = 30;
 const MAX_QTY = 20;
 
+// The one wording for dishes a guest can't order (sold out, hidden, or gone).
+const unavailableMessage = (names) =>
+  `Sorry, ${names.join(", ")} ${names.length === 1 ? "is" : "are"} no longer available`;
+
 class PricingError extends Error {
   constructor(status, message, extra = {}) {
     super(message);
@@ -54,7 +58,7 @@ function priceOrder(requestedItems, menuItems) {
     .map((item) => menuById.get(item.menuItemId))
     .filter((menuItem) => !menuItem.isAvailable);
   if (soldOut.length) {
-    throw new PricingError(409, "Some items are sold out", {
+    throw new PricingError(409, unavailableMessage(soldOut.map((menuItem) => menuItem.name)), {
       code: "ITEMS_UNAVAILABLE",
       items: soldOut.map((menuItem) => ({ id: String(menuItem._id), name: menuItem.name }))
     });
@@ -78,4 +82,6 @@ function priceOrder(requestedItems, menuItems) {
   return { lines, totalPiastres };
 }
 
-module.exports = { priceOrder, validateItems, PricingError, MAX_LINES, MAX_QTY };
+module.exports = {
+  priceOrder, validateItems, unavailableMessage, PricingError, MAX_LINES, MAX_QTY
+};
