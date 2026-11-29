@@ -14,7 +14,12 @@ interface Cart {
   /** Made once when the cart starts, so the server can recognise a repeated submit. */
   clientRequestId: string;
   lines: CartLine[];
+  /** True once sent: the next change needs a new id, or the server would return the old order. */
+  sent?: boolean;
 }
+
+/** Same limit as the server (services/pricing.js). */
+export const MAX_QTY = 20;
 
 // One cart per table QR code; localStorage already keeps each phone's carts apart.
 const storageKey = (qrToken: string) => `cart:${qrToken}`;
@@ -39,6 +44,7 @@ export class CartService {
 
   /** Switches to this table's saved cart. Call before anything else. */
   open(qrToken: string): void {
+    if (qrToken !== this.qrToken) this._orderNote.set('');
     this.qrToken = qrToken;
     this.cart.set(load(qrToken));
   }
@@ -60,7 +66,7 @@ export class CartService {
 
   /** Zero removes the line. */
   setQuantity(itemId: string, quantity: number): void {
-    if (!Number.isInteger(quantity) || quantity < 0) return;
+    if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_QTY) return;
     if (quantity === 0) {
       this.remove(itemId);
       return;
@@ -83,6 +89,17 @@ export class CartService {
 
   setOrderNote(note: string): void {
     this._orderNote.set(note);
+    if (this.cart()?.sent) this.save(this.lines());
+  }
+
+  markSent(): void {
+    const cart = this.cart();
+    if (cart) this.store({ ...cart, sent: true });
+  }
+
+  clear(): void {
+    this._orderNote.set('');
+    this.save([]);
   }
 
   private update(itemId: string, changes: Partial<CartLine>): void {
@@ -92,9 +109,12 @@ export class CartService {
   }
 
   private save(lines: CartLine[]): void {
-    const cart = lines.length
-      ? { clientRequestId: this.clientRequestId() ?? newRequestId(), lines }
-      : null;
+    const current = this.cart();
+    const clientRequestId = current && !current.sent ? current.clientRequestId : newRequestId();
+    this.store(lines.length ? { clientRequestId, lines } : null);
+  }
+
+  private store(cart: Cart | null): void {
     this.cart.set(cart);
     try {
       if (cart) localStorage.setItem(storageKey(this.qrToken), JSON.stringify(cart));
