@@ -45,7 +45,9 @@ The git repo root holds one project folder, `Web-Project-main/`. The app lives t
    Another restaurant's record → 404.
 4. QR codes hold a random `qrToken`, never a database `_id`.
 5. An order becomes `paid` only from a verified Paymob callback (HMAC checked), through one atomic
-   `findOneAndUpdate({ _id, status: "pending_payment" }, ...)`. The browser redirect never marks anything paid.
+   `findOneAndUpdate({ _id, status: { $in: ["pending_payment", "payment_failed"] } }, ...)`.
+   `payment_failed` is allowed because a guest can retry on Paymob's checkout page after a decline;
+   `paid` is never in the filter, so an order is marked paid once. The browser redirect never marks anything paid.
 6. Secrets live in `server/.env` (git-ignored). Never print, log or commit them.
 7. Each restaurant is the merchant for its own meal payments (its own Paymob account).
    Subscriptions to the platform are a separate payment stream.
