@@ -55,4 +55,57 @@ router.get("/orders/:id", async (req, res, next) => {
   }
 });
 
+// Target status -> the one status it may come from, and who may make the move.
+const TRANSITIONS = {
+  preparing: { from: "paid", roles: ["kitchen", "manager"] },
+  ready: { from: "preparing", roles: ["kitchen", "manager"] },
+  served: { from: "ready", roles: ["waiter", "manager"] }
+};
+
+// PATCH /api/staff/orders/:id/status {status} -> { order }
+// One atomic findOneAndUpdate filtered on the expected current status, so when two staff
+// tap at once only one matches; the other gets 409.
+router.patch("/orders/:id/status", async (req, res, next) => {
+  try {
+    const { status } = req.body || {};
+    if (typeof status !== "string" || !Order.STATUSES.includes(status)) {
+      return res.status(400).json({ error: "status must be one of: " + Order.STATUSES.join(", ") });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ error: NOT_FOUND });
+    }
+
+    const move = TRANSITIONS[status];
+    if (!move) {
+      return res.status(409).json({ error: `Staff can't set an order to ${status}` });
+    }
+    if (!move.roles.includes(req.user.role)) {
+      return res.status(403).json({ error: `A ${req.user.role} can't mark an order ${status}` });
+    }
+
+    const now = new Date();
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, status: move.from, ...scoped(req) },
+      {
+        $set: { status },
+        $push: { statusHistory: { status, at: now, byUserId: req.user._id } }
+      },
+      { new: true }
+    ).select(HIDDEN_FIELDS);
+
+    if (order) {
+      return res.json({ order });
+    }
+
+    // No match: either not ours (404) or not in the expected status (409).
+    const current = await Order.findOne({ _id: req.params.id, ...scoped(req) }).select("status");
+    if (!current) {
+      return res.status(404).json({ error: NOT_FOUND });
+    }
+    res.status(409).json({ error: `Order is ${current.status}; it can only become ${status} from ${move.from}` });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;
