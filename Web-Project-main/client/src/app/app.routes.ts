@@ -19,7 +19,11 @@ export const routes: Routes = [
   { path: 't/:qrToken', component: MenuPage },
   { path: 'orders/:id', component: OrderStatusPage }, // ?t=<trackingToken>
   { path: 'login', loadComponent: () => import('./login-page').then((m) => m.LoginPage) },
-  staffPage('r/kitchen', 'kitchen', 'Kitchen'),
+  {
+    path: 'r/kitchen',
+    loadComponent: () => import('./kitchen-board').then((m) => m.KitchenBoard),
+    canActivate: [authGuard, roleGuard('kitchen')],
+  },
   staffPage('r/waiter', 'waiter', 'Waiter'),
   staffPage('r/menu', 'manager', 'Menu management'),
   staffPage('admin', 'platform_admin', 'Platform admin'),

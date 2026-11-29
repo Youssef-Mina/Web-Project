@@ -13,17 +13,18 @@ router.use(auth, requireRole("manager", "kitchen", "waiter"));
 const HIDDEN_FIELDS = "-trackingToken -clientRequestId -__v";
 const NOT_FOUND = "Order not found";
 
-// GET /api/staff/orders?status=paid -> { orders: [...] } newest first
+// GET /api/staff/orders?status=paid,preparing -> { orders: [...] } newest first
 router.get("/orders", async (req, res, next) => {
   try {
     const filter = {};
     const { status } = req.query;
 
     if (status !== undefined) {
-      if (typeof status !== "string" || !Order.STATUSES.includes(status)) {
+      const wanted = typeof status === "string" ? status.split(",") : null;
+      if (!wanted || !wanted.every((s) => Order.STATUSES.includes(s))) {
         return res.status(400).json({ error: "status must be one of: " + Order.STATUSES.join(", ") });
       }
-      filter.status = status;
+      filter.status = { $in: wanted };
     }
 
     const orders = await Order.find({ ...filter, ...scoped(req) })
