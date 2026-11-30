@@ -42,7 +42,8 @@
               [class.done]="i <= stepIndex()"
               [attr.aria-current]="i === stepIndex() ? 'step' : null"
             >
-              {{ step.label }}
+              <span class="step-name">{{ step.label }}</span>
+              <span class="step-state">{{ stepState(i) }}</span>
             </li>
           }
         </ol>

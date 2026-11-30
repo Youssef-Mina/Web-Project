@@ -10,7 +10,7 @@
   z-index: 1;
   background: var(--mist);
   border-bottom: 1px solid var(--line);
-  padding: 16px 20px 12px;
+  padding: 6px 20px 12px;
 }
 
 .masthead-row {
@@ -18,10 +18,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 32px;
+  min-height: 44px;
 }
 
 .back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--nile);
   font-weight: 600;
   font-size: 0.95rem;
@@ -215,7 +218,7 @@
 .note-field textarea {
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-input);
   border-radius: 10px;
   background: #fff;
   color: var(--ink);

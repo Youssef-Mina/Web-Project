@@ -12,7 +12,7 @@ dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 
 form { display: flex; flex-direction: column; }
 label { margin-bottom: 6px; font-weight: 600; font-size: 0.95rem; }
-input { min-height: 48px; margin-bottom: 16px; padding: 10px 14px; border: 1px solid var(--line-strong);
+input { min-height: 48px; margin-bottom: 16px; padding: 10px 14px; border: 1px solid var(--line-input);
   border-radius: 10px; background: #fff; color: var(--ink); font: 16px var(--sans); }
 .hint { margin: -10px 0 16px; color: var(--quiet); font-size: 0.9rem; }
 .error, .done { margin: 0 0 16px; padding: 12px 16px; border-radius: 10px; font-weight: 500; }

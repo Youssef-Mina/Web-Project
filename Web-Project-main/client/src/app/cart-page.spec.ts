@@ -51,6 +51,14 @@ describe('CartPage payment', () => {
     }
   };
 
+  it('moves focus to a neighbouring line, then to the menu link, after removing', async () => {
+    const focused = () => document.activeElement;
+    await click('[aria-label="Remove Turkish coffee from cart"]');
+    expect(focused()?.getAttribute('aria-label')).toBe('Remove one Om Ali');
+    await click('[aria-label="Remove one Om Ali"]');
+    expect(focused()?.textContent?.trim()).toBe('Back to menu');
+  });
+
   it('offers to pay the placed order and goes to checkout', async () => {
     replies([201, PLACED], [200, { checkoutUrl: 'https://pay.example.test/x' }]);
     await click('.place-order-btn');

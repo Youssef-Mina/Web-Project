@@ -54,7 +54,8 @@ describe('OrderStatusPage', () => {
   const root = () => fixture.nativeElement as HTMLElement;
   // EGP amounts contain a non-breaking space; \s+ turns it into an ordinary one.
   const text = () => (root().textContent ?? '').replace(/\s+/g, ' ');
-  const current = () => root().querySelector('[aria-current="step"]')?.textContent?.trim();
+  const current = () =>
+    root().querySelector('[aria-current="step"] .step-name')?.textContent?.trim();
 
   it('shows code, table, items and total while checking the payment', async () => {
     const fetchSpy = server('pending_payment');
@@ -78,6 +79,16 @@ describe('OrderStatusPage', () => {
     expect(current()).toBe('Served');
     await wait(POLL_MS * 5);
     expect(fetchSpy).toHaveBeenCalledTimes(4);
+  });
+
+  it('says in words which steps are done, current and still to come', async () => {
+    const words = () =>
+      Array.from(root().querySelectorAll('.steps .step-state'), (el) => el.textContent?.trim());
+    server('preparing', 'served');
+    await render();
+    expect(words()).toEqual(['Done', 'Now', 'Not yet', 'Not yet']);
+    await wait(POLL_MS);
+    expect(words()).toEqual(['Done', 'Done', 'Done', 'Done']);
   });
 
   it('stops polling when the page is left', async () => {

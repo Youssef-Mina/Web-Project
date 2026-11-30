@@ -287,8 +287,8 @@ describe('staff screen', () => {
 
   it('switches between kitchen and waiter', async () => {
     await open('/r/staff');
-    await click('Make Karim a waiter');
-    await click('Make Karim kitchen staff');
+    await click('Make waiter: Karim');
+    await click('Make kitchen: Karim');
     expect(sent).toEqual([
       ['PATCH', '/api/manager/staff/k', { role: 'waiter' }],
       ['PATCH', '/api/manager/staff/k', { role: 'kitchen' }],
