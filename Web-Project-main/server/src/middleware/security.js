@@ -50,4 +50,35 @@ function corsForOwnOrigin() {
   });
 }
 
-module.exports = { securityHeaders, corsForOwnOrigin, PAYMOB_ORIGINS };
+function originOf(url) {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
+// The Angular dev server (npm start in client/) proxies /api from this origin.
+const DEV_CLIENT_ORIGIN = "http://localhost:4200";
+
+// CSRF defence on top of SameSite=Lax cookies: a browser always sends Origin on a
+// cross-site POST/PUT/PATCH/DELETE, so a write whose Origin is not ours is refused.
+// No Origin at all (Paymob's server-to-server callback, curl, tests) is let through.
+// Also allowed: the page's own origin (e.g. http://localhost:3000 on the laptop while
+// PUBLIC_BASE_URL is the LAN address) and, outside production, the Angular dev server.
+function requireOwnOrigin(req, res, next) {
+  const origin = req.get("origin");
+  if (!origin || ["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+
+  const allowed = [
+    originOf(process.env.PUBLIC_BASE_URL),
+    originOf(process.env.PUBLIC_API_URL),
+    `${req.protocol}://${req.get("host")}`
+  ];
+  if (process.env.NODE_ENV !== "production") allowed.push(DEV_CLIENT_ORIGIN);
+
+  if (allowed.includes(origin)) return next();
+  res.status(403).json({ error: "Request from an unknown origin" });
+}
+
+module.exports = { securityHeaders, corsForOwnOrigin, requireOwnOrigin, PAYMOB_ORIGINS };
