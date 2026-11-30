@@ -14,6 +14,10 @@ async function start() {
     console.error("MONGO_URI is missing. Copy server/.env.example to server/.env and fill it in.");
     process.exit(1);
   }
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    console.error("JWT_SECRET is missing or shorter than 32 characters in server/.env.");
+    process.exit(1);
+  }
 
   try {
     await mongoose.connect(process.env.MONGO_URI);

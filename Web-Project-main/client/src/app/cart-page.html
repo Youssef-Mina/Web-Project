@@ -1,0 +1,133 @@
+<header class="masthead">
+  <div class="masthead-row">
+    <a class="back-link" [routerLink]="['/t', qrToken()]" aria-label="Back to menu">&#8592; Menu</a>
+    @if (cart.restaurantName()) {
+      <div class="venue">
+        <span class="restaurant">{{ cart.restaurantName() }}</span>
+        <span class="table-chip">{{ label(cart.tableNumber()) }}</span>
+      </div>
+    }
+  </div>
+  <h1 class="page-title">{{ placed() ? 'Your order' : 'Your cart' }}</h1>
+</header>
+
+@if (soldOut().length) {
+  <p class="alert sold-out-alert" role="alert">
+    Sorry, {{ soldOut().join(', ') }} {{ soldOut().length === 1 ? 'is' : 'are' }} no longer available.
+    New total: {{ cart.subtotalPiastres() | egp }}.
+    @if (cart.lines().length) {
+      Tap Place order to send the rest.
+    }
+  </p>
+}
+
+@if (placed(); as order) {
+  <main class="empty-state">
+    <p class="confirmation" role="status">
+      Order {{ order.shortCode }} created. Pay to send it to the kitchen.
+    </p>
+    <a [routerLink]="['/orders', order.orderId]" [queryParams]="{ t: order.trackingToken }">
+      Track this order
+    </a>
+    <a [routerLink]="['/t', qrToken()]">Back to menu</a>
+  </main>
+
+  <div class="place-order-dock">
+    @if (error()) {
+      <p class="alert error-alert" role="alert">{{ error() }}</p>
+    }
+    <button
+      type="button"
+      class="place-order-btn pay-btn"
+      [disabled]="paying()"
+      [attr.aria-busy]="paying()"
+      (click)="pay(order)"
+    >
+      @if (paying()) {
+        <span class="spinner" aria-hidden="true"></span>
+        Opening payment…
+      } @else {
+        Pay {{ order.totalPiastres | egp }} by card
+      }
+    </button>
+  </div>
+} @else if (cart.lines().length === 0) {
+  <main class="empty-state">
+    <p>Your cart is empty.</p>
+    <a [routerLink]="['/t', qrToken()]">Back to menu</a>
+  </main>
+} @else {
+  <main class="sheet">
+    <fieldset class="cart-fields" [disabled]="sending()">
+    <ul class="line-list" aria-label="Cart items">
+      @for (line of cart.lines(); track line.itemId) {
+        <li class="line">
+          <div class="line-name">{{ line.name }}</div>
+          <div class="line-controls">
+            <div class="stepper" role="group" [attr.aria-label]="'Quantity for ' + line.name">
+              <button
+                type="button"
+                [attr.aria-label]="'Remove one ' + line.name"
+                (click)="cart.setQuantity(line.itemId, line.quantity - 1)"
+              >−</button>
+              <span class="quantity">{{ line.quantity }}</span>
+              <button
+                type="button"
+                [attr.aria-label]="'Add one more ' + line.name"
+                [disabled]="line.quantity >= maxQty"
+                (click)="cart.setQuantity(line.itemId, line.quantity + 1)"
+              >+</button>
+            </div>
+            <button
+              type="button"
+              class="remove"
+              [attr.aria-label]="'Remove ' + line.name + ' from cart'"
+              (click)="cart.remove(line.itemId)"
+            >Remove</button>
+            <span class="line-total">{{ line.pricePiastres * line.quantity | egp }}</span>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <div class="note-field">
+      <label for="kitchen-note">Note for the kitchen</label>
+      <textarea
+        id="kitchen-note"
+        name="kitchen-note"
+        rows="3"
+        maxlength="200"
+        placeholder="Allergies, substitutions, special requests…"
+        [value]="cart.orderNote()"
+        (input)="onNoteInput($event)"
+      ></textarea>
+    </div>
+
+    </fieldset>
+
+    <div class="totals">
+      <span>Total</span>
+      <span class="total-amount">{{ cart.subtotalPiastres() | egp }}</span>
+    </div>
+  </main>
+
+  <div class="place-order-dock">
+    @if (error()) {
+      <p class="alert error-alert" role="alert">{{ error() }}</p>
+    }
+    <button
+      type="button"
+      class="place-order-btn"
+      [disabled]="sending()"
+      [attr.aria-busy]="sending()"
+      (click)="placeOrder()"
+    >
+      @if (sending()) {
+        <span class="spinner" aria-hidden="true"></span>
+        Sending order…
+      } @else {
+        {{ error() ? 'Try again' : 'Place order' }}
+      }
+    </button>
+  </div>
+}

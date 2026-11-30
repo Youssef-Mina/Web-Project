@@ -34,6 +34,17 @@ test("GET /t/:qrToken serves the Angular index.html", async () => {
   assert.match(await res.text(), /<app-root>/);
 });
 
+test("staff app URLs serve the Angular index.html, so a refresh works", async () => {
+  for (const url of [
+    "/login", "/r/kitchen", "/r/waiter", "/r/menu", "/r/menu/dishes/new", "/r/menu/dishes/abc123",
+    "/r/tables", "/r/staff", "/admin", "/admin/restaurants", "/admin/subscriptions"
+  ]) {
+    const res = await fetch(`${base}${url}`);
+    assert.equal(res.status, 200, url);
+    assert.match(await res.text(), /<app-root>/, url);
+  }
+});
+
 test("the built JS bundle is served from the site root", async () => {
   const res = await fetch(`${base}/main-TEST1234.js`);
   assert.equal(res.status, 200);

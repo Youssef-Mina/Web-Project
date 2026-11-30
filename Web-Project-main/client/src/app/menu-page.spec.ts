@@ -1,4 +1,5 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { MenuPage, MENU_LOADER } from './menu-page';
 import { TableMenu } from './menu-api';
 
@@ -21,6 +22,8 @@ function sampleMenu(overrides: Partial<TableMenu> = {}): TableMenu {
 }
 
 describe('MenuPage', () => {
+  beforeEach(() => localStorage.clear());
+
   let fixture: ComponentFixture<MenuPage>;
   let calls: string[];
   let next: () => Promise<TableMenu>;
@@ -30,7 +33,10 @@ describe('MenuPage', () => {
     next = loader;
     await TestBed.configureTestingModule({
       imports: [MenuPage],
-      providers: [{ provide: MENU_LOADER, useValue: (token: string) => { calls.push(token); return next(); } }],
+      providers: [
+        provideRouter([]),
+        { provide: MENU_LOADER, useValue: (token: string) => { calls.push(token); return next(); } },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(MenuPage);
     fixture.componentRef.setInput('qrToken', 'tok-1234567890abcdef');
@@ -117,5 +123,89 @@ describe('MenuPage', () => {
   it('sets the page title to the restaurant and table', async () => {
     await render(async () => sampleMenu());
     expect(document.title).toBe('Nile Café · Table 7');
+  });
+
+  const root = () => fixture.nativeElement as HTMLElement;
+  const row = (name: string) =>
+    Array.from(root().querySelectorAll('.dish')).find((el) => el.textContent?.includes(name))!;
+  const cartBar = () => root().querySelector<HTMLAnchorElement>('a.cart-bar');
+
+  async function click(selector: string) {
+    root().querySelector<HTMLButtonElement>(selector)!.click();
+    await settle();
+  }
+
+  it('offers Add on available dishes only, and no cart bar while the cart is empty', async () => {
+    await render(async () => sampleMenu());
+    expect(row('Turkish coffee').querySelector('button.add')).not.toBeNull();
+    expect(row('Sahlab').querySelector('button')).toBeNull();
+    expect(cartBar()).toBeNull();
+  });
+
+  it('turns Add into a stepper and back again', async () => {
+    await render(async () => sampleMenu());
+    const quantity = () => row('Turkish coffee').querySelector('.quantity')?.textContent?.trim();
+
+    await click('button.add');
+    expect(root().querySelector('button.add')).toBeNull();
+    expect(quantity()).toBe('1');
+
+    await click('button[aria-label="Add one more Turkish coffee"]');
+    expect(quantity()).toBe('2');
+
+    await click('button[aria-label="Remove one Turkish coffee"]');
+    await click('button[aria-label="Remove one Turkish coffee"]');
+    expect(root().querySelector('button.add')).not.toBeNull();
+    expect(cartBar()).toBeNull();
+  });
+
+  it('shows a cart bar with the count and subtotal, linking to the cart of this table', async () => {
+    await render(async () => sampleMenu());
+    await click('button.add');
+    await click('button[aria-label="Add one more Turkish coffee"]');
+
+    expect(cartBar()?.textContent?.replace(/\s+/g, ' ').trim()).toBe('2 · View cart · EGP 91.00');
+    expect(cartBar()?.getAttribute('href')).toBe('/t/tok-1234567890abcdef/cart');
+  });
+
+  it('shows the saved cart after a reload', async () => {
+    await render(async () => sampleMenu());
+    await click('button.add');
+
+    TestBed.resetTestingModule();
+    await render(async () => sampleMenu());
+    expect(row('Turkish coffee').querySelector('.quantity')?.textContent?.trim()).toBe('1');
+    expect(cartBar()).not.toBeNull();
+  });
+
+  it('offers no ordering controls while ordering is closed', async () => {
+    await render(async () =>
+      sampleMenu({ restaurant: { name: 'Cairo Grill', slug: 'cairo-grill', currency: 'EGP', orderingOpen: false } }),
+    );
+    expect(root().querySelector('button.add')).toBeNull();
+    expect(cartBar()).toBeNull();
+  });
+
+  it('links to the saved order of this table with its status', async () => {
+    localStorage.setItem(
+      'order:tok-1234567890abcdef',
+      JSON.stringify({ orderId: 'o1', trackingToken: 'track', shortCode: 'A7K2' }),
+    );
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ status: 'preparing' })));
+    await render(async () => sampleMenu());
+    await settle();
+    const banner = root().querySelector<HTMLAnchorElement>('a.order-banner')!;
+    expect(banner.textContent).toContain('Your order A7K2 · Preparing');
+    expect(banner.getAttribute('href')).toBe('/orders/o1?t=track');
+    fetchSpy.mockRestore();
+  });
+
+  it('shows a named table without the word "Table"', async () => {
+    await render(async () => ({ ...sampleMenu(), table: { number: 'Terrace 10' } }));
+    const chip = (fixture.nativeElement as HTMLElement).querySelector('.table-chip');
+    expect(chip?.textContent?.trim()).toBe('Terrace 10');
+    expect(document.title).toBe('Nile Café · Terrace 10');
   });
 });

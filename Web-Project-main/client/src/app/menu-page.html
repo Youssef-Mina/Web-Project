@@ -19,7 +19,7 @@
   <header class="masthead">
     <div class="masthead-row">
       <h1 class="restaurant">{{ s.data.restaurant.name }}</h1>
-      <span class="table-chip">Table {{ s.data.table.number }}</span>
+      <span class="table-chip">{{ label(s.data.table.number) }}</span>
     </div>
 
     @if (s.data.menu.length > 1) {
@@ -33,6 +33,17 @@
 
   @if (!s.data.restaurant.orderingOpen) {
     <p class="closed" role="status">Ordering is unavailable right now.</p>
+  }
+
+  @if (lastOrder(); as order) {
+    <a
+      class="order-banner"
+      [routerLink]="['/orders', order.orderId]"
+      [queryParams]="{ t: order.trackingToken }"
+    >
+      <span>Your order {{ order.shortCode }}{{ order.status ? ' · ' + order.status : '' }}</span>
+      <span aria-hidden="true">&#8594;</span>
+    </a>
   }
 
   <main class="sheet" aria-live="polite">
@@ -51,7 +62,40 @@
                   <span class="badge">Sold out</span>
                 }
               </div>
-              <span class="price">{{ item.pricePiastres | egp }}</span>
+              <div class="dish-side">
+                <span class="price">{{ item.pricePiastres | egp }}</span>
+                @if (item.isAvailable && s.data.restaurant.orderingOpen) {
+                  @let quantity = cart.quantityOf(item.id);
+                  @if (quantity === 0) {
+                    <button
+                      type="button"
+                      class="add"
+                      [attr.aria-label]="'Add ' + item.name"
+                      (click)="cart.add(item)"
+                    >
+                      Add
+                    </button>
+                  } @else {
+                    <div class="stepper">
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Remove one ' + item.name"
+                        (click)="cart.setQuantity(item.id, quantity - 1)"
+                      >
+                        −
+                      </button>
+                      <span class="quantity">{{ quantity }}</span>
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Add one more ' + item.name"
+                        (click)="cart.add(item)"
+                      >
+                        +
+                      </button>
+                    </div>
+                  }
+                }
+              </div>
             </li>
           }
         </ul>
@@ -60,4 +104,12 @@
       <p class="empty">No dishes yet.</p>
     }
   </main>
+
+  @if (s.data.restaurant.orderingOpen && cart.itemCount() > 0) {
+    <div class="cart-dock">
+      <a class="cart-bar" [routerLink]="['/t', qrToken(), 'cart']">
+        {{ cart.itemCount() }} · View cart · {{ cart.subtotalPiastres() | egp }}
+      </a>
+    </div>
+  }
 }

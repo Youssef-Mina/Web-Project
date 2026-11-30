@@ -1,5 +1,6 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
 }
 
@@ -54,7 +55,7 @@
 
 .category-nav button {
   flex: none;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
@@ -77,15 +78,30 @@
   font-weight: 500;
 }
 
+.order-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 20px;
+  background: var(--nile-wash);
+  color: var(--nile);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 /* Menu */
 .sheet {
+  flex: 1;
+  width: 100%;
   max-width: 640px;
   margin: 0 auto;
   padding: 4px 20px 48px;
 }
 
 .category {
-  scroll-margin-top: 140px;
+  scroll-margin-top: 150px;
 }
 
 .category h2 {
@@ -104,7 +120,7 @@
 .dish {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 16px;
   min-height: 44px;
   padding: 14px 0;
@@ -125,8 +141,15 @@
   line-height: 1.45;
 }
 
-.price {
+.dish-side {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.price {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -147,6 +170,76 @@
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--sold-out);
+}
+
+/* Add button and − 2 + stepper share one pill shape */
+.add,
+.stepper {
+  border: 1px solid var(--nile);
+  border-radius: 999px;
+}
+
+.add,
+.stepper button {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nile);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation; /* quick repeated taps must not zoom */
+}
+
+.add {
+  min-width: 96px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+}
+
+.stepper button {
+  border: 0;
+  font-size: 1.3rem;
+}
+
+.add:active,
+.stepper button:active {
+  background: var(--nile-wash);
+}
+
+.quantity {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cart bar: stays within thumb reach while the menu scrolls */
+.cart-dock {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  background: var(--mist);
+  border-top: 1px solid var(--line);
+}
+
+.cart-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 600px;
+  min-height: 52px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: var(--nile);
+  color: #fff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
 }
 
 .empty {

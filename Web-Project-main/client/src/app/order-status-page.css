@@ -1,0 +1,152 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.masthead {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--nile);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.masthead-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.5rem, 7vw, 2rem);
+}
+
+.table-chip {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--nile);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.sheet {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 20px 48px;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  font-weight: 600;
+  font-size: 1.15rem;
+}
+
+.failed {
+  color: var(--sold-out);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--nile);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.pay-again {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nile);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pay-again:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  padding-top: 10px;
+  border-top: 6px solid var(--line);
+  color: var(--quiet);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.steps li.done {
+  border-color: var(--nile);
+  color: var(--ink);
+}
+
+.steps li[aria-current] {
+  font-weight: 700;
+}
+
+.items {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items li,
+.total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.items li {
+  border-bottom: 1px solid var(--line);
+}
+
+.total {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.alert {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--sand);
+  color: var(--sand-ink);
+  font-weight: 500;
+}

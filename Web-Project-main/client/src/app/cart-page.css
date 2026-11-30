@@ -1,0 +1,321 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mist);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 20px 12px;
+}
+
+.masthead-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.back-link {
+  color: var(--nile);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  flex: none;
+}
+
+.back-link:active {
+  opacity: 0.7;
+}
+
+.venue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.restaurant {
+  font-weight: 600;
+  font-family: var(--serif);
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table-chip {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--nile);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.page-title {
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(1.4rem, 6vw, 1.8rem);
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+/* Empty state */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.empty-state p {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 1.1rem;
+}
+
+.empty-state a {
+  color: var(--nile);
+  font-weight: 600;
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Sheet (non-empty) */
+.sheet {
+  flex: 1;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8px 20px 32px;
+}
+
+.cart-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cart-fields:disabled {
+  opacity: 0.6;
+}
+
+/* Line items */
+.line-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.line {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.line-name {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.line-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Stepper − qty + */
+.stepper {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--nile);
+  border-radius: 999px;
+}
+
+.stepper button {
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nile);
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stepper button:active {
+  background: var(--nile-wash);
+}
+
+.quantity {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.remove {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--quiet);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.remove:active {
+  background: var(--mist-deep);
+}
+
+.line-total {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Kitchen note */
+.note-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 24px;
+}
+
+.note-field label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.note-field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.note-field textarea:focus {
+  outline: 3px solid var(--nile);
+  outline-offset: 2px;
+}
+
+/* Order total */
+.totals {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 2px solid var(--ink);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.total-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Place order button dock */
+.place-order-dock {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  background: var(--mist);
+  border-top: 1px solid var(--line);
+}
+
+.place-order-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  min-height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nile);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.place-order-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  border: 2px solid rgb(255 255 255 / 40%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Messages */
+.alert {
+  max-width: 600px;
+  margin: 0 auto 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--sand);
+  color: var(--sand-ink);
+  font-weight: 500;
+}
+
+.sold-out-alert {
+  margin: 12px 20px 0;
+}
+
+.error-alert {
+  color: var(--sold-out);
+}
+
+.empty-state .confirmation {
+  color: var(--ink);
+  font-weight: 600;
+}
