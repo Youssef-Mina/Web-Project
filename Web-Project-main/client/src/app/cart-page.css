@@ -228,11 +228,6 @@
   resize: vertical;
 }
 
-.note-field textarea:focus {
-  outline: 3px solid var(--nile);
-  outline-offset: 2px;
-}
-
 /* Order total */
 .totals {
   display: flex;
