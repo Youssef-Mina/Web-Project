@@ -127,8 +127,8 @@ It is not proof that a real Paymob success works.
 ## 6. Our `.env` keys
 
 `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_HMAC_SECRET`, `PAYMOB_CARD_INTEGRATION_ID`, `PUBLIC_API_URL`
-(the public HTTPS address of this API, which Paymob calls back). `PAYMOB_API_KEY` belongs to the older auth-token flow and
-isn't used by the Intention API.
+(the public HTTPS address of this API, which Paymob calls back). `PAYMOB_API_KEY` belongs to the older auth-token flow,
+isn't used by the Intention API, and should not be in `.env`.
 
 For now there is one Paymob account in `.env` for all restaurants. CLAUDE.md rule 7 (each restaurant is its own merchant)
-means keys will later move to each restaurant. That is not part of M4.1.
+means keys will move to each restaurant in M8: see `docs/m8-notes.md`.
