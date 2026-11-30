@@ -10,6 +10,7 @@ const cookieParser = require("cookie-parser");
 const logger = require("./middleware/logger");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
+const { securityHeaders, corsForOwnOrigin } = require("./middleware/security");
 const healthRoutes = require("./routes/health");
 const publicRoutes = require("./routes/public");
 const authRoutes = require("./routes/auth");
@@ -24,8 +25,17 @@ const CLIENT_DIR = process.env.CLIENT_DIST
 
 const app = express();
 
+// Behind a proxy (Render, Nginx, ...) set TRUST_PROXY to the number of proxies (usually 1),
+// so req.ip is the guest's address and rate limits work per guest.
+if (process.env.TRUST_PROXY) {
+  const hops = Number(process.env.TRUST_PROXY);
+  app.set("trust proxy", Number.isInteger(hops) ? hops : process.env.TRUST_PROXY);
+}
+
 // 2. Middleware
 app.use(logger);
+app.use(securityHeaders());
+app.use(corsForOwnOrigin());
 // Paymob callbacks come before the 20kb JSON limit: that router parses its own (bigger) body.
 app.use("/api/payments", paymentRoutes);
 app.use(express.json({ limit: "20kb" }));

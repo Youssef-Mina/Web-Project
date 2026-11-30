@@ -5,17 +5,18 @@ require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 
 const mongoose = require("mongoose");
 const app = require("./app");
+const { REQUIRED, checkEnv } = require("./config/env");
 
 const PORT = process.env.PORT || 3000;
 
 // Connect, then listen: no requests are accepted until the database is ready.
 async function start() {
-  if (!process.env.MONGO_URI) {
-    console.error("MONGO_URI is missing. Copy server/.env.example to server/.env and fill it in.");
-    process.exit(1);
-  }
-  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-    console.error("JWT_SECRET is missing or shorter than 32 characters in server/.env.");
+  // Fail fast: every required setting, all problems listed at once (names only, never values).
+  const problems = checkEnv();
+  if (problems.length) {
+    console.error("server/.env is not ready (see server/.env.example):");
+    for (const problem of problems) console.error(`  - ${problem}`);
+    console.error(`Required: ${REQUIRED.join(", ")}`);
     process.exit(1);
   }
 

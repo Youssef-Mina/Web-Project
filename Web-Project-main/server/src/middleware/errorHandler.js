@@ -2,6 +2,9 @@
 // Four parameters tell Express this is an error handler. next(err) in any route jumps here.
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
+  // Response already started: let Express close the connection.
+  if (res.headersSent) return next(err);
+
   // Body was not valid JSON (thrown by express.json())
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({ error: "Malformed JSON body" });
@@ -22,12 +25,18 @@ function errorHandler(err, req, res, next) {
     return res.status(409).json({ error: "Already exists" });
   }
 
-  const status = err.status || 500;
+  // Body bigger than the JSON limit
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ error: "Request body is too large" });
+  }
 
-  // Log real server bugs for us; show a clean message to the client.
-  if (status >= 500) {
+  const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+
+  // Log real server bugs for us; the client only ever gets a clean message, never a stack
+  // trace. Library errors marked expose:false get the generic message too.
+  if (status >= 500 || err.expose === false) {
     console.error(err);
-    return res.status(status).json({ error: "Server error" });
+    return res.status(status).json({ error: status >= 500 ? "Server error" : "Bad request" });
   }
 
   res.status(status).json({ error: err.message });

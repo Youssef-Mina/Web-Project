@@ -13,6 +13,7 @@ const {
 const { loadOrderableItems, NOT_HIDDEN } = require("../services/menuAvailability");
 const paymob = require("../services/paymob");
 const { isOrderingOpen, CLOSED_MESSAGE } = require("../services/ordering");
+const { guestWriteLimiter, orderLimiter, payLimiter } = require("../middleware/rateLimits");
 
 const router = express.Router();
 
@@ -106,7 +107,7 @@ function existingOrderReply(order, table, res) {
 // POST /api/public/orders
 // body { qrToken, items: [{ menuItemId, qty }], note, clientRequestId }
 // -> 201 { orderId, shortCode, trackingToken, totalPiastres, status }
-router.post("/orders", async (req, res, next) => {
+router.post("/orders", guestWriteLimiter, orderLimiter, async (req, res, next) => {
   try {
     const { qrToken, items, note = "", clientRequestId } = req.body ?? {};
 
@@ -215,7 +216,7 @@ async function unavailableLines(order) {
 // POST /api/public/orders/:id/pay
 // body { trackingToken } -> 200 { checkoutUrl }
 // Only starts a Paymob checkout. The order becomes paid only from a verified Paymob callback.
-router.post("/orders/:id/pay", async (req, res, next) => {
+router.post("/orders/:id/pay", guestWriteLimiter, payLimiter, async (req, res, next) => {
   try {
     const { id } = req.params;
     const { trackingToken } = req.body ?? {};
