@@ -25,6 +25,9 @@ export const HOME: Record<Role, string> = {
   platform_admin: '/admin/restaurants',
 };
 
+export type PasswordResult = { ok: true } | { ok: false; message: string };
+
+export const PASSWORD_ERROR = 'Could not change your password. Check your connection and try again.';
 export const LOGIN_ERROR = 'We could not sign you in. Check your connection and try again.';
 const TIMEOUT_MS = 15_000;
 
@@ -97,6 +100,30 @@ export class AuthService {
     }
     this.session.set(null);
     return true;
+  }
+
+  /**
+   * Never throws. The server logs out every other session and sends this one a fresh cookie.
+   * A wrong current password is a 400 (with a message), so it does not end the session.
+   */
+  async changePassword(currentPassword: string, newPassword: string): Promise<PasswordResult> {
+    try {
+      const response = await this.apiFetch('/api/auth/me/password', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      const body = await response.json().catch(() => null);
+      if (response.ok) {
+        this.session.set(body as Session);
+        return { ok: true };
+      }
+      const message = response.status < 500 ? (body as { error?: unknown } | null)?.error : null;
+      return { ok: false, message: typeof message === 'string' && message ? message : PASSWORD_ERROR };
+    } catch {
+      return { ok: false, message: PASSWORD_ERROR };
+    }
   }
 
   /** fetch for every logged-in API call: a 401 ends the session and shows the login page. */

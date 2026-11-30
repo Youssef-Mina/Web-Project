@@ -141,7 +141,7 @@ router.post("/orders", async (req, res, next) => {
     const { lines, totalPiastres } = priceOrder(items, menuItems);
 
     try {
-      const order = await Order.create({
+      const order = await Order.createWithUniqueShortCode({
         restaurantId: restaurant._id,
         tableId: table._id,
         tableNumber: table.number,

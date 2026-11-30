@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from './auth.service';
 import { StaffOrder } from './staff-order-api';
 import { isTableNumber, tableLabel } from './table-label';
@@ -15,6 +15,7 @@ const readyTime = (order: StaffOrder) =>
 
 @Component({
   selector: 'app-waiter-board',
+  imports: [RouterLink],
   templateUrl: './waiter-board.html',
   styleUrl: './waiter-board.css',
 })

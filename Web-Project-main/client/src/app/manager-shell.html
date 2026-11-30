@@ -4,6 +4,7 @@
     @for (page of pages; track page.path) {
       <a [routerLink]="page.path" routerLinkActive="current" ariaCurrentWhenActive="page">{{ page.label }}</a>
     }
+    <a routerLink="/account" routerLinkActive="current" ariaCurrentWhenActive="page">My account</a>
   </nav>
   <button type="button" class="logout" [disabled]="leaving()" (click)="logout()">Logout</button>
 </div>
