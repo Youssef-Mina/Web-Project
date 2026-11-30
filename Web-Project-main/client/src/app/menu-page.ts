@@ -1,7 +1,11 @@
 import { Component, InjectionToken, OnInit, inject, input, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { CartService } from './cart.service';
 import { EgpPipe } from './egp.pipe';
 import { TableMenu, fetchMenu } from './menu-api';
+import { STATUS_LABELS, SavedOrder, fetchOrder, forgetOrder, savedOrder } from './order-api';
+import { tableLabel } from './table-label';
 
 // The loader is injectable so tests can swap in a fake one.
 export const MENU_LOADER = new InjectionToken<(qrToken: string) => Promise<TableMenu>>('MENU_LOADER', {
@@ -16,7 +20,7 @@ type MenuState =
 
 @Component({
   selector: 'app-menu-page',
-  imports: [EgpPipe],
+  imports: [EgpPipe, RouterLink],
   templateUrl: './menu-page.html',
   styleUrl: './menu-page.css',
 })
@@ -25,19 +29,40 @@ export class MenuPage implements OnInit {
   readonly qrToken = input.required<string>();
 
   protected readonly state = signal<MenuState>({ kind: 'loading' });
+  protected readonly cart = inject(CartService);
+  protected readonly label = tableLabel;
+  /** This table's latest order on this phone; status is '' until (or unless) the server answers. */
+  protected readonly lastOrder = signal<(SavedOrder & { status: string }) | null>(null);
 
   private readonly loadMenu = inject(MENU_LOADER);
   private readonly title = inject(Title);
 
   ngOnInit(): void {
+    this.cart.open(this.qrToken());
     this.load();
+    this.loadLastOrder();
+  }
+
+  private async loadLastOrder(): Promise<void> {
+    const qrToken = this.qrToken();
+    const saved = savedOrder(qrToken);
+    if (!saved) return;
+    this.lastOrder.set({ ...saved, status: '' });
+    const result = await fetchOrder(saved.orderId, saved.trackingToken);
+    if (result.kind === 'ok') {
+      this.lastOrder.set({ ...saved, status: STATUS_LABELS[result.order.status] ?? '' });
+    } else if (result.kind === 'not-found') {
+      forgetOrder(qrToken);
+      this.lastOrder.set(null);
+    }
   }
 
   protected async load(): Promise<void> {
     this.state.set({ kind: 'loading' });
     try {
       const data = await this.loadMenu(this.qrToken());
-      this.title.setTitle(`${data.restaurant.name} · Table ${data.table.number}`);
+      this.title.setTitle(`${data.restaurant.name} · ${tableLabel(data.table.number)}`);
+      this.cart.setRestaurantInfo(data.restaurant.name, data.table.number);
       this.state.set({ kind: 'ready', data });
     } catch (err) {
       this.title.setTitle('Menu unavailable');

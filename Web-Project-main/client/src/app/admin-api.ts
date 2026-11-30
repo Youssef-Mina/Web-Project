@@ -1,0 +1,111 @@
+import { Injectable, inject } from '@angular/core';
+import { AuthService, Role } from './auth.service';
+import { LOAD_ERROR, SAVE_ERROR, apiRequest, jsonBody } from './manager-api';
+
+// Shapes and requests of the routes in server/src/routes/admin.js.
+export type RestaurantStatus = 'active' | 'suspended';
+export type SubscriptionStatus = 'trial' | 'active' | 'past_due' | 'suspended';
+
+export const SUBSCRIPTION_LABELS: Record<SubscriptionStatus, string> = {
+  trial: 'Trial',
+  active: 'Active',
+  past_due: 'Past due',
+  suspended: 'Suspended',
+};
+
+export interface Subscription {
+  _id: string;
+  plan: string;
+  pricePiastresPerMonth: number;
+  status: SubscriptionStatus;
+  /** ISO date and time. */
+  currentPeriodEnd: string;
+}
+
+export interface AdminRestaurant {
+  _id: string;
+  name: string;
+  slug: string;
+  status: RestaurantStatus;
+  subscription: Subscription | null;
+}
+
+/** A row of the subscriptions list. restaurant is null if it no longer exists. */
+export interface AdminSubscription extends Subscription {
+  restaurantId: string | null;
+  restaurant: Pick<AdminRestaurant, 'name' | 'slug' | 'status'> | null;
+}
+
+export interface AdminUser {
+  _id: string;
+  name: string;
+  email: string;
+  role: Role;
+  active: boolean;
+}
+
+export interface NewManager {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export type SubscriptionChanges = Partial<Omit<Subscription, '_id'>>;
+
+const dayFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC', // the same day as the date field on the edit form
+});
+export const periodEndLabel = (iso: string) => dayFormat.format(new Date(iso));
+
+const API = '/api/admin';
+
+@Injectable({ providedIn: 'root' })
+export class AdminApi {
+  private readonly auth = inject(AuthService);
+
+  restaurants() {
+    return this.get<AdminRestaurant[]>('/restaurants', 'restaurants');
+  }
+
+  /** Starts with a trial subscription. */
+  addRestaurant(fields: { name: string; slug: string }) {
+    return this.save<AdminRestaurant>('POST', '/restaurants', fields, 'restaurant');
+  }
+
+  setRestaurantStatus(id: string, status: RestaurantStatus) {
+    return this.save<AdminRestaurant>('PATCH', `/restaurants/${id}`, { status }, 'restaurant');
+  }
+
+  users(restaurantId: string) {
+    return this.get<AdminUser[]>(`/restaurants/${restaurantId}/users`, 'users');
+  }
+
+  addManager(restaurantId: string, fields: NewManager) {
+    const path = `/restaurants/${restaurantId}/managers`;
+    return this.save<AdminUser>('POST', path, fields, 'user');
+  }
+
+  /** A new password or a deactivation signs the user out everywhere. */
+  updateUser(id: string, fields: { password?: string; active?: boolean }) {
+    return this.save<AdminUser>('PATCH', `/users/${id}`, fields, 'user');
+  }
+
+  subscriptions() {
+    return this.get<AdminSubscription[]>('/subscriptions', 'subscriptions');
+  }
+
+  updateSubscription(id: string, changes: SubscriptionChanges) {
+    return this.save<Subscription>('PATCH', `/subscriptions/${id}`, changes, 'subscription');
+  }
+
+  private get<T>(path: string, key: string) {
+    return apiRequest<T>(this.auth, API + path, {}, key, LOAD_ERROR);
+  }
+
+  private save<T>(method: string, path: string, body: unknown, key: string) {
+    return apiRequest<T>(this.auth, API + path, jsonBody(method, body), key, SAVE_ERROR);
+  }
+}

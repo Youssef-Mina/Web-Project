@@ -1,0 +1,32 @@
+<div class="toolbar">
+  <a class="button" routerLink="/r/tables">Back to tables</a>
+  <button type="button" class="primary print" [disabled]="!ready()" (click)="print()">Print</button>
+  <p class="quiet">One A4 page for each active table. Print at 100% scale.</p>
+</div>
+
+@if (loadError() || imageFailed()) {
+  <div class="problem" role="alert">
+    <p class="alert">{{ loadError() || 'A QR code did not load. Check the connection and try again.' }}</p>
+    <button type="button" (click)="load()">Try again</button>
+  </div>
+}
+
+@if (tables(); as list) {
+  <main>
+    @for (table of list; track table._id) {
+      <section class="card">
+        <div class="sheet">
+          <p class="venue">{{ auth.restaurantName() }}</p>
+          <h2>{{ label(table.number) }}</h2>
+          <img [src]="api.qrImageUrl(table)" [alt]="'QR code for ' + label(table.number)" width="600"
+            height="600" (load)="imageLoaded(table)" (error)="imageFailed.set(true)" />
+          <p class="call">Scan to order and pay</p>
+        </div>
+      </section>
+    } @empty {
+      <p class="problem quiet">No active tables to print. Add or reactivate a table first.</p>
+    }
+  </main>
+} @else if (!loadError()) {
+  <p class="problem quiet" role="status">Loading table cards…</p>
+}

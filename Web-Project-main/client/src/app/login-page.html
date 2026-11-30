@@ -1,0 +1,17 @@
+<main class="login">
+  <h1>Staff sign in</h1>
+
+  <form novalidate (submit)="submit($event, email.value, password.value)">
+    <label for="email">Email</label>
+    <input #email id="email" name="email" type="email" autocomplete="username" autocapitalize="none" required />
+
+    <label for="password">Password</label>
+    <input #password id="password" name="password" type="password" autocomplete="current-password" required />
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <button type="submit" [disabled]="sending()">{{ sending() ? 'Signing in…' : 'Sign in' }}</button>
+  </form>
+</main>

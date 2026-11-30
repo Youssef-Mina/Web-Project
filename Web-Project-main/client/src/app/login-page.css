@@ -1,0 +1,59 @@
+.login {
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 72px 24px 32px;
+}
+
+h1 {
+  margin: 0 0 24px;
+  font-family: var(--serif);
+  font-size: 1.8rem;
+  line-height: 1.2;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+label {
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+input {
+  min-height: 48px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.error {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--sand);
+  color: var(--sold-out);
+  font-weight: 500;
+}
+
+button {
+  min-height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nile);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}

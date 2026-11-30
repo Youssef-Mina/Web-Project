@@ -1,0 +1,48 @@
+<header>
+  <h1>{{ auth.restaurantName() ?? 'Waiter' }}</h1>
+  <button type="button" class="logout" [disabled]="leaving()" (click)="logout()">Logout</button>
+</header>
+
+<div class="alerts" aria-live="polite">
+  @if (offline()) {
+    <p class="alert">Can’t reach the server. {{ orders() ? 'This list may be out of date.' : '' }} Retrying…</p>
+  }
+  @if (notice()) {
+    <p class="alert">{{ notice() }}</p>
+  }
+</div>
+
+<main>
+  @if (orders()) {
+    @for (table of tables(); track table.number) {
+      <section>
+        <h2 class="table" [class.named]="!isTableNumber(table.number)">{{ isTableNumber(table.number) ? 'Table ' : '' }}<b>{{ table.number }}</b></h2>
+        <ul class="orders">
+          @for (order of table.orders; track order._id) {
+            <li>
+              <p class="meta">
+                <span class="code">{{ order.shortCode }}</span>
+                <span>Ready {{ minutes(order) }} min ago</span>
+              </p>
+              <ul class="items">
+                @for (item of order.items; track $index) {
+                  <li><b>{{ item.qty }} ×</b> {{ item.name }}</li>
+                }
+              </ul>
+              @if (order.note) {
+                <p class="note">Note: {{ order.note }}</p>
+              }
+              <button type="button" class="act" [disabled]="saving().has(order._id)" (click)="serve(order)">
+                {{ saving().has(order._id) ? 'Saving…' : 'Served' }}
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="empty">Nothing to serve. Ready orders appear here.</p>
+    }
+  } @else if (!offline()) {
+    <p class="empty">Loading orders…</p>
+  }
+</main>

@@ -1,0 +1,120 @@
+<h1>Restaurants</h1>
+
+<div class="alerts" aria-live="polite">
+  @if (changes.error()) {
+    <p class="alert">{{ changes.error() }}</p>
+  }
+  @if (done()) {
+    <p class="done">{{ done() }}</p>
+  }
+</div>
+
+@if (loadError()) {
+  <div class="load-error" role="alert">
+    <p class="alert">{{ loadError() }}</p>
+    <button type="button" (click)="load()">Try again</button>
+  </div>
+}
+
+@if (restaurants(); as list) {
+  @if (list.length) {
+    <ul class="rows restaurants" aria-label="Restaurants">
+      @for (restaurant of list; track restaurant._id) {
+        <li>
+          <div class="who">
+            <div class="label">
+              <span class="row-name">{{ restaurant.name }}</span>
+              @if (restaurant.status === 'active') {
+                <span class="tag live">Active</span>
+              } @else {
+                <span class="tag">Suspended</span>
+              }
+            </div>
+            <span class="detail">{{ restaurant.slug }}</span>
+            <span class="detail">{{ subscriptionLine(restaurant) }}</span>
+            @if (restaurant.status === 'active' && restaurant.subscription?.status === 'suspended') {
+              <span class="blocked">Not taking orders: its subscription is suspended.</span>
+            }
+          </div>
+
+          <div class="actions">
+            <button type="button" [attr.aria-label]="'Accounts of ' + restaurant.name"
+              [attr.aria-expanded]="openId() === restaurant._id" (click)="toggleAccounts(restaurant)">
+              Accounts
+            </button>
+            <button #statusButton type="button" class="toggle"
+              [attr.aria-label]="(restaurant.status === 'active' ? 'Suspend ' : 'Reactivate ') + restaurant.name"
+              (click)="askToConfirm(restaurant)">
+              {{ restaurant.status === 'active' ? 'Suspend' : 'Reactivate' }}
+            </button>
+          </div>
+
+          @if (confirmingId() === restaurant._id) {
+            <div class="confirm wide" role="alertdialog" aria-labelledby="confirm-title"
+              aria-describedby="confirm-text" (keydown.escape)="closeConfirm(statusButton)">
+              <p class="confirm-title" id="confirm-title">
+                {{ restaurant.status === 'active' ? 'Suspend' : 'Reactivate' }} {{ restaurant.name }}?
+              </p>
+              <p id="confirm-text">
+                @if (restaurant.status === 'active') {
+                  Guests will still see the menu, but they can’t order or pay until you reactivate it.
+                } @else if (restaurant.subscription?.status === 'suspended') {
+                  Its subscription is also suspended, so guests still can’t order until you change that
+                  under Subscriptions.
+                } @else {
+                  Guests will be able to order and pay again.
+                }
+              </p>
+              <div class="actions">
+                <button type="button" class="primary"
+                  [attr.aria-disabled]="changes.saving().has(restaurant._id)"
+                  (click)="toggleStatus(restaurant, statusButton)">
+                  {{ restaurant.status === 'active' ? 'Suspend restaurant' : 'Reactivate restaurant' }}
+                </button>
+                <button #cancelButton type="button" class="cancel"
+                  (click)="closeConfirm(statusButton)">Cancel</button>
+              </div>
+            </div>
+          }
+
+          @if (openId() === restaurant._id) {
+            <app-admin-accounts class="wide" [restaurant]="restaurant" />
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="empty">No restaurants yet. Add the first one below.</p>
+  }
+
+  <section aria-labelledby="add-heading">
+    <h2 id="add-heading">Add restaurant</h2>
+    <form class="add-restaurant" novalidate (submit)="add($event)">
+      <div>
+        <label for="restaurant-name">Name</label>
+        <input id="restaurant-name" autocomplete="off" [value]="form().name"
+          (input)="setField('name', $event)" [attr.aria-invalid]="!!errors().name"
+          [attr.aria-describedby]="errors().name ? 'restaurant-name-error' : null" />
+        @if (errors().name) {
+          <p class="field-error" id="restaurant-name-error">{{ errors().name }}</p>
+        }
+      </div>
+
+      <div>
+        <label for="restaurant-slug">Short name for links (for example nile-cafe)</label>
+        <input id="restaurant-slug" autocomplete="off" autocapitalize="none" spellcheck="false"
+          [value]="form().slug" (input)="setField('slug', $event)" [attr.aria-invalid]="!!errors().slug"
+          [attr.aria-describedby]="errors().slug ? 'restaurant-slug-error' : null" />
+        @if (errors().slug) {
+          <p class="field-error" id="restaurant-slug-error">{{ errors().slug }}</p>
+        }
+      </div>
+
+      <button type="submit" class="primary" [attr.aria-disabled]="changes.saving().has('add')">
+        Add restaurant
+      </button>
+    </form>
+  </section>
+} @else if (!loadError()) {
+  <p class="empty" role="status">Loading restaurants…</p>
+}

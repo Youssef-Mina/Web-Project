@@ -1,0 +1,7 @@
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.rows { margin-top: 20px; }
+.toggle { min-width: 108px; }
+.confirm { display: grid; gap: 10px; padding: 14px; border: 2px solid var(--sold-out); border-radius: 10px;
+  background: var(--sand); }
+.confirm-title { color: var(--sold-out); font-weight: 700; }
+.add-table { margin-top: 16px; }

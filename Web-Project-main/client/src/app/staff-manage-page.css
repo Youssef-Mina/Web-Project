@@ -1,0 +1,8 @@
+.who { min-width: 0; overflow-wrap: anywhere; }
+.role { color: var(--nile); font-size: 0.9rem; font-weight: 600; }
+.email { color: var(--quiet); font-size: 0.95rem; }
+.show { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-weight: 500;
+  cursor: pointer; }
+.show input { width: 22px; min-height: 22px; height: 22px; margin: 0; accent-color: var(--nile); }
+.add-staff { display: grid; gap: 14px; max-width: 480px; margin-top: 12px; }
+.add-staff > button { min-height: 52px; }

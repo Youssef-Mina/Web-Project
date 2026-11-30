@@ -1,0 +1,81 @@
+import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { CartPage } from './cart-page';
+import { CartService } from './cart.service';
+import { REDIRECT } from './redirect';
+
+const TOKEN = 'tok-table-seven';
+const PLACED = {
+  orderId: 'o1',
+  shortCode: 'A7K2',
+  trackingToken: 'track',
+  totalPiastres: 11600,
+  status: 'pending_payment',
+};
+
+describe('CartPage payment', () => {
+  let fixture: ComponentFixture<CartPage>;
+  let redirects: string[];
+
+  beforeEach(async () => {
+    localStorage.clear();
+    redirects = [];
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: REDIRECT, useValue: (url: string) => redirects.push(url) }],
+    });
+    const cart = TestBed.inject(CartService);
+    cart.open(TOKEN);
+    cart.add({ id: 'i1', name: 'Turkish coffee', pricePiastres: 4550 });
+    cart.add({ id: 'i2', name: 'Om Ali', pricePiastres: 7050 });
+    cart.setOrderNote('no sugar');
+    fixture = TestBed.createComponent(CartPage);
+    fixture.componentRef.setInput('qrToken', TOKEN);
+    await settle();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const root = () => fixture.nativeElement as HTMLElement;
+  const text = () => (root().textContent ?? '').replace(/\s+/g, ' ');
+  async function settle() {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+  async function click(selector: string) {
+    root().querySelector<HTMLButtonElement>(selector)!.click();
+    await settle();
+  }
+  const replies = (...list: [number, unknown][]) => {
+    const spy = vi.spyOn(globalThis, 'fetch');
+    for (const [status, body] of list) {
+      spy.mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
+    }
+  };
+
+  it('offers to pay the placed order and goes to checkout', async () => {
+    replies([201, PLACED], [200, { checkoutUrl: 'https://pay.example.test/x' }]);
+    await click('.place-order-btn');
+    expect(text()).toContain('Pay EGP 116.00 by card');
+    await click('.pay-btn');
+    expect(redirects).toEqual(['https://pay.example.test/x']);
+  });
+
+  it('on sold out, returns the other dishes and the note to the cart', async () => {
+    replies([201, PLACED], [409, { code: 'ITEMS_UNAVAILABLE', items: [{ id: 'i2', name: 'Om Ali' }] }]);
+    await click('.place-order-btn');
+    await click('.pay-btn');
+    expect(text()).toContain('Sorry, Om Ali is no longer available. New total: EGP 45.50.');
+    const cart = TestBed.inject(CartService);
+    expect(cart.lines().map((line) => line.itemId)).toEqual(['i1']);
+    expect(cart.orderNote()).toBe('no sugar');
+    expect(localStorage.getItem(`order:${TOKEN}`)).toBeNull();
+    expect(redirects).toEqual([]);
+  });
+
+  it('shows the error and lets the guest try again', async () => {
+    replies([201, PLACED], [500, { error: 'Card payment is unavailable right now. Please try again.' }]);
+    await click('.place-order-btn');
+    await click('.pay-btn');
+    expect(text()).toContain('Card payment is unavailable right now.');
+    expect(root().querySelector<HTMLButtonElement>('.pay-btn')!.disabled).toBe(false);
+  });
+});
