@@ -67,6 +67,53 @@ router.get("/me", requireAuth, async (req, res, next) => {
   }
 });
 
+// 10 wrong current passwords per account per 15 minutes. Keyed by user, not IP,
+// because a restaurant's staff usually share one Wi-Fi address.
+const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => String(req.user._id),
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many attempts. Try again in 15 minutes" }
+});
+
+// PUT /api/auth/me/password  { currentPassword, newPassword } -> 200 { user, restaurant } + fresh cookie
+// Any logged-in staff member, for their own account only. Saving bumps tokenVersion (models/User.js),
+// which logs out every other session; this one gets a new cookie and carries on.
+// A wrong current password is 400, not 401: 401 would mean "your session ended".
+router.put("/me/password", requireAuth, passwordLimiter, async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+
+    if (typeof currentPassword !== "string" || !currentPassword || typeof newPassword !== "string") {
+      return res.status(400).json({ error: "currentPassword and newPassword are required" });
+    }
+    if (newPassword.length < User.MIN_PASSWORD || newPassword.length > User.MAX_PASSWORD) {
+      return res
+        .status(400)
+        .json({ error: `New password must be ${User.MIN_PASSWORD}-${User.MAX_PASSWORD} characters` });
+    }
+
+    const user = await User.findById(req.user._id).select("+passwordHash");
+    const ok = currentPassword.length <= User.MAX_PASSWORD && (await user.checkPassword(currentPassword));
+    if (!ok) {
+      return res.status(400).json({ error: "Current password is wrong" });
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ error: "New password must be different from the current one" });
+    }
+
+    user.password = newPassword;
+    await user.save();
+    setAuthCookie(res, user);
+    res.json(await sessionBody(user));
+  } catch (err) {
+    next(err);
+  }
+});
+
 // POST /api/auth/logout -> clears the cookie
 router.post("/logout", (req, res) => {
   clearAuthCookie(res);

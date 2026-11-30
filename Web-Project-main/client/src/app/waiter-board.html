@@ -1,6 +1,9 @@
 <header>
   <h1>{{ auth.restaurantName() ?? 'Waiter' }}</h1>
-  <button type="button" class="logout" [disabled]="leaving()" (click)="logout()">Logout</button>
+  <div class="actions">
+    <a class="account" routerLink="/account">Account</a>
+    <button type="button" class="logout" [disabled]="leaving()" (click)="logout()">Logout</button>
+  </div>
 </header>
 
 <div class="alerts" aria-live="polite">

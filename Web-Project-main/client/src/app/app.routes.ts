@@ -17,6 +17,11 @@ export const routes: Routes = [
   { path: 'orders/:id', component: OrderStatusPage }, // ?t=<trackingToken>
   { path: 'login', loadComponent: () => import('./login-page').then((m) => m.LoginPage) },
   {
+    path: 'account', // any logged-in staff member: change their own password
+    loadComponent: () => import('./account-page').then((m) => m.AccountPage),
+    canActivate: [authGuard],
+  },
+  {
     path: 'r/kitchen',
     loadComponent: () => import('./kitchen-board').then((m) => m.KitchenBoard),
     canActivate: [authGuard, roleGuard('kitchen')],
