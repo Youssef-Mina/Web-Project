@@ -49,6 +49,8 @@ The git repo root holds one project folder, `Web-Project-main/`. The app lives t
    `payment_failed` is allowed because a guest can retry on Paymob's checkout page after a decline;
    `paid` is never in the filter, so an order is marked paid once. The browser redirect never marks anything paid.
 6. Secrets live in `server/.env` (git-ignored). Never print, log or commit them.
+   Never print .env values. To check a variable, print only whether it is set and its length or a masked form
+   (first 4 chars + ****). Use searches that exclude .env files.
 7. Each restaurant is the merchant for its own meal payments (its own Paymob account).
    Subscriptions to the platform are a separate payment stream.
 
