@@ -44,7 +44,10 @@ export class CartService {
 
   /** Switches to this table's saved cart. Call before anything else. */
   open(qrToken: string): void {
-    if (qrToken !== this.qrToken) this._orderNote.set('');
+    if (qrToken !== this.qrToken) {
+      this._orderNote.set('');
+      this.setRestaurantInfo('', '');
+    }
     this.qrToken = qrToken;
     this.cart.set(load(qrToken));
   }
