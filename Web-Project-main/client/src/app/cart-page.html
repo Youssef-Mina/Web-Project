@@ -68,7 +68,7 @@
               <button
                 type="button"
                 [attr.aria-label]="'Remove one ' + line.name"
-                (click)="cart.setQuantity(line.itemId, line.quantity - 1)"
+                (click)="setQuantity(line.itemId, line.quantity - 1)"
               >−</button>
               <span class="quantity">{{ line.quantity }}</span>
               <button
@@ -82,7 +82,7 @@
               type="button"
               class="remove"
               [attr.aria-label]="'Remove ' + line.name + ' from cart'"
-              (click)="cart.remove(line.itemId)"
+              (click)="setQuantity(line.itemId, 0)"
             >Remove</button>
             <span class="line-total">{{ line.pricePiastres * line.quantity | egp }}</span>
           </div>

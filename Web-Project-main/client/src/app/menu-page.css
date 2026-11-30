@@ -47,8 +47,8 @@
 .category-nav {
   display: flex;
   gap: 8px;
-  margin: 14px -20px 0;
-  padding: 0 20px 2px;
+  margin: 8px -20px -6px;
+  padding: 6px 20px 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }

@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { AuthService, HOME } from './auth.service';
 
@@ -7,12 +8,17 @@ import { AuthService, HOME } from './auth.service';
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',
 })
-export class LoginPage {
+export class LoginPage implements OnInit {
+  private readonly title = inject(Title);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   readonly sending = signal(false);
   readonly error = signal('');
+
+  ngOnInit(): void {
+    this.title.setTitle('Staff sign in');
+  }
 
   async submit(event: Event, email: string, password: string): Promise<void> {
     event.preventDefault();

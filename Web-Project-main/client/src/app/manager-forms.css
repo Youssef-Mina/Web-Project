@@ -9,7 +9,7 @@ button, .button { display: inline-flex; align-items: center; justify-content: ce
 button.primary, .button.primary { border-color: var(--nile); background: var(--nile); color: #fff; }
 button:disabled, button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.95rem; }
-input, select, textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line-strong);
+input, select, textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line-input);
   border-radius: 10px; background: #fff; color: var(--ink); font: inherit; }
 textarea { resize: vertical; }
 [aria-invalid="true"] { border-color: var(--sold-out); border-width: 2px; }

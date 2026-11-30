@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { passwordError } from './account-rules';
 import { AuthService, HOME, Role } from './auth.service';
@@ -17,7 +18,8 @@ const ROLE_LABEL: Record<Role, string> = {
   templateUrl: './account-page.html',
   styleUrl: './account-page.css',
 })
-export class AccountPage {
+export class AccountPage implements OnInit {
+  private readonly title = inject(Title);
   protected readonly auth = inject(AuthService);
 
   protected readonly home = computed(() => {
@@ -32,6 +34,10 @@ export class AccountPage {
   readonly saving = signal(false);
   readonly error = signal('');
   readonly done = signal(false);
+
+  ngOnInit(): void {
+    this.title.setTitle('My account');
+  }
 
   async submit(event: Event, form: HTMLFormElement): Promise<void> {
     event.preventDefault();

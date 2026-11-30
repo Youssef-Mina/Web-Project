@@ -1,4 +1,13 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { CartLine, CartService, MAX_QTY } from './cart.service';
@@ -34,10 +43,29 @@ export class CartPage implements OnInit {
   private readonly orders = inject(OrderService);
   private readonly redirect = inject(REDIRECT);
   private readonly title = inject(Title);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
 
   ngOnInit(): void {
     this.cart.open(this.qrToken());
     this.title.setTitle('Your cart');
+  }
+
+  /** Zero removes the line. Its buttons go with it, so keyboard focus moves to a neighbour. */
+  protected setQuantity(itemId: string, quantity: number): void {
+    const index = this.cart.lines().findIndex((line) => line.itemId === itemId);
+    this.cart.setQuantity(itemId, quantity);
+    if (quantity > 0) return;
+    afterNextRender(
+      () => {
+        const page = this.host.nativeElement;
+        const lines = page.querySelectorAll('.line');
+        const next = lines[Math.min(index, lines.length - 1)];
+        const target = next ? next.querySelector('button') : page.querySelector('.empty-state a');
+        (target as HTMLElement | null)?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected async placeOrder(): Promise<void> {
