@@ -14,7 +14,7 @@ Roles: guest (no login), manager, kitchen, waiter, platform_admin. Each restaura
 The git repo root holds one project folder, `Web-Project-main/`. The app lives there:
 
 ```
-<repo root>/                 .gitignore
+<repo root>/                 .gitignore, package.json (production build/start), render.yaml
   Web-Project-main/          CLAUDE.md, README.md
     client/                  Angular guest app
     server/                  Express API
@@ -92,6 +92,6 @@ And in a second terminal:
 ```
 cd Web-Project-main\client
 npm start       # Angular on http://localhost:4200, /api is proxied to port 3000
-npm run build   # output in client/dist, served by the API at /t/<qrToken>
+npm run build   # output in client/dist, served by the API for every non-/api page
 npm test
 ```

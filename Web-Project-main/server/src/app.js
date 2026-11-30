@@ -52,10 +52,12 @@ app.use("/api/staff", staffRoutes);
 app.use("/api/manager", managerRoutes);
 app.use("/api/admin", adminRoutes);
 
-// Table QR codes open /t/<qrToken>; guests track at /orders/<id>?t=<token>;
-// staff use /login, /r/<page> (also deeper, like /r/menu/dishes/new) and /admin/<page>.
-// All of them get the Angular app, which reads the URL and shows the right page.
-app.get(["/t/:qrToken", "/orders/:id", "/login", "/r/*", "/admin", "/admin/*"], (req, res) => {
+// 4. /api paths no route matched -> JSON 404 (before the fallback, so they never get the app)
+app.use("/api", notFound);
+
+// 5. Every other GET gets the Angular app, which reads the URL and shows the right page, so a
+// refresh works everywhere: /t/<qrToken>/cart, /orders/<id>, /account, /r/..., /admin/...
+app.get("*", (req, res) => {
   const indexFile = path.join(CLIENT_DIR, "index.html");
   if (!fs.existsSync(indexFile)) {
     return res.status(503).type("text").send("Client not built. Run npm run build in client/");
@@ -63,8 +65,7 @@ app.get(["/t/:qrToken", "/orders/:id", "/login", "/r/*", "/admin", "/admin/*"], 
   res.sendFile(indexFile);
 });
 
-// 4. Errors — registered LAST (Week 8)
-app.use("/api", notFound);
+// 6. Errors — registered LAST (Week 8)
 app.use(errorHandler);
 
 module.exports = app;
