@@ -1,7 +1,6 @@
 // 0. Load .env FIRST, before anything reads process.env (Week 9).
-//    The explicit path means it works whatever folder you run node from.
-const path = require("path");
-require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+//    loadEnv uses an explicit path, so it works whatever folder you run node from.
+const { envName } = require("./config/loadEnv");
 
 const mongoose = require("mongoose");
 const app = require("./app");
@@ -14,7 +13,7 @@ async function start() {
   // Fail fast: every required setting, all problems listed at once (names only, never values).
   const problems = checkEnv();
   if (problems.length) {
-    console.error("server/.env is not ready (see server/.env.example):");
+    console.error(`${envName} is not ready (see server/.env.example):`);
     for (const problem of problems) console.error(`  - ${problem}`);
     console.error(`Required: ${REQUIRED.join(", ")}`);
     process.exit(1);
