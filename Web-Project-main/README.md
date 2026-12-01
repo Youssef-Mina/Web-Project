@@ -75,6 +75,12 @@ npm start
 API, which also serves that build: every GET that isn't under `/api` and isn't a file gets the app, so
 a refresh works on any page. The server's packages are installed separately (`npm install` in `server`).
 
+## Demo from the laptop
+
+The university demo runs on the laptop behind a Cloudflare quick tunnel, with its own settings file
+(`server/.env.demo`) and database. From the repo root: `npm run demo`, `npm run demo:url -- <https address>`
+and `npm run demo:create-admin`. Follow `docs/demo-day.md`.
+
 ## Deploy to Render
 
 `render.yaml` in the repo root describes one web service (free plan, Frankfurt).
