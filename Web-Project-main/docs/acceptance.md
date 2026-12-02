@@ -9,7 +9,7 @@ Five checks run on the laptop demo through the Cloudflare tunnel (`docs/demo-day
 | 2 | Repeated payment confirmation | Not run | |
 | 3 | Sold-out item already in the cart | Not run | |
 | 4 | Two guests ordering at the same table | Not run | |
-| 5 | Staff reading another restaurant's orders | Not run | |
+| 5 | Staff reading another restaurant's orders | Passed | 2026-12-03 |
 
 ## Before you start
 
@@ -156,11 +156,14 @@ and the right total.
   `{"orders":[]}`.
 - Step 6: `404 {error: "Order not found"}`, and A's board shows the order unchanged.
 
-**Result:** Partly run. Steps 4 and 5 (order address and list) passed; the `?restaurantId=` list and the step 6
-console PATCH are not yet done.
+**Result:** Passed
 **Notes:** 2026-12-03, order `F5Y9` (`_id` `6b10a61ec0a07c8e680df9b8`, restaurant A "Omarel5awal", table T2,
 `served`, 1 x asf; guest 2's `TZWZ` is 1 x Zby). Control: Chrome, restaurant A's kitchen, opened the order
 address and got the full order (`restaurantId` `6b0e18c4c198bca0b551643d`, asf, served). Edge, restaurant B's
 kitchen ("cafe"), opened the same address and got `{"error":"Order not found"}`, and B's order list was
-`{"orders":[]}`. Not done: the list with `?restaurantId=<A's restaurantId>` as B, and the status PATCH from B's
-console. `F5Y9` is `served`, so for the PATCH use a `paid` order if you can.
+`{"orders":[]}`. Also as B in Edge:
+`/api/staff/orders?restaurantId=6b0e18c4c198bca0b551643d&status=paid,preparing,ready,served` (A's
+`restaurantId`) returned `{"orders":[]}`, so the server ignores a `restaurantId` sent by the client. The step 6
+console PATCH was **not run live**, by decision: changing another restaurant's order status returning 404 with
+the order untouched is covered by the automated test `server/test/statusChanges.test.js` ("another restaurant's
+order -> 404, untouched").

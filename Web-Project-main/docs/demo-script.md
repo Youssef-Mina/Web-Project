@@ -88,7 +88,7 @@ Be honest if asked: "This is a simulated callback. It tests our server, not Paym
 2. **Edge, restaurant B's kitchen** (log in beforehand): open the same address. **Expected:** `{"error":"Order not found"}`, 404. B's board is empty.
 3. **Say:** "A different restaurant is told the order doesn't exist, not 'forbidden'. They can't even tell it's there."
 
-The acceptance record covers the order address and list; the `?restaurantId=` list and the console PATCH are not done yet. Say "we tested reading another restaurant's orders", not "all attacks".
+Also try `https://<tunnel>/api/staff/orders?restaurantId=<A's restaurantId>&status=paid,preparing,ready,served` as B: still `{"orders":[]}`. **Say:** "Even if B names restaurant A in the address, the server uses the restaurant from B's login, not from the request." Changing another restaurant's order status is covered by an automated test, not shown live; say so if asked.
 
 ### 6:30 – 7:00 · Wrap-up
 
@@ -101,7 +101,7 @@ The acceptance record covers the order address and list; the `?restaurantId=` li
 | 4 | Two guests, same table | **Yes** | Visual, two devices, clearly shows the model |
 | 2 | Repeated payment confirmation | **Yes** | Fast, script-driven, shows payment safety |
 | 3 | Sold-out item in the cart | **Yes** (cut first) | Quick, one screen |
-| 5 | Staff reading another restaurant's orders | Optional (30s) | Shows tenancy, but only partly recorded |
+| 5 | Staff reading another restaurant's orders | Optional (45s) | Shows tenancy; passed on 2026-12-03 (status change covered by an automated test) |
 | 1 | Declined payment | **No**, say it from the record | Paymob has no declined test card; the real decline on 2026-12-01 (order `Y4P5`) is in `docs/acceptance.md` |
 
 ## Backup plan
