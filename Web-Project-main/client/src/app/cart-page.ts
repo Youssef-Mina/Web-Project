@@ -1,8 +1,18 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { CartLine, CartService, MAX_QTY } from './cart.service';
 import { EgpPipe } from './egp.pipe';
+import { MENU_LOADER } from './menu-page';
 import { forgetOrder } from './order-api';
 import { OrderService, PlacedOrder } from './order.service';
 import { REDIRECT } from './redirect';
@@ -33,11 +43,43 @@ export class CartPage implements OnInit {
   private sent: { lines: CartLine[]; note: string } = { lines: [], note: '' };
   private readonly orders = inject(OrderService);
   private readonly redirect = inject(REDIRECT);
+  private readonly loadMenu = inject(MENU_LOADER);
   private readonly title = inject(Title);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
 
   ngOnInit(): void {
     this.cart.open(this.qrToken());
     this.title.setTitle('Your cart');
+    this.loadVenue();
+  }
+
+  /** After a refresh the menu page hasn't run, so ask which restaurant and table this is. */
+  private async loadVenue(): Promise<void> {
+    if (this.cart.restaurantName()) return;
+    try {
+      const { restaurant, table } = await this.loadMenu(this.qrToken());
+      this.cart.setRestaurantInfo(restaurant.name, table.number);
+    } catch {
+      // Only the header needs this: the cart works without it.
+    }
+  }
+
+  /** Zero removes the line. Its buttons go with it, so keyboard focus moves to a neighbour. */
+  protected setQuantity(itemId: string, quantity: number): void {
+    const index = this.cart.lines().findIndex((line) => line.itemId === itemId);
+    this.cart.setQuantity(itemId, quantity);
+    if (quantity > 0) return;
+    afterNextRender(
+      () => {
+        const page = this.host.nativeElement;
+        const lines = page.querySelectorAll('.line');
+        const next = lines[Math.min(index, lines.length - 1)];
+        const target = next ? next.querySelector('button') : page.querySelector('.empty-state a');
+        (target as HTMLElement | null)?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected async placeOrder(): Promise<void> {

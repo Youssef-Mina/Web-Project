@@ -4,11 +4,13 @@ const express = require("express");
 const Order = require("../models/Order");
 const Payment = require("../models/Payment");
 const paymob = require("../services/paymob");
+const { callbackLimiter } = require("../middleware/rateLimits");
 
 const router = express.Router();
 
 // Paymob's callback is a few KB; give it more room than the app's 20kb default.
-router.use(express.json({ limit: "256kb" }));
+// Parsed after the rate limit, so a flood is refused before we read its body.
+const callbackBody = express.json({ limit: "256kb" });
 
 // The order a Paymob order id belongs to. Paymob's order id is inside the HMAC;
 // merchant_order_id is not, so it is only used as a cross-check.
@@ -26,7 +28,7 @@ function referenceMatches(order, merchantOrderId) {
 
 // POST /api/payments/paymob/callback?hmac=...
 // body { type: "TRANSACTION", obj: { ... } }
-router.post("/paymob/callback", async (req, res, next) => {
+router.post("/paymob/callback", callbackLimiter, callbackBody, async (req, res, next) => {
   try {
     const { type, obj } = req.body ?? {};
 

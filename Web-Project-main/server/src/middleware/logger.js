@@ -5,7 +5,9 @@ function logger(req, res, next) {
 
   res.on("finish", () => {
     const ms = Date.now() - started;
-    console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${ms}ms`);
+    // Path only: query strings carry tracking tokens (?t=) and Paymob data (?hmac=).
+    const pathOnly = req.originalUrl.split("?")[0];
+    console.log(`${req.method} ${pathOnly} ${res.statusCode} ${ms}ms`);
   });
 
   next(); // hand off to the next one — forget this and the request hangs

@@ -1,5 +1,5 @@
-// Fake Paymob "transaction processed" callbacks, for tests and the simulate-paid dev helper.
-// Never used by the running app.
+// Fake Paymob "transaction processed" callbacks, for tests, the simulate-paid dev helper and
+// the demo acceptance helper (repeatCallback.js). Never used by the running app.
 const paymob = require("../services/paymob");
 
 function fakeTransaction({

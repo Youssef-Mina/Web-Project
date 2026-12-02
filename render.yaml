@@ -1,0 +1,35 @@
+# Render Blueprint: one web service. Express serves the API and the built Angular app.
+# Steps and notes: Web-Project-main/README.md, "Deploy to Render".
+# Values marked "sync: false" are secrets or per-deploy: Render asks for them; never write them here.
+services:
+  - type: web
+    name: qr-ordering
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --prefix Web-Project-main/server --omit=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "26.13.1"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: PAYMOB_SECRET_KEY
+        sync: false
+      - key: PAYMOB_PUBLIC_KEY
+        sync: false
+      - key: PAYMOB_HMAC_SECRET
+        sync: false
+      - key: PAYMOB_CARD_INTEGRATION_ID
+        sync: false

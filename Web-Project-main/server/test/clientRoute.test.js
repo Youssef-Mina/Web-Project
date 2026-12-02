@@ -57,8 +57,28 @@ test("the landing page at / still comes from server/public", async () => {
   assert.doesNotMatch(await res.text(), /<app-root>/);
 });
 
+test("guest pages and /account serve the Angular index.html on refresh", async () => {
+  for (const url of [
+    "/t/abcdefghijklmnopqrstuvwx/cart", "/account", "/orders/abc123?t=xyz",
+    "/some/page/added/later", "/apiary" // only /api and /api/... belong to the API
+  ]) {
+    const res = await fetch(`${base}${url}`);
+    assert.equal(res.status, 200, url);
+    assert.match(await res.text(), /<app-root>/, url);
+  }
+});
+
 test("unknown /api paths still return the JSON 404", async () => {
-  const res = await fetch(`${base}/api/nope`);
+  for (const url of ["/api", "/api/", "/api/nope", "/api/public/nope", "/API/nope", "/api/nope?x=1"]) {
+    const res = await fetch(`${base}${url}`);
+    assert.equal(res.status, 404, url);
+    assert.match(res.headers.get("content-type"), /application\/json/, url);
+    assert.ok((await res.json()).error, url);
+  }
+});
+
+test("the fallback is for GET only: a POST to a page URL is not the app", async () => {
+  const res = await fetch(`${base}/account`, { method: "POST" });
   assert.equal(res.status, 404);
-  assert.ok((await res.json()).error);
+  assert.doesNotMatch(await res.text(), /<app-root>/);
 });

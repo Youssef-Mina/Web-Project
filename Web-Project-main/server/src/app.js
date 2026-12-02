@@ -10,6 +10,7 @@ const cookieParser = require("cookie-parser");
 const logger = require("./middleware/logger");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
+const { securityHeaders, corsForOwnOrigin, requireOwnOrigin } = require("./middleware/security");
 const healthRoutes = require("./routes/health");
 const publicRoutes = require("./routes/public");
 const authRoutes = require("./routes/auth");
@@ -24,8 +25,18 @@ const CLIENT_DIR = process.env.CLIENT_DIST
 
 const app = express();
 
+// Behind a proxy (Render, Nginx, ...) set TRUST_PROXY to the number of proxies (usually 1),
+// so req.ip is the guest's address and rate limits work per guest.
+if (process.env.TRUST_PROXY) {
+  const hops = Number(process.env.TRUST_PROXY);
+  app.set("trust proxy", Number.isInteger(hops) ? hops : process.env.TRUST_PROXY);
+}
+
 // 2. Middleware
 app.use(logger);
+app.use(securityHeaders());
+app.use(corsForOwnOrigin());
+app.use("/api", requireOwnOrigin);
 // Paymob callbacks come before the 20kb JSON limit: that router parses its own (bigger) body.
 app.use("/api/payments", paymentRoutes);
 app.use(express.json({ limit: "20kb" }));
@@ -41,10 +52,12 @@ app.use("/api/staff", staffRoutes);
 app.use("/api/manager", managerRoutes);
 app.use("/api/admin", adminRoutes);
 
-// Table QR codes open /t/<qrToken>; guests track at /orders/<id>?t=<token>;
-// staff use /login, /r/<page> (also deeper, like /r/menu/dishes/new) and /admin/<page>.
-// All of them get the Angular app, which reads the URL and shows the right page.
-app.get(["/t/:qrToken", "/orders/:id", "/login", "/r/*", "/admin", "/admin/*"], (req, res) => {
+// 4. /api paths no route matched -> JSON 404 (before the fallback, so they never get the app)
+app.use("/api", notFound);
+
+// 5. Every other GET gets the Angular app, which reads the URL and shows the right page, so a
+// refresh works everywhere: /t/<qrToken>/cart, /orders/<id>, /account, /r/..., /admin/...
+app.get("*", (req, res) => {
   const indexFile = path.join(CLIENT_DIR, "index.html");
   if (!fs.existsSync(indexFile)) {
     return res.status(503).type("text").send("Client not built. Run npm run build in client/");
@@ -52,8 +65,7 @@ app.get(["/t/:qrToken", "/orders/:id", "/login", "/r/*", "/admin", "/admin/*"], 
   res.sendFile(indexFile);
 });
 
-// 4. Errors — registered LAST (Week 8)
-app.use("/api", notFound);
+// 6. Errors — registered LAST (Week 8)
 app.use(errorHandler);
 
 module.exports = app;

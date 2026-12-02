@@ -5,7 +5,7 @@ ul { margin: 12px 0 0; padding: 0; list-style: none; }
 .alerts .alert, .alerts .done, .load-error { margin-top: 12px; }
 .load-error button { margin-top: 12px; }
 .done { padding: 12px 16px; border-radius: 10px; background: var(--nile-wash); font-weight: 600; }
-.done a { color: var(--nile); }
+.done a { display: inline-flex; align-items: center; min-height: 44px; color: var(--nile); }
 .empty { margin-top: 12px; padding: 24px 16px; border: 1px dashed var(--line-strong); border-radius: 12px;
   color: var(--quiet); text-align: center; }
 

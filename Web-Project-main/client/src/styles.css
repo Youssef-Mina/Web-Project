@@ -5,6 +5,7 @@
   --quiet: #5c6763;
   --line: #dde3e0;
   --line-strong: #c3ccc8;
+  --line-input: #77837f; /* edges of fields: 3:1 or better on white and on --mist */
   --nile: #0e6b5c;
   --nile-wash: #dcefea;
   --sand: #fff1d0;
@@ -27,7 +28,9 @@ body {
   line-height: 1.4;
 }
 
-:focus-visible {
+/* A date field puts focus on its inner day/month/year parts, so the field itself needs :focus-within. */
+:focus-visible,
+input[type='date']:focus-within {
   outline: 3px solid var(--nile);
   outline-offset: 2px;
 }

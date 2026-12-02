@@ -36,7 +36,7 @@
           @if (user.role !== 'manager') {
             <div class="actions">
               <button type="button"
-                [attr.aria-label]="'Make ' + user.name + (user.role === 'kitchen' ? ' a waiter' : ' kitchen staff')"
+                [attr.aria-label]="(user.role === 'kitchen' ? 'Make waiter: ' : 'Make kitchen: ') + user.name"
                 [attr.aria-disabled]="changes.saving().has(user._id)"
                 (click)="switchRole(user)">
                 {{ user.role === 'kitchen' ? 'Make waiter' : 'Make kitchen' }}
