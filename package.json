@@ -9,6 +9,7 @@
     "start": "node Web-Project-main/server/src/server.js",
     "demo": "npm run build --prefix Web-Project-main/client && node Web-Project-main/server/src/scripts/demo.js start",
     "demo:url": "node Web-Project-main/server/src/scripts/demo.js url",
-    "demo:create-admin": "node Web-Project-main/server/src/scripts/demo.js create-admin"
+    "demo:create-admin": "node Web-Project-main/server/src/scripts/demo.js create-admin",
+    "demo:repeat-callback": "node Web-Project-main/server/src/scripts/repeatCallback.js"
   }
 }
