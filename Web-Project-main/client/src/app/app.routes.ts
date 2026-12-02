@@ -1,4 +1,5 @@
-import { Route, Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Route, Router, Routes } from '@angular/router';
 import { authGuard, roleGuard } from './auth.guards';
 import { CartPage } from './cart-page';
 import { MenuPage } from './menu-page';
@@ -10,6 +11,20 @@ const dishForm = (path: string): Route => ({
   path,
   loadComponent: () => import('./dish-form-page').then((m) => m.DishFormPage),
 });
+
+const STAFF_AREAS = ['login', 'account', 'r', 'admin'];
+
+/**
+ * /LOGIN, /Login, /R/KITCHEN ... -> the lowercase staff route. Guest links (/t/<qrToken>, /orders/<id>)
+ * are never touched: QR tokens and tracking tokens are case-sensitive. Query string and #fragment are kept.
+ */
+export const lowercaseStaffUrl: CanActivateFn = (_route, state) => {
+  const [path, ...rest] = state.url.split(/(?=[?#])/);
+  const first = path.split('/')[1]?.toLowerCase() ?? '';
+  const lower = path.toLowerCase();
+  if (!STAFF_AREAS.includes(first) || lower === path) return true; // show the scan prompt
+  return inject(Router).parseUrl(lower + rest.join(''));
+};
 
 export const routes: Routes = [
   { path: 't/:qrToken/cart', component: CartPage },
@@ -75,5 +90,5 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'restaurants' },
     ],
   },
-  { path: '**', component: ScanPrompt },
+  { path: '**', component: ScanPrompt, canActivate: [lowercaseStaffUrl] },
 ];
