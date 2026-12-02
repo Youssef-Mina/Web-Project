@@ -5,10 +5,10 @@ Five checks run on the laptop demo through the Cloudflare tunnel (`docs/demo-day
 
 | # | Check | Result | Date |
 |---|---|---|---|
-| 1 | Declined payment | Not run | |
-| 2 | Repeated payment confirmation | Not run | |
-| 3 | Sold-out item already in the cart | Not run | |
-| 4 | Two guests ordering at the same table | Not run | |
+| 1 | Declined payment | Passed | 2026-12-01 |
+| 2 | Repeated payment confirmation | Passed | 2026-12-03 |
+| 3 | Sold-out item already in the cart | Passed | 2026-12-03 |
+| 4 | Two guests ordering at the same table | Passed | 2026-12-03 |
 | 5 | Staff reading another restaurant's orders | Passed | 2026-12-03 |
 
 ## Before you start
