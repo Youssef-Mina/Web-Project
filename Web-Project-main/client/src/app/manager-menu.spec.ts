@@ -276,6 +276,7 @@ describe('ManagerShell', () => {
       ['Menu', '/r/menu'],
       ['Tables & QR', '/r/tables'],
       ['Staff', '/r/staff'],
+      ['My account', '/account'],
     ]);
 
     root.querySelector<HTMLButtonElement>('.logout')!.click();

@@ -10,9 +10,11 @@
     }
   </main>
 } @else if (s.kind === 'error') {
-  <main class="notice" role="alert">
-    <h1>Menu unavailable</h1>
-    <p>{{ s.message }}</p>
+  <main class="notice">
+    <div role="alert">
+      <h1>Menu unavailable</h1>
+      <p>{{ s.message }}</p>
+    </div>
     <button type="button" class="retry" (click)="load()">Retry</button>
   </main>
 } @else {
@@ -36,14 +38,16 @@
   }
 
   @if (lastOrder(); as order) {
-    <a
-      class="order-banner"
-      [routerLink]="['/orders', order.orderId]"
-      [queryParams]="{ t: order.trackingToken }"
-    >
-      <span>Your order {{ order.shortCode }}{{ order.status ? ' · ' + order.status : '' }}</span>
-      <span aria-hidden="true">&#8594;</span>
-    </a>
+    <nav aria-label="Your order">
+      <a
+        class="order-banner"
+        [routerLink]="['/orders', order.orderId]"
+        [queryParams]="{ t: order.trackingToken }"
+      >
+        <span>Your order {{ order.shortCode }}{{ order.status ? ' · ' + order.status : '' }}</span>
+        <span aria-hidden="true">&#8594;</span>
+      </a>
+    </nav>
   }
 
   <main class="sheet" aria-live="polite">
@@ -71,16 +75,16 @@
                       type="button"
                       class="add"
                       [attr.aria-label]="'Add ' + item.name"
-                      (click)="cart.add(item)"
+                      (click)="add(item, $event.currentTarget)"
                     >
                       Add
                     </button>
                   } @else {
-                    <div class="stepper">
+                    <div class="stepper" role="group" [attr.aria-label]="'Quantity for ' + item.name">
                       <button
                         type="button"
                         [attr.aria-label]="'Remove one ' + item.name"
-                        (click)="cart.setQuantity(item.id, quantity - 1)"
+                        (click)="removeOne(item.id, $event.currentTarget)"
                       >
                         −
                       </button>
@@ -88,7 +92,7 @@
                       <button
                         type="button"
                         [attr.aria-label]="'Add one more ' + item.name"
-                        (click)="cart.add(item)"
+                        (click)="add(item, $event.currentTarget)"
                       >
                         +
                       </button>
@@ -106,10 +110,10 @@
   </main>
 
   @if (s.data.restaurant.orderingOpen && cart.itemCount() > 0) {
-    <div class="cart-dock">
+    <nav class="cart-dock" aria-label="Cart">
       <a class="cart-bar" [routerLink]="['/t', qrToken(), 'cart']">
         {{ cart.itemCount() }} · View cart · {{ cart.subtotalPiastres() | egp }}
       </a>
-    </div>
+    </nav>
   }
 }

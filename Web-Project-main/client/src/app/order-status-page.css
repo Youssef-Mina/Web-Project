@@ -115,6 +115,15 @@ h1 {
   font-weight: 700;
 }
 
+.step-name,
+.step-state {
+  display: block;
+}
+
+.step-state {
+  font-size: 0.75rem;
+}
+
 .items {
   margin: 28px 0 0;
   padding: 0;

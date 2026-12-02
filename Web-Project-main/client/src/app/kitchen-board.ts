@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from './auth.service';
 import { Chime } from './chime';
 import { StaffOrder } from './staff-order-api';
@@ -16,6 +16,7 @@ const paidTime = (order: StaffOrder) => Date.parse(order.paidAt ?? order.created
 
 @Component({
   selector: 'app-kitchen-board',
+  imports: [RouterLink],
   templateUrl: './kitchen-board.html',
   styleUrl: './kitchen-board.css',
 })

@@ -93,6 +93,16 @@ describe('CartService', () => {
     expect(cart.lines().map((line) => line.itemId)).toEqual(['i1']);
   });
 
+  it("never shows one table's restaurant and number on another table's cart", () => {
+    const cart = openCart();
+    cart.setRestaurantInfo('Nile Café', '7');
+    cart.open(TOKEN);
+    expect(cart.restaurantName()).toBe('Nile Café');
+    cart.open('tok-other-table');
+    expect(cart.restaurantName()).toBe('');
+    expect(cart.tableNumber()).toBe('');
+  });
+
   it('creates one request id per cart, and a new one for the next cart', () => {
     const cart = openCart();
     cart.add(COFFEE);

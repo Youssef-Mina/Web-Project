@@ -19,8 +19,10 @@ before(async () => {
 
 after(() => server.close());
 
-test("GET /t/:qrToken explains how to build the client when the build is missing", async () => {
-  const res = await fetch(`${base}/t/abcdefghijklmnopqrstuvwx`);
-  assert.equal(res.status, 503);
-  assert.match(await res.text(), /Client not built\. Run npm run build in client\//);
+test("app pages explain how to build the client when the build is missing", async () => {
+  for (const url of ["/t/abcdefghijklmnopqrstuvwx", "/account"]) {
+    const res = await fetch(`${base}${url}`);
+    assert.equal(res.status, 503, url);
+    assert.match(await res.text(), /Client not built\. Run npm run build in client\//);
+  }
 });

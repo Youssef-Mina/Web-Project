@@ -5,7 +5,8 @@ Ordering works up to a `pending_payment` order; payment, the kitchen board and s
 
 ## Layout
 
-The git repo root holds one project folder, `Web-Project-main/`. Paths below are relative to it.
+The git repo root holds one project folder, `Web-Project-main/`, plus `package.json` (production
+build and start) and `render.yaml` (deployment). Paths below are relative to the project folder.
 
 ```
 Web-Project-main/
@@ -60,6 +61,75 @@ then open `http://localhost:4200/t/<qrToken>`.
 ## Tests
 
 Run `npm test` in `server` and in `client`.
+
+## Production build
+
+From the repo root:
+
+```
+npm run build
+npm start
+```
+
+`npm run build` installs the client packages and builds the app into `client/dist`. `npm start` runs the
+API, which also serves that build: every GET that isn't under `/api` and isn't a file gets the app, so
+a refresh works on any page. The server's packages are installed separately (`npm install` in `server`).
+
+## Demo from the laptop
+
+The university demo runs on the laptop behind a Cloudflare quick tunnel, with its own settings file
+(`server/.env.demo`) and database. From the repo root: `npm run demo`, `npm run demo:url -- <https address>`
+and `npm run demo:create-admin`. Follow `docs/demo-day.md`.
+
+## Deploy to Render
+
+`render.yaml` in the repo root describes one web service (free plan, Frankfurt).
+
+| Setting | Value |
+| --- | --- |
+| Root directory | repo root (leave empty) |
+| Build command | `npm ci --prefix Web-Project-main/server --omit=dev && npm run build` |
+| Start command | `npm start` |
+| Health check path | `/api/health` |
+| Node version | `26.13.1` (`NODE_VERSION`) |
+
+### Environment variables
+
+| Name | Value |
+| --- | --- |
+| `NODE_VERSION` | `26.13.1` |
+| `NODE_ENV` | `production` |
+| `TRUST_PROXY` | `1` (check it after deploying, step 6) |
+| `MONGO_URI` | Atlas connection string, database `qr_ordering` |
+| `JWT_SECRET` | at least 32 random characters (the Blueprint generates it) |
+| `PUBLIC_BASE_URL` | the service's https address, e.g. `https://qr-ordering.onrender.com` |
+| `PUBLIC_API_URL` | the same address |
+| `PAYMOB_SECRET_KEY` | Paymob **test** secret key |
+| `PAYMOB_PUBLIC_KEY` | Paymob **test** public key |
+| `PAYMOB_HMAC_SECRET` | Paymob HMAC secret |
+| `PAYMOB_CARD_INTEGRATION_ID` | test Online Card integration id (number) |
+
+Don't set `PORT` (Render sets it). `CLIENT_DIST` and `PAYMOB_API_KEY` aren't needed.
+With `NODE_ENV=production` the server refuses to start unless both public URLs are https.
+
+### Steps
+
+1. Push the branch you want to deploy to GitHub.
+2. Render dashboard → New → Blueprint → pick the repository and that branch. Enter the values it asks for.
+3. If Render gave the service a different address than you typed, fix `PUBLIC_BASE_URL` and
+   `PUBLIC_API_URL` and redeploy.
+4. Atlas → Network Access: allow the service's outbound IP addresses (shown on the service's Connect menu).
+5. Paymob dashboard → the card integration: set the two callback URLs listed in `docs/paymob.md`.
+6. Check `TRUST_PROXY`: send `POST /api/payments/paymob/callback?hmac=bad` a few times from your Wi-Fi,
+   then once from mobile data, and read the `RateLimit` response header. The remaining count (`r=`) must
+   go down by one per call on the same network and start fresh on the other. If not, the number of
+   proxies is wrong.
+7. QR codes: on your laptop set `PUBLIC_BASE_URL` in `server/.env` to the Render address, run
+   `npm run qr`, and print the new cards.
+
+`npm run seed` refuses to run in production. If the database is new, seed it and run
+`npm run create-admin` from your laptop before using the deployed app (the seed's demo logins share one
+public password, so change them). A free service sleeps when idle; open it a few minutes before a demo.
 
 ## API so far
 

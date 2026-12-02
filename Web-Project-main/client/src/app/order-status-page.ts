@@ -49,6 +49,14 @@ export class OrderStatusPage implements OnInit, OnDestroy {
     return order ? STEPS.indexOf(order.status) : -1;
   });
 
+  /** The step's state in words, so it doesn't depend on the bar's colour. */
+  protected stepState(index: number): 'Done' | 'Now' | 'Not yet' {
+    const current = this.stepIndex();
+    if (index > current) return 'Not yet';
+    // "Served" is the end: nothing is still going on.
+    return index === current && index < STEPS.length - 1 ? 'Now' : 'Done';
+  }
+
   private readonly orders = inject(OrderService);
   private readonly redirect = inject(REDIRECT);
   private readonly title = inject(Title);

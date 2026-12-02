@@ -12,6 +12,22 @@ function newShortCode() {
   return code;
 }
 
+// Short codes are unique per restaurant per day, and the day is Cairo's calendar day.
+const DAY_TIME_ZONE = "Africa/Cairo";
+const MAX_SHORT_CODE_TRIES = 5;
+const dayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: DAY_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit"
+});
+
+// -> "YYYY-MM-DD"
+function orderDay(date = new Date()) {
+  const part = Object.fromEntries(dayFormat.formatToParts(date).map(({ type, value }) => [type, value]));
+  return `${part.year}-${part.month}-${part.day}`;
+}
+
 function newTrackingToken() {
   return crypto.randomBytes(24).toString("base64url");
 }
@@ -39,6 +55,8 @@ const orderSchema = new mongoose.Schema(
     tableId: { type: mongoose.Schema.Types.ObjectId, ref: "Table", required: true },
     tableNumber: { type: String, required: [true, "table number is required"], trim: true },
     shortCode: { type: String, required: true, default: newShortCode, match: /^[A-Z2-9]{4}$/ },
+    // Cairo day the order was placed (set on create below). Orders from before M7 have none.
+    day: { type: String, trim: true, match: [/^\d{4}-\d{2}-\d{2}$/, "day must be YYYY-MM-DD"] },
     items: {
       type: [orderItemSchema],
       validate: {
@@ -80,11 +98,37 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Set here rather than as a schema default, so loading an old order never gives it a day.
+orderSchema.pre("validate", function (next) {
+  if (this.isNew && !this.day) this.day = orderDay(this.createdAt || new Date());
+  next();
+});
+
+// Create an order with a short code nobody else at this restaurant has today.
+// A clash is rare (32^4 codes), so a few fresh tries are plenty.
+orderSchema.statics.createWithUniqueShortCode = async function (fields) {
+  for (let attempt = 1; attempt <= MAX_SHORT_CODE_TRIES; attempt++) {
+    try {
+      return await this.create({ ...fields, shortCode: this.newShortCode() });
+    } catch (err) {
+      if (!(err.code === 11000 && err.keyPattern?.shortCode)) throw err;
+    }
+  }
+  throw new Error(`No free order short code after ${MAX_SHORT_CODE_TRIES} tries`); // -> 500
+};
+
 orderSchema.index({ restaurantId: 1, status: 1, createdAt: -1 });
+// Partial: older orders without a day are left out of the rule.
+orderSchema.index(
+  { restaurantId: 1, day: 1, shortCode: 1 },
+  { unique: true, partialFilterExpression: { day: { $type: "string" } } }
+);
 orderSchema.index({ "paymentAttempts.paymobOrderId": 1 });
 orderSchema.index({ paymobOrderId: 1 }, { sparse: true });
 
 const Order = mongoose.model("Order", orderSchema);
 Order.STATUSES = STATUSES;
+Order.orderDay = orderDay;
+Order.newShortCode = newShortCode; // a property, so tests can force a clash
 
 module.exports = Order;

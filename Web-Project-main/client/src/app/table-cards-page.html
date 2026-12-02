@@ -1,8 +1,9 @@
-<div class="toolbar">
+<header class="toolbar">
+  <h1 class="visually-hidden">Table cards</h1>
   <a class="button" routerLink="/r/tables">Back to tables</a>
   <button type="button" class="primary print" [disabled]="!ready()" (click)="print()">Print</button>
   <p class="quiet">One A4 page for each active table. Print at 100% scale.</p>
-</div>
+</header>
 
 @if (loadError() || imageFailed()) {
   <div class="problem" role="alert">

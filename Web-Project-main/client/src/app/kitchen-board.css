@@ -9,6 +9,8 @@ button { min-height: 52px; padding: 0 20px; border: 2px solid #fff; border-radiu
   color: #fff; font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
 button:disabled { opacity: 0.55; cursor: wait; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.account { display: flex; align-items: center; min-height: 52px; padding: 0 16px; color: #fff; font-weight: 700; }
+.account:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .sound { border-color: var(--new); color: var(--new); font-weight: 700; }
 main { padding: 16px; }
 .alert { margin-bottom: 12px; padding: 14px 16px; border-radius: 10px; background: #ffd9d2; color: #5c1107;

@@ -1,9 +1,18 @@
-import { Component, InjectionToken, OnInit, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  InjectionToken,
+  Injector,
+  OnInit,
+  afterNextRender,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { CartService } from './cart.service';
 import { EgpPipe } from './egp.pipe';
-import { TableMenu, fetchMenu } from './menu-api';
+import { MenuItem, TableMenu, fetchMenu } from './menu-api';
 import { STATUS_LABELS, SavedOrder, fetchOrder, forgetOrder, savedOrder } from './order-api';
 import { tableLabel } from './table-label';
 
@@ -36,6 +45,7 @@ export class MenuPage implements OnInit {
 
   private readonly loadMenu = inject(MENU_LOADER);
   private readonly title = inject(Title);
+  private readonly injector = inject(Injector);
 
   ngOnInit(): void {
     this.cart.open(this.qrToken());
@@ -68,6 +78,28 @@ export class MenuPage implements OnInit {
       this.title.setTitle('Menu unavailable');
       this.state.set({ kind: 'error', message: (err as Error).message });
     }
+  }
+
+  protected add(item: MenuItem, button: EventTarget | null): void {
+    const first = this.cart.quantityOf(item.id) === 0;
+    const dish = (button as HTMLElement).closest('.dish');
+    this.cart.add(item);
+    // "Add" turns into the stepper: keyboard focus goes to its "+".
+    if (first) this.focusIn(dish, '.stepper button:last-child');
+  }
+
+  protected removeOne(itemId: string, button: EventTarget | null): void {
+    const quantity = this.cart.quantityOf(itemId) - 1;
+    const dish = (button as HTMLElement).closest('.dish');
+    this.cart.setQuantity(itemId, quantity);
+    // The stepper turns back into "Add".
+    if (quantity === 0) this.focusIn(dish, '.add');
+  }
+
+  private focusIn(dish: Element | null, selector: string): void {
+    afterNextRender(() => dish?.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
   }
 
   protected jumpTo(categoryId: string): void {

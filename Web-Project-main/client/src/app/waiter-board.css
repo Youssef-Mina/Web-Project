@@ -8,6 +8,8 @@ button { font: inherit; font-weight: 700; cursor: pointer; touch-action: manipul
 button:disabled { opacity: 0.6; cursor: wait; }
 .logout { flex: none; min-height: 44px; padding: 0 18px; border: 1px solid var(--line-strong);
   border-radius: 999px; background: #fff; color: var(--ink); }
+.actions { display: flex; flex: none; align-items: center; gap: 4px; }
+.account { display: flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--nile); font-weight: 700; }
 /* Stays in view however far down the list the waiter is. */
 .alerts { position: sticky; top: 0; z-index: 1; }
 .alert { padding: 14px 16px; background: var(--sand); color: var(--sold-out); font-size: 1.05rem; font-weight: 700; }

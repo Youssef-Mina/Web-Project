@@ -159,6 +159,17 @@ describe('MenuPage', () => {
     expect(cartBar()).toBeNull();
   });
 
+  it('keeps keyboard focus on the dish when Add and the stepper swap places', async () => {
+    await render(async () => sampleMenu());
+    const focused = () => document.activeElement?.getAttribute('aria-label');
+
+    await click('button.add');
+    expect(focused()).toBe('Add one more Turkish coffee');
+
+    await click('button[aria-label="Remove one Turkish coffee"]');
+    expect(focused()).toBe('Add Turkish coffee');
+  });
+
   it('shows a cart bar with the count and subtotal, linking to the cart of this table', async () => {
     await render(async () => sampleMenu());
     await click('button.add');

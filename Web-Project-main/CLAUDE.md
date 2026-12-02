@@ -14,7 +14,7 @@ Roles: guest (no login), manager, kitchen, waiter, platform_admin. Each restaura
 The git repo root holds one project folder, `Web-Project-main/`. The app lives there:
 
 ```
-<repo root>/                 .gitignore
+<repo root>/                 .gitignore, package.json (production build/start), render.yaml
   Web-Project-main/          CLAUDE.md, README.md
     client/                  Angular guest app
     server/                  Express API
@@ -49,6 +49,8 @@ The git repo root holds one project folder, `Web-Project-main/`. The app lives t
    `payment_failed` is allowed because a guest can retry on Paymob's checkout page after a decline;
    `paid` is never in the filter, so an order is marked paid once. The browser redirect never marks anything paid.
 6. Secrets live in `server/.env` (git-ignored). Never print, log or commit them.
+   Never print .env values. To check a variable, print only whether it is set and its length or a masked form
+   (first 4 chars + ****). Use searches that exclude .env files.
 7. Each restaurant is the merchant for its own meal payments (its own Paymob account).
    Subscriptions to the platform are a separate payment stream.
 
@@ -90,6 +92,6 @@ And in a second terminal:
 ```
 cd Web-Project-main\client
 npm start       # Angular on http://localhost:4200, /api is proxied to port 3000
-npm run build   # output in client/dist, served by the API at /t/<qrToken>
+npm run build   # output in client/dist, served by the API for every non-/api page
 npm test
 ```

@@ -1,8 +1,7 @@
 // npm run create-admin
 // Asks for name, email and password in the terminal and creates THE platform_admin.
 // Refuses if a platform_admin already exists.
-const path = require("path");
-require("dotenv").config({ path: path.join(__dirname, "..", "..", ".env") });
+const { envName } = require("../config/loadEnv");
 
 const readline = require("readline");
 const mongoose = require("mongoose");
@@ -47,7 +46,7 @@ function createPrompter() {
 
 async function main() {
   if (!process.env.MONGO_URI) {
-    console.error("MONGO_URI is missing in server/.env");
+    console.error(`MONGO_URI is missing in ${envName}`);
     process.exitCode = 1;
     return;
   }
