@@ -9,6 +9,8 @@ const path = require("path");
 const distDir = fs.mkdtempSync(path.join(os.tmpdir(), "client-dist-"));
 fs.writeFileSync(path.join(distDir, "index.html"), "<!doctype html><app-root></app-root>");
 fs.writeFileSync(path.join(distDir, "main-TEST1234.js"), "console.log('app');");
+// Big enough (> 1 KB) for compression to kick in
+fs.writeFileSync(path.join(distDir, "chunk-BIGCHUNK.js"), `console.log('${"menu ".repeat(2000)}');`);
 process.env.CLIENT_DIST = distDir;
 
 const app = require("../src/app");
@@ -75,6 +77,37 @@ test("unknown /api paths still return the JSON 404", async () => {
     assert.match(res.headers.get("content-type"), /application\/json/, url);
     assert.ok((await res.json()).error, url);
   }
+});
+
+test("hashed bundles are cached for a year; index.html is always revalidated", async () => {
+  const bundle = await fetch(`${base}/main-TEST1234.js`);
+  assert.match(bundle.headers.get("cache-control"), /max-age=31536000/);
+  assert.match(bundle.headers.get("cache-control"), /immutable/);
+
+  const page = await fetch(`${base}/t/abcdefghijklmnopqrstuvwx`);
+  assert.equal(page.headers.get("cache-control"), "no-cache");
+});
+
+test("responses are gzip-compressed when the browser accepts it", async () => {
+  const res = await fetch(`${base}/chunk-BIGCHUNK.js`, { headers: { "Accept-Encoding": "gzip" } });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-encoding"), "gzip");
+  assert.match(await res.text(), /console\.log/); // fetch unzips it
+});
+
+test("a missing file is a 404, not the app (old bundles, typos, robots probes)", async () => {
+  for (const url of ["/main-OLDHASH1.js", "/styles-GONE.css", "/llms.txt", "/.well-known/ard.json"]) {
+    const res = await fetch(`${base}${url}`);
+    assert.equal(res.status, 404, url);
+    assert.doesNotMatch(await res.text(), /<app-root>/, url);
+  }
+});
+
+test("robots.txt keeps crawlers out of private table and order links", async () => {
+  const res = await fetch(`${base}/robots.txt`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /text\/plain/);
+  assert.match(await res.text(), /^User-agent: \*\s*\nDisallow: \/\s*$/m);
 });
 
 test("the fallback is for GET only: a POST to a page URL is not the app", async () => {

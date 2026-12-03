@@ -5,6 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const express = require("express");
+const compression = require("compression");
 const cookieParser = require("cookie-parser");
 
 const logger = require("./middleware/logger");
@@ -23,6 +24,17 @@ const paymentRoutes = require("./routes/payments");
 const CLIENT_DIR = process.env.CLIENT_DIST
   || path.join(__dirname, "..", "..", "client", "dist", "client", "browser");
 
+// Angular's build names every JS/CSS file with a content hash (main-BGXJYBS3.js), so a file's
+// contents never change: browsers may keep it for a year. A new build gets new names.
+const HASHED_FILE = /-[A-Za-z0-9_-]{8}\.(js|css)$/;
+const YEAR_SECONDS = 365 * 24 * 60 * 60;
+
+function cacheBuiltFiles(res, filePath) {
+  if (HASHED_FILE.test(filePath)) {
+    res.setHeader("Cache-Control", `public, max-age=${YEAR_SECONDS}, immutable`);
+  }
+}
+
 const app = express();
 
 // Behind a proxy (Render, Nginx, ...) set TRUST_PROXY to the number of proxies (usually 1),
@@ -34,6 +46,8 @@ if (process.env.TRUST_PROXY) {
 
 // 2. Middleware
 app.use(logger);
+// gzip for text responses over 1 KB: the guest app's JS shrinks about 4x on mobile data
+app.use(compression());
 app.use(securityHeaders());
 app.use(corsForOwnOrigin());
 app.use("/api", requireOwnOrigin);
@@ -42,7 +56,8 @@ app.use("/api/payments", paymentRoutes);
 app.use(express.json({ limit: "20kb" }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, "..", "public")));
-app.use(express.static(CLIENT_DIR, { index: false })); // Angular's JS/CSS; "/" stays the landing page
+// Angular's JS/CSS; "/" stays the landing page
+app.use(express.static(CLIENT_DIR, { index: false, setHeaders: cacheBuiltFiles }));
 
 // 3. Routes
 app.use("/api/health", healthRoutes);
@@ -57,11 +72,18 @@ app.use("/api", notFound);
 
 // 5. Every other GET gets the Angular app, which reads the URL and shows the right page, so a
 // refresh works everywhere: /t/<qrToken>/cart, /orders/<id>, /account, /r/..., /admin/...
+// A path with a file extension that static didn't find is a missing file (an old bundle after a
+// deploy, /llms.txt, ...): a real 404, not the app with 200. App URLs never contain a dot.
 app.get("*", (req, res) => {
+  if (path.extname(req.path)) {
+    return res.status(404).type("text").send("Not found");
+  }
   const indexFile = path.join(CLIENT_DIR, "index.html");
   if (!fs.existsSync(indexFile)) {
     return res.status(503).type("text").send("Client not built. Run npm run build in client/");
   }
+  // Always revalidate the page itself, so phones pick up a new deploy's bundle names at once
+  res.setHeader("Cache-Control", "no-cache");
   res.sendFile(indexFile);
 });
 
