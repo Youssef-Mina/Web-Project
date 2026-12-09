@@ -8,6 +8,7 @@ const Subscription = require("../models/Subscription"); // also used by populate
 const User = require("../models/User");
 const { auth, requireRole } = require("../middleware/auth");
 const { InputError, cleanText, cleanBoolean } = require("../services/input");
+const { listOrders } = require("../services/orderList");
 const analyticsRoutes = require("./adminAnalytics");
 
 const router = express.Router();
@@ -218,6 +219,18 @@ router.patch("/users/:id", async (req, res, next) => {
     if (changes.password !== undefined) user.password = changes.password;
     await user.save();
     res.json({ user: userReply(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- orders --------------------------------------------------------------------
+
+// GET /api/admin/orders?page&limit&restaurantId&status&from&to&minTotal&maxTotal&q&sort
+// -> { items, page, limit, total, pages } (checks: services/orderList.js)
+router.get("/orders", async (req, res, next) => {
+  try {
+    res.json(await listOrders(req.query, { admin: true }));
   } catch (err) {
     next(err);
   }

@@ -10,6 +10,7 @@ const MenuItem = require("../models/MenuItem");
 const { auth, requireRole, scoped } = require("../middleware/auth");
 const { egpToPiastres } = require("../services/money");
 const { InputError, cleanText, cleanBoolean } = require("../services/input");
+const { listOrders } = require("../services/orderList");
 const tableRoutes = require("./managerTables");
 const staffRoutes = require("./managerStaff");
 
@@ -71,6 +72,18 @@ function pickMenuItemFields(body) {
   if (body.active !== undefined) fields.active = cleanBoolean(body.active, "active");
   return fields;
 }
+
+// ---- orders ----
+
+// GET /api/manager/orders?page&limit&status&from&to&minTotal&maxTotal&q&sort
+// -> { items, page, limit, total, pages }. Always this manager's restaurant; ?restaurantId is ignored.
+router.get("/orders", async (req, res, next) => {
+  try {
+    res.json(await listOrders(req.query, scoped(req)));
+  } catch (err) {
+    next(err);
+  }
+});
 
 // ---- categories ----
 
