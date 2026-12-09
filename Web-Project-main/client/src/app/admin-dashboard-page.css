@@ -39,3 +39,9 @@ tbody th { font-weight: 400; }
   .pair { grid-template-columns: 1fr 1fr; align-items: start; }
   .card { padding: 20px 24px; }
 }
+
+/* "Needs refund": a link tile above the month's tiles. */
+.refund-tile { display: flex; flex-direction: column; gap: 4px; margin: 16px 0 12px; padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; color: inherit; text-decoration: none; }
+.refund-tile:hover, .refund-tile:focus-visible { border-color: var(--nile); }
+@media (min-width: 600px) { .refund-tile { max-width: 320px; } }

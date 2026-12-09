@@ -84,6 +84,7 @@ cd Web-Project-main\server
 npm run dev     # API on http://localhost:3000 (nodemon)
 npm run seed    # sample restaurants: Nile Café + Cairo Grill, each with Table 7
 npm run qr      # QR images + server/qr-codes/print.html
+npm run job -- expire-orders   # background jobs by hand (also: subscriptions)
 npm test
 ```
 

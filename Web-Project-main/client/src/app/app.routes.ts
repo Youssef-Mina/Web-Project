@@ -100,6 +100,10 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./admin-subscriptions-page').then((m) => m.AdminSubscriptionsPage),
       },
+      {
+        path: 'refunds',
+        loadComponent: () => import('./admin-refunds-page').then((m) => m.AdminRefundsPage),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
   },

@@ -21,6 +21,8 @@ export interface ManagerDish {
   /** false = off the menu: guests don't see it at all. */
   active: boolean;
   sortOrder: number;
+  /** Cloudinary photo, '' when there is none. */
+  imageUrl?: string;
 }
 
 /** The server takes the price in EGP and turns it into piastres itself. */
@@ -125,6 +127,19 @@ export class ManagerApi {
     return this.save<ManagerDish>('PATCH', `/menu-items/${id}`, fields, 'menuItem');
   }
 
+  /** Uploads or replaces the dish photo (multipart, field "photo"). */
+  uploadPhoto(id: string, file: File) {
+    const body = new FormData();
+    body.append('photo', file);
+    return apiRequest<ManagerDish>(
+      this.auth, `${API}/menu-items/${id}/photo`, { method: 'POST', body }, 'menuItem', SAVE_ERROR,
+    );
+  }
+
+  removePhoto(id: string) {
+    return this.save<ManagerDish>('DELETE', `/menu-items/${id}/photo`, undefined, 'menuItem');
+  }
+
   setAvailable(id: string, isAvailable: boolean) {
     const path = `/menu-items/${id}/availability`;
     return this.save<ManagerDish>('PATCH', path, { isAvailable }, 'menuItem');
@@ -169,6 +184,7 @@ export class ManagerApi {
   }
 
   private save<T>(method: string, path: string, body: unknown, key: string) {
-    return apiRequest<T>(this.auth, API + path, jsonBody(method, body), key, SAVE_ERROR);
+    const init = body === undefined ? { method } : jsonBody(method, body);
+    return apiRequest<T>(this.auth, API + path, init, key, SAVE_ERROR);
   }
 }

@@ -1,7 +1,9 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { StaffOrder } from './staff-order-api';
-import { WAITER_POLL_MS, WaiterBoard } from './waiter-board';
+import { WaiterBoard } from './waiter-board';
+import { FALLBACK_POLL_MS, Live } from './live';
+import { FakeLive } from './live.fake';
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
@@ -20,12 +22,14 @@ describe('WaiterBoard', () => {
   let fixture: ComponentFixture<WaiterBoard>;
   let orders: StaffOrder[];
   let patchStatus: number;
+  let live: FakeLive;
 
   beforeEach(() => {
     vi.useFakeTimers();
     orders = [];
     patchStatus = 200;
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    live = new FakeLive();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: Live, useValue: live }] });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -78,17 +82,39 @@ describe('WaiterBoard', () => {
     expect(root().textContent).toContain('Nothing to serve');
   });
 
-  it('polls every 5 seconds and stops when the page is left', async () => {
+  it('without a live connection, polls every 30 seconds and stops when the page is left', async () => {
     const fetchSpy = server();
     await render();
-    await wait(WAITER_POLL_MS - 1);
+    await wait(FALLBACK_POLL_MS - 1);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     await wait(1);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
-    expect(WAITER_POLL_MS).toBe(5000);
+    expect(FALLBACK_POLL_MS).toBe(30_000);
     fixture.destroy();
-    await vi.advanceTimersByTimeAsync(WAITER_POLL_MS * 3);
+    await vi.advanceTimersByTimeAsync(FALLBACK_POLL_MS * 3);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('while live: a ready order appears at once and nothing polls; a drop falls back to polling', async () => {
+    const fetchSpy = server();
+    await render();
+    live.connect();
+    await wait(0);
+    expect(root().textContent).toContain('Live');
+    await wait(FALLBACK_POLL_MS * 2);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    orders = [order('1', '4', 0)];
+    live.push({ orderId: '1', status: 'ready', at: new Date().toISOString() });
+    await wait(0);
+    expect(tables()).toEqual(['4']);
+
+    live.drop();
+    await wait(0);
+    expect(root().textContent).toContain('Reconnecting…');
+    const afterDrop = fetchSpy.mock.calls.length;
+    await wait(FALLBACK_POLL_MS);
+    expect(fetchSpy).toHaveBeenCalledTimes(afterDrop + 1);
   });
 
   it('marks one order served and removes it', async () => {
@@ -143,7 +169,7 @@ describe('WaiterBoard', () => {
     orders = [order('1', '4', 9)];
     await render();
     fetchSpy.mockRejectedValue(new Error('offline'));
-    await wait(WAITER_POLL_MS);
+    await wait(FALLBACK_POLL_MS);
     expect(tables()).toEqual(['4']);
     expect(root().textContent).toContain('Can’t reach the server');
   });

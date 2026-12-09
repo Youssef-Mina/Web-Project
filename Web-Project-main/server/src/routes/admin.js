@@ -6,6 +6,8 @@ const mongoose = require("mongoose");
 const Restaurant = require("../models/Restaurant");
 const Subscription = require("../models/Subscription"); // also used by populate() below
 const User = require("../models/User");
+const Order = require("../models/Order"); // used by populate() below
+const Payment = require("../models/Payment");
 const { auth, requireRole } = require("../middleware/auth");
 const { InputError, cleanText, cleanBoolean } = require("../services/input");
 const { listOrders } = require("../services/orderList");
@@ -219,6 +221,81 @@ router.patch("/users/:id", async (req, res, next) => {
     if (changes.password !== undefined) user.password = changes.password;
     await user.save();
     res.json({ user: userReply(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- payments and refunds ------------------------------------------------------
+
+// GET /api/admin/payments/summary -> { needsRefund: <number of payments flagged needsRefund> }
+router.get("/payments/summary", async (req, res, next) => {
+  try {
+    res.json({ needsRefund: await Payment.countDocuments({ needsRefund: true }) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const REFUND_REASONS = {
+  order_expired: "Order had expired",
+  order_already_paid: "Order was already paid"
+};
+
+const paymentReply = (p) => ({
+  _id: p._id,
+  orderCode: p.orderId?.shortCode ?? null,
+  restaurant: p.restaurantId ? { _id: p.restaurantId._id, name: p.restaurantId.name } : null,
+  amountPiastres: p.amountPiastres,
+  needsRefund: p.needsRefund === true,
+  reason: p.refundReason ? REFUND_REASONS[p.refundReason] : null,
+  refundNote: p.refundNote ?? null,
+  refundedAt: p.refundedAt ?? null,
+  receivedAt: p.receivedAt
+});
+
+// GET /api/admin/payments?needsRefund=true
+//   -> { payments: [paymentReply] }
+// Newest first, at most 200. Without needsRefund=true it lists successful payments too.
+router.get("/payments", async (req, res, next) => {
+  try {
+    const { needsRefund } = req.query;
+    if (needsRefund !== undefined && needsRefund !== "true") {
+      return res.status(400).json({ error: "needsRefund can only be true" });
+    }
+    const payments = await Payment.find(needsRefund ? { needsRefund: true } : { success: true })
+      .populate("orderId", "shortCode")
+      .populate("restaurantId", "name")
+      .sort({ receivedAt: -1 })
+      .limit(200);
+    res.json({ payments: payments.map(paymentReply) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/admin/payments/:id { needsRefund: false, refundNote } -> { payment }
+// "Mark refunded", after refunding in Paymob. Records who and when. One atomic update on
+// needsRefund: true, so it can only be done once (a second try is 409).
+router.patch("/payments/:id", async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    if (body.needsRefund !== false) throw new InputError("needsRefund must be false");
+    const refundNote = cleanText(body.refundNote, "refundNote", 200);
+
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "Payment not found" });
+    const payment = await Payment.findOneAndUpdate(
+      { _id: req.params.id, needsRefund: true },
+      { $set: { needsRefund: false, refundNote, refundedAt: new Date(), refundedBy: req.user._id } },
+      { new: true }
+    ).populate("orderId", "shortCode").populate("restaurantId", "name");
+    if (!payment) {
+      const exists = await Payment.exists({ _id: req.params.id });
+      return exists
+        ? res.status(409).json({ error: "This payment doesn't need a refund" })
+        : res.status(404).json({ error: "Payment not found" });
+    }
+    res.json({ payment: paymentReply(payment) });
   } catch (err) {
     next(err);
   }

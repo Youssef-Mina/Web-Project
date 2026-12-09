@@ -5,6 +5,7 @@ const Order = require("../models/Order");
 const Payment = require("../models/Payment");
 const paymob = require("../services/paymob");
 const { callbackLimiter } = require("../middleware/rateLimits");
+const live = require("../services/live");
 
 const router = express.Router();
 
@@ -87,17 +88,29 @@ router.post("/paymob/callback", callbackLimiter, callbackBody, async (req, res, 
         { $set: { status: "paid", paidAt: now }, $push: { statusHistory: { status: "paid", at: now } } },
         { new: true }
       );
-      if (!paid) {
-        console.error(`Paymob success for order ${order._id} that is already ${order.status}:`
-          + ` transaction ${obj.id} may need a refund`);
+      if (paid) {
+        live.orderUpdated(paid);
+      } else {
+        // Real money was taken but can't pay for this order: it expired (the expire-orders job)
+        // or is already paid. Never lose it: the stored payment is flagged for a refund.
+        const current = await Order.findById(order._id).select("status");
+        const refundReason = current?.status === "expired" ? "order_expired" : "order_already_paid";
+        await Payment.updateOne(
+          { paymobTransactionId: String(obj.id) },
+          { $set: { needsRefund: true, refundReason } }
+        );
+        console.error(`Paymob success for order ${order._id} that is ${current?.status}:`
+          + ` transaction ${obj.id} flagged for refund (${refundReason})`);
       }
     } else {
       // Only the current attempt can fail the order: a late decline for an older
       // attempt must not undo a retry that is in progress.
-      await Order.findOneAndUpdate(
+      const failed = await Order.findOneAndUpdate(
         { _id: order._id, status: "pending_payment", paymobOrderId },
-        { $set: { status: "payment_failed" }, $push: { statusHistory: { status: "payment_failed", at: now } } }
+        { $set: { status: "payment_failed" }, $push: { statusHistory: { status: "payment_failed", at: now } } },
+        { new: true }
       );
+      if (failed) live.orderUpdated(failed);
     }
 
     res.status(200).json({ received: true });

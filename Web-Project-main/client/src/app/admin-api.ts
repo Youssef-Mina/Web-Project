@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { AuthService, Role } from './auth.service';
 import { LOAD_ERROR, SAVE_ERROR, apiRequest, jsonBody } from './manager-api';
 import { OrderStatus } from './order-api';
@@ -49,6 +49,21 @@ export interface NewManager {
   name: string;
   email: string;
   password: string;
+}
+
+/** A successful payment. needsRefund: the money was taken but couldn't pay for its order. */
+export interface AdminPayment {
+  _id: string;
+  orderCode: string | null;
+  restaurant: { _id: string; name: string } | null;
+  amountPiastres: number;
+  needsRefund: boolean;
+  /** Why it needs a refund, in words; null if it doesn't. */
+  reason: string | null;
+  /** The note an admin left when marking it refunded. */
+  refundNote: string | null;
+  refundedAt: string | null;
+  receivedAt: string;
 }
 
 export type SubscriptionChanges = Partial<Omit<Subscription, '_id'>>;
@@ -139,6 +154,25 @@ export class AdminApi {
   /** A new password or a deactivation signs the user out everywhere. */
   updateUser(id: string, fields: { password?: string; active?: boolean }) {
     return this.save<AdminUser>('PATCH', `/users/${id}`, fields, 'user');
+  }
+
+  /** Payments flagged needsRefund, for the menu badge; null until first loaded. */
+  readonly needsRefund = signal<number | null>(null);
+
+  /** Loads the count into needsRefund too. */
+  async needsRefundCount() {
+    const reply = await this.get<number>('/payments/summary', 'needsRefund');
+    if (reply.ok) this.needsRefund.set(reply.data);
+    return reply;
+  }
+
+  /** After refunding in Paymob. The note is kept with who marked it and when. */
+  markRefunded(id: string, refundNote: string) {
+    return this.save<AdminPayment>('PATCH', `/payments/${id}`, { needsRefund: false, refundNote }, 'payment');
+  }
+
+  payments(needsRefundOnly: boolean) {
+    return this.get<AdminPayment[]>(`/payments${needsRefundOnly ? '?needsRefund=true' : ''}`, 'payments');
   }
 
   subscriptions() {

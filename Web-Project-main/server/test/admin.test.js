@@ -17,6 +17,7 @@ const Table = require("../src/models/Table");
 const Category = require("../src/models/Category");
 const MenuItem = require("../src/models/MenuItem");
 const Order = require("../src/models/Order");
+const Payment = require("../src/models/Payment");
 const User = require("../src/models/User");
 
 const PASSWORD = "test-pass-123";
@@ -105,6 +106,9 @@ test("manager -> 403 on every /api/admin route; no cookie -> 401", async () => {
     (a) => a.get(`/api/admin/restaurants/${nile._id}/users`),
     (a) => a.patch(`/api/admin/users/${nile._id}`).send({ active: false }),
     (a) => a.get("/api/admin/subscriptions"),
+    (a) => a.get("/api/admin/payments/summary"),
+    (a) => a.patch(`/api/admin/payments/${nile._id}`).send({ needsRefund: false, refundNote: "x" }),
+    (a) => a.get("/api/admin/payments?needsRefund=true"),
     (a) => a.patch(`/api/admin/subscriptions/${sub._id}`).send({ status: "active" })
   ];
   for (const call of calls) {
@@ -282,4 +286,64 @@ test("a restaurant's users: only its own, no password hashes; unknown restaurant
 
   assert.equal((await admin.get(`/api/admin/restaurants/${new mongoose.Types.ObjectId()}/users`)).status, 404);
   assert.equal((await admin.get("/api/admin/restaurants/not-an-id/users")).status, 404);
+});
+
+test("refund summary counts payments that need a refund; payments lists them with order code, restaurant, amount, reason", async () => {
+  assert.deepEqual((await admin.get("/api/admin/payments/summary")).body, { needsRefund: 0 });
+
+  const expired = await pendingOrder();
+  const paid = await pendingOrder();
+  const row = (order, fields) => Payment.create({
+    restaurantId: nile._id, orderId: order._id, paymobOrderId: `pm-x-${order.shortCode}`,
+    paymobTransactionId: `tx-${order.shortCode}`, amountPiastres: 1500, success: true, hmacValid: true, ...fields
+  });
+  await row(expired, { needsRefund: true, refundReason: "order_expired" });
+  await row(paid, { receivedAt: new Date(Date.now() - 1000) });
+
+  assert.deepEqual((await admin.get("/api/admin/payments/summary")).body, { needsRefund: 1 });
+
+  const flagged = await admin.get("/api/admin/payments?needsRefund=true");
+  assert.equal(flagged.status, 200);
+  assert.equal(flagged.body.payments.length, 1);
+  const [payment] = flagged.body.payments;
+  assert.equal(payment.orderCode, expired.shortCode);
+  assert.deepEqual(payment.restaurant, { _id: String(nile._id), name: "Nile Café" });
+  assert.equal(payment.amountPiastres, 1500);
+  assert.equal(payment.reason, "Order had expired");
+  assert.equal(payment.needsRefund, true);
+
+  const all = await admin.get("/api/admin/payments");
+  assert.equal(all.body.payments.length, 2);
+  assert.equal(all.body.payments.filter((p) => p.needsRefund).length, 1);
+  assert.equal((await admin.get("/api/admin/payments?needsRefund=false")).status, 400);
+});
+
+test("mark refunded: needs a note, records who and when, works once, and the count goes down", async () => {
+  const order = await pendingOrder();
+  const flagged = await Payment.create({
+    restaurantId: nile._id, orderId: order._id, paymobOrderId: "pm-refund", paymobTransactionId: "tx-refund",
+    amountPiastres: 1500, success: true, hmacValid: true, needsRefund: true, refundReason: "order_already_paid"
+  });
+  const before = (await admin.get("/api/admin/payments/summary")).body.needsRefund;
+  const url = `/api/admin/payments/${flagged._id}`;
+
+  assert.equal((await admin.patch(url).send({ needsRefund: false })).status, 400); // no note
+  assert.equal((await admin.patch(url).send({ needsRefund: false, refundNote: "  " })).status, 400);
+  assert.equal((await admin.patch(url).send({ needsRefund: true, refundNote: "x" })).status, 400);
+  assert.equal((await manager.patch(url).send({ needsRefund: false, refundNote: "x" })).status, 403);
+  assert.equal((await Payment.findById(flagged._id)).needsRefund, true);
+
+  const res = await admin.patch(url).send({ needsRefund: false, refundNote: "Refunded in Paymob, ref 123" });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.payment.needsRefund, false);
+  assert.equal(res.body.payment.refundNote, "Refunded in Paymob, ref 123");
+  const saved = await Payment.findById(flagged._id);
+  const adminUser = await User.findOne({ email: "admin@platform.test" });
+  assert.equal(String(saved.refundedBy), String(adminUser._id));
+  assert.ok(saved.refundedAt instanceof Date);
+  assert.equal((await admin.get("/api/admin/payments/summary")).body.needsRefund, before - 1);
+
+  assert.equal((await admin.patch(url).send({ needsRefund: false, refundNote: "again" })).status, 409);
+  assert.equal((await admin.patch(`/api/admin/payments/${new mongoose.Types.ObjectId()}`).send({ needsRefund: false, refundNote: "x" })).status, 404);
+  assert.equal((await admin.patch("/api/admin/payments/not-an-id").send({ needsRefund: false, refundNote: "x" })).status, 404);
 });

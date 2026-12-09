@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { AdminApi } from './admin-api';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ManagerShell } from './manager-shell';
 
@@ -17,5 +18,12 @@ export class AdminShell extends ManagerShell {
     { path: '/admin/orders', label: 'Orders' },
     { path: '/admin/restaurants', label: 'Restaurants' },
     { path: '/admin/subscriptions', label: 'Subscriptions' },
+    { path: '/admin/refunds', label: 'Refunds', badge: () => this.api.needsRefund() },
   ];
+  private readonly api = inject(AdminApi);
+
+  override ngOnInit(): void {
+    super.ngOnInit();
+    this.api.needsRefundCount(); // the badge on "Refunds"
+  }
 }
