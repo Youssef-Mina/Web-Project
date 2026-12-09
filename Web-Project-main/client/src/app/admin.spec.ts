@@ -341,9 +341,9 @@ describe('admin refunds', () => {
 });
 
 describe('admin menu', () => {
-  it('has a Refunds item with the Needs refund count, and the landing page stays Restaurants', async () => {
+  it('has a Refunds item with the Needs refund count, and Dashboard is the first item', async () => {
     await open('/shell/refunds');
     expect(find('nav a[href="/admin/refunds"] .badge').textContent).toContain('1');
-    expect(find('nav').textContent).not.toContain('Dashboard');
+    expect(find('nav a').getAttribute('href')).toBe('/admin/dashboard');
   });
 });

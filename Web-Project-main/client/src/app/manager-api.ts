@@ -73,12 +73,15 @@ export const jsonBody = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-/** Never throws. A 401 also sends the user to the login page (AuthService.apiFetch). */
+/**
+ * Never throws. A 401 also sends the user to the login page (AuthService.apiFetch).
+ * The reply is body[key], or the whole body when key is null.
+ */
 export async function apiRequest<T>(
   auth: AuthService,
   url: string,
   init: RequestInit,
-  key: string,
+  key: string | null,
   fallback: string,
 ): Promise<Reply<T>> {
   try {
@@ -87,7 +90,7 @@ export async function apiRequest<T>(
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const body = (await response.json()) as Record<string, unknown>;
-    if (response.ok) return { ok: true, data: body[key] as T };
+    if (response.ok) return { ok: true, data: (key === null ? body : body[key]) as T };
 
     const message = response.status < 500 ? body['error'] : null;
     return { ok: false, message: typeof message === 'string' && message ? message : fallback };

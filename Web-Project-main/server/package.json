@@ -13,6 +13,7 @@
     "simulate-paid": "node src/scripts/simulatePaid.js",
     "backfill-subscriptions": "node src/scripts/backfillSubscriptions.js",
     "job": "node src/scripts/job.js",
+    "seed-history": "node src/scripts/seedHistory.js",
     "test": "node --test test/"
   },
   "dependencies": {
