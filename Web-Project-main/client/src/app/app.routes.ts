@@ -79,6 +79,10 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard('platform_admin')],
     children: [
       {
+        path: 'dashboard',
+        loadComponent: () => import('./admin-dashboard-page').then((m) => m.AdminDashboardPage),
+      },
+      {
         path: 'restaurants',
         loadComponent: () => import('./admin-restaurants-page').then((m) => m.AdminRestaurantsPage),
       },
@@ -87,7 +91,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./admin-subscriptions-page').then((m) => m.AdminSubscriptionsPage),
       },
-      { path: '', pathMatch: 'full', redirectTo: 'restaurants' },
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
   },
   { path: '**', component: ScanPrompt, canActivate: [lowercaseStaffUrl] },
