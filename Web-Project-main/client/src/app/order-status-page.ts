@@ -2,13 +2,16 @@ import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { EgpPipe } from './egp.pipe';
-import { FALLBACK_POLL_MS, Live, LiveFeed } from './live';
+import { Live, LiveFeed } from './live';
 import { LiveBadge } from './live-badge';
 import { OrderStatus, STATUS_LABELS, TrackedOrder, fetchOrder, tableOfOrder } from './order-api';
 import { OrderService } from './order.service';
 import { REDIRECT } from './redirect';
 import { tableLabel } from './table-label';
 
+/** Polling interval while the live connection is down. Shorter than the boards' 30 s:
+ *  a guest watching for the payment confirmation shouldn't wait long. */
+export const GUEST_FALLBACK_POLL_MS = 10_000;
 /** How long an order is seen waiting for payment before "Pay now" is offered. */
 export const PAY_NOW_AFTER_MS = 8000;
 
@@ -134,7 +137,7 @@ export class OrderStatusPage implements OnInit, OnDestroy {
   }
 
   // While live, the socket says when to refetch. Otherwise the next request is scheduled after
-  // the last one answers (every FALLBACK_POLL_MS), so slow requests never pile up.
+  // the last one answers (every GUEST_FALLBACK_POLL_MS), so slow requests never pile up.
   private async poll(run: number): Promise<void> {
     const token = this.t();
     if (!token) {
@@ -158,7 +161,7 @@ export class OrderStatusPage implements OnInit, OnDestroy {
         return;
       }
     }
-    if (this.live()?.state() !== 'live') this.timer = setTimeout(() => this.poll(run), FALLBACK_POLL_MS);
+    if (this.live()?.state() !== 'live') this.timer = setTimeout(() => this.poll(run), GUEST_FALLBACK_POLL_MS);
   }
 
   protected async payAgain(): Promise<void> {

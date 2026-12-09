@@ -1,9 +1,9 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { OrderStatus } from './order-api';
-import { FALLBACK_POLL_MS as POLL_MS, Live } from './live';
+import { FALLBACK_POLL_MS, Live } from './live';
 import { FakeLive } from './live.fake';
-import { OrderStatusPage, PAY_NOW_AFTER_MS } from './order-status-page';
+import { GUEST_FALLBACK_POLL_MS as POLL_MS, OrderStatusPage, PAY_NOW_AFTER_MS } from './order-status-page';
 import { REDIRECT } from './redirect';
 
 const order = (status: OrderStatus) => ({
@@ -74,7 +74,9 @@ describe('OrderStatusPage', () => {
     }
   });
 
-  it('without a live connection, polls every 30 seconds, follows the steps and stops once served', async () => {
+  it('without a live connection, polls every 10 seconds (boards: 30), follows the steps and stops once served', async () => {
+    expect(POLL_MS).toBe(10_000);
+    expect(FALLBACK_POLL_MS).toBe(30_000);
     const fetchSpy = server('paid', 'preparing', 'ready', 'served');
     await render();
     expect(current()).toBe('Paid');
