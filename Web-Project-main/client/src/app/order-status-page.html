@@ -7,6 +7,9 @@
     @if (order(); as o) {
       <span class="table-chip">{{ label(o.table.number) }}</span>
     }
+    @if (live(); as feed) {
+      <app-live-badge [state]="feed.state()" />
+    }
   </div>
 </header>
 

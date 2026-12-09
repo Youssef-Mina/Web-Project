@@ -1,7 +1,9 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Chime } from './chime';
-import { BOARD_POLL_MS, KitchenBoard } from './kitchen-board';
+import { KitchenBoard } from './kitchen-board';
+import { FALLBACK_POLL_MS, Live } from './live';
+import { FakeLive } from './live.fake';
 import { StaffOrder } from './staff-order-api';
 
 const order = (id: string, status: StaffOrder['status'], minutesAgo: number): StaffOrder => ({
@@ -20,14 +22,16 @@ describe('KitchenBoard', () => {
   let orders: StaffOrder[];
   let patchStatus: number;
   let chime: { enable: ReturnType<typeof vi.fn>; play: ReturnType<typeof vi.fn> };
+  let live: FakeLive;
 
   beforeEach(() => {
     vi.useFakeTimers();
     orders = [];
     patchStatus = 200;
     chime = { enable: vi.fn(async () => true), play: vi.fn() };
+    live = new FakeLive();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: Chime, useValue: chime }],
+      providers: [provideRouter([]), { provide: Chime, useValue: chime }, { provide: Live, useValue: live }],
     });
   });
   afterEach(() => {
@@ -77,16 +81,56 @@ describe('KitchenBoard', () => {
     }
   });
 
-  it('polls every 5 seconds and stops when the page is left', async () => {
+  it('without a live connection, polls every 30 seconds and stops when the page is left', async () => {
     const fetchSpy = server();
     await render();
-    await wait(BOARD_POLL_MS - 1);
+    await wait(FALLBACK_POLL_MS - 1);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     await wait(1);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     fixture.destroy();
-    await vi.advanceTimersByTimeAsync(BOARD_POLL_MS * 3);
+    await vi.advanceTimersByTimeAsync(FALLBACK_POLL_MS * 3);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('while live: refetches at once on an update, never polls, and shows Live', async () => {
+    const fetchSpy = server();
+    await render();
+    expect(live.opened).toEqual([{ namespace: 'staff' }]);
+    expect(root().querySelector('[role="status"]')?.textContent).toContain('Connecting…');
+
+    live.connect(); // a (re)connect catches up once
+    await wait(0);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(root().textContent).toContain('Live');
+
+    await wait(FALLBACK_POLL_MS * 3);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    orders = [order('9', 'paid', 0)];
+    live.push({ orderId: '9', status: 'paid', at: new Date().toISOString() });
+    await wait(0);
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(tables(0)).toEqual(['9']);
+    expect(chime.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('when the connection drops: says Reconnecting…, checks at once, then polls every 30 seconds', async () => {
+    const fetchSpy = server();
+    await render();
+    live.connect();
+    await wait(0);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    live.drop();
+    await wait(0);
+    expect(root().textContent).toContain('Reconnecting…');
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    await wait(FALLBACK_POLL_MS);
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+
+    fixture.destroy();
+    expect(live.closed).toBe(1);
   });
 
   it('highlights and chimes once for a new ticket, not for ones already there', async () => {
@@ -97,8 +141,7 @@ describe('KitchenBoard', () => {
     expect(root().querySelector('.fresh')).toBeNull();
 
     orders = [...orders, order('2', 'paid', 0)];
-    await wait(BOARD_POLL_MS);
-    await wait(BOARD_POLL_MS);
+    await wait(FALLBACK_POLL_MS);
     expect(chime.play).toHaveBeenCalledTimes(1);
     expect(root().querySelector('.fresh .table b')?.textContent?.trim()).toBe('2');
   });
@@ -147,7 +190,7 @@ describe('KitchenBoard', () => {
     orders = [order('1', 'paid', 6)];
     await render();
     fetchSpy.mockRejectedValue(new Error('offline'));
-    await wait(BOARD_POLL_MS);
+    await wait(FALLBACK_POLL_MS);
     expect(tables(0)).toEqual(['1']);
     expect(root().textContent).toContain('Can’t reach the server');
   });

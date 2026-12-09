@@ -1,5 +1,6 @@
 <header>
   <h1>{{ auth.restaurantName() ?? 'Kitchen' }}</h1>
+  <app-live-badge [state]="live()?.state() ?? 'connecting'" />
   @if (soundOn()) {
     <span class="sound">Sound on</span>
   } @else {
