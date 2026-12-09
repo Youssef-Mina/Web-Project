@@ -6,6 +6,8 @@ const mongoose = require("mongoose");
 const Restaurant = require("../models/Restaurant");
 const Subscription = require("../models/Subscription"); // also used by populate() below
 const User = require("../models/User");
+const Order = require("../models/Order"); // used by populate() below
+const Payment = require("../models/Payment");
 const { auth, requireRole } = require("../middleware/auth");
 const { InputError, cleanText, cleanBoolean } = require("../services/input");
 
@@ -216,6 +218,52 @@ router.patch("/users/:id", async (req, res, next) => {
     if (changes.password !== undefined) user.password = changes.password;
     await user.save();
     res.json({ user: userReply(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- dashboard and payments ----------------------------------------------------
+
+// GET /api/admin/dashboard -> { needsRefund: <number of payments flagged needsRefund> }
+router.get("/dashboard", async (req, res, next) => {
+  try {
+    res.json({ needsRefund: await Payment.countDocuments({ needsRefund: true }) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const REFUND_REASONS = {
+  order_expired: "Order had expired",
+  order_already_paid: "Order was already paid"
+};
+
+// GET /api/admin/payments?needsRefund=true
+//   -> { payments: [{ _id, orderCode, restaurant: { _id, name } | null, amountPiastres, reason, needsRefund, receivedAt }] }
+// Newest first, at most 200. Without needsRefund=true it lists successful payments too.
+router.get("/payments", async (req, res, next) => {
+  try {
+    const { needsRefund } = req.query;
+    if (needsRefund !== undefined && needsRefund !== "true") {
+      return res.status(400).json({ error: "needsRefund can only be true" });
+    }
+    const payments = await Payment.find(needsRefund ? { needsRefund: true } : { success: true })
+      .populate("orderId", "shortCode")
+      .populate("restaurantId", "name")
+      .sort({ receivedAt: -1 })
+      .limit(200);
+    res.json({
+      payments: payments.map((p) => ({
+        _id: p._id,
+        orderCode: p.orderId?.shortCode ?? null,
+        restaurant: p.restaurantId ? { _id: p.restaurantId._id, name: p.restaurantId.name } : null,
+        amountPiastres: p.amountPiastres,
+        needsRefund: p.needsRefund === true,
+        reason: p.refundReason ? REFUND_REASONS[p.refundReason] : null,
+        receivedAt: p.receivedAt
+      }))
+    });
   } catch (err) {
     next(err);
   }

@@ -2,7 +2,8 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AdminRestaurant, AdminSubscription, AdminUser } from './admin-api';
+import { AdminPayment, AdminRestaurant, AdminSubscription, AdminUser } from './admin-api';
+import { AdminDashboardPage } from './admin-dashboard-page';
 import { AdminRestaurantsPage } from './admin-restaurants-page';
 import { AdminSubscriptionsPage, toPiastres } from './admin-subscriptions-page';
 import { AuthService } from './auth.service';
@@ -32,6 +33,16 @@ const manager: AdminUser = {
   active: true,
 };
 
+const refund: AdminPayment = {
+  _id: 'p1',
+  orderCode: 'AB23',
+  restaurant: { _id: 'r1', name: 'Nile Café' },
+  amountPiastres: 4500,
+  needsRefund: true,
+  reason: 'Order had expired',
+  receivedAt: '2027-01-31T14:30:00.000Z',
+};
+
 @Component({ template: '' })
 class Blank {}
 
@@ -47,6 +58,7 @@ beforeEach(() => {
     providers: [
       provideRouter([
         { path: 'login', component: Blank },
+        { path: 'admin/dashboard', component: AdminDashboardPage },
         { path: 'admin/restaurants', component: AdminRestaurantsPage },
         { path: 'admin/subscriptions', component: AdminSubscriptionsPage },
       ]),
@@ -57,6 +69,9 @@ beforeEach(() => {
     const method = init?.method ?? 'GET';
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
     if (method === 'GET') {
+      if (url === '/api/admin/dashboard') return json({ needsRefund: 1 });
+      if (url === '/api/admin/payments?needsRefund=true') return json({ payments: [refund] });
+      if (url === '/api/admin/payments') return json({ payments: [refund, { ...refund, _id: 'p2', orderCode: 'ZZ99', needsRefund: false, reason: null }] });
       if (url === '/api/admin/restaurants') return json({ restaurants: [restaurant] });
       if (url === '/api/admin/restaurants/r1/users') return json({ users: [manager] });
       if (url === '/api/admin/subscriptions') {
@@ -280,5 +295,27 @@ describe('admin subscriptions', () => {
     for (const bad of ['', '-1', '1,500', '1.234', '1000000.01', 'abc']) {
       expect(toPiastres(bad)).toBeNull();
     }
+  });
+});
+
+describe('admin dashboard', () => {
+  beforeEach(() => open('/admin/dashboard'));
+
+  it('shows the Needs refund count and lists the flagged payments', () => {
+    expect(find('.tile-count').textContent).toBe('1');
+    const row = find('tbody tr').textContent!.replace(/\s+/g, ' ');
+    for (const part of ['AB23', 'Nile Café', 'EGP', '45.00', 'Order had expired']) {
+      expect(row).toContain(part);
+    }
+    expect(root().querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('the filter switches between flagged and recent payments', async () => {
+    find<HTMLButtonElement>('.tile:last-child').click();
+    await settle();
+    expect(root().querySelectorAll('tbody tr').length).toBe(2);
+    find<HTMLButtonElement>('.tile:first-child').click();
+    await settle();
+    expect(root().querySelectorAll('tbody tr').length).toBe(1);
   });
 });
