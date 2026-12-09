@@ -50,6 +50,18 @@ export interface NewManager {
   password: string;
 }
 
+/** A successful payment. needsRefund: the money was taken but couldn't pay for its order. */
+export interface AdminPayment {
+  _id: string;
+  orderCode: string | null;
+  restaurant: { _id: string; name: string } | null;
+  amountPiastres: number;
+  needsRefund: boolean;
+  /** Why it needs a refund, in words; null if it doesn't. */
+  reason: string | null;
+  receivedAt: string;
+}
+
 export type SubscriptionChanges = Partial<Omit<Subscription, '_id'>>;
 
 const dayFormat = new Intl.DateTimeFormat('en-GB', {
@@ -91,6 +103,15 @@ export class AdminApi {
   /** A new password or a deactivation signs the user out everywhere. */
   updateUser(id: string, fields: { password?: string; active?: boolean }) {
     return this.save<AdminUser>('PATCH', `/users/${id}`, fields, 'user');
+  }
+
+  /** Number of payments flagged needsRefund. */
+  needsRefundCount() {
+    return this.get<number>('/dashboard', 'needsRefund');
+  }
+
+  payments(needsRefundOnly: boolean) {
+    return this.get<AdminPayment[]>(`/payments${needsRefundOnly ? '?needsRefund=true' : ''}`, 'payments');
   }
 
   subscriptions() {

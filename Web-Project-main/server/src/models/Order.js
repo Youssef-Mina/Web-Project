@@ -1,7 +1,8 @@
 const crypto = require("crypto");
 const mongoose = require("mongoose");
 
-// "expired": never paid, and the expire-orders job closed it (src/jobs/expireOrders.js).
+// "expired": never paid; the expire-orders job closed it after 2 hours in pending_payment or
+// payment_failed (src/jobs/expireOrders.js).
 const STATUSES = ["pending_payment", "payment_failed", "paid", "preparing", "ready", "served", "refunded", "expired"];
 
 // No 0/O or 1/I, so staff and guests can read the code out loud without mix-ups.
@@ -128,7 +129,7 @@ orderSchema.index(
 orderSchema.index({ "paymentAttempts.paymobOrderId": 1 });
 orderSchema.index({ paymobOrderId: 1 }, { sparse: true });
 // The expire-orders job: unpaid orders by when they last changed.
-orderSchema.index({ updatedAt: 1 }, { partialFilterExpression: { status: "pending_payment" } });
+orderSchema.index({ status: 1, updatedAt: 1 });
 
 const Order = mongoose.model("Order", orderSchema);
 Order.STATUSES = STATUSES;

@@ -13,6 +13,7 @@ export class AdminShell extends ManagerShell {
   protected override readonly menuLabel = 'Admin pages';
   protected override readonly fallbackName = 'Platform admin';
   protected override readonly pages = [
+    { path: '/admin/dashboard', label: 'Dashboard' },
     { path: '/admin/restaurants', label: 'Restaurants' },
     { path: '/admin/subscriptions', label: 'Subscriptions' },
   ];

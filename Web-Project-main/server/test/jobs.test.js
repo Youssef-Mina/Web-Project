@@ -118,10 +118,41 @@ test("expire-orders: pending_payment untouched for over 2 hours -> expired, newe
   assert.deepEqual(liveOrders, [{ id: String(stale._id), status: "expired" }]);
 });
 
-test("expire-orders: never touches payment_failed, paid or later orders, however old", async () => {
+test("expire-orders: payment_failed follows the same 2-hour rule", async () => {
+  const stale = await makeOrder("payment_failed", ago(2 * HOUR + 1000));
+  const recent = await makeOrder("payment_failed", ago(2 * HOUR - 1000));
+  const lines = [];
+  const { result } = await runJob("expire-orders", { now: NOW, log: (line) => lines.push(line) });
+  assert.equal(result.expired, 1);
+  assert.equal(await statusOf(stale), "expired");
+  assert.equal(await statusOf(recent), "payment_failed");
+  assert.ok(lines.some((line) => line.includes("payment_failed -> expired")));
+  assert.deepEqual(liveOrders, [{ id: String(stale._id), status: "expired" }]);
+});
+
+test("expire-orders: a late success after a failed, expired order is flagged for refund", async () => {
+  const order = await makeOrder("pending_payment", NOW);
+  await request(app).post(`/api/public/orders/${order._id}/pay`).send({ trackingToken: order.trackingToken });
+  const attempt = (await Order.findById(order._id)).paymentAttempts.at(-1);
+  const send = (body) => request(app).post("/api/payments/paymob/callback")
+    .query({ hmac: paymob.sign(paymob.callbackHmacString(body.obj)) }).send(body);
+  await send(fakeTransaction({ id: 990010, paymobOrderId: attempt.paymobOrderId, reference: attempt.reference, amountPiastres: 1500, success: false }));
+  assert.equal(await statusOf(order), "payment_failed");
+  await setUpdatedAt(order, ago(3 * HOUR));
+  await expireNow();
+  assert.equal(await statusOf(order), "expired");
+
+  await send(fakeTransaction({ id: 990011, paymobOrderId: attempt.paymobOrderId, reference: attempt.reference, amountPiastres: 1500 }));
+  assert.equal(await statusOf(order), "expired");
+  const flagged = await Payment.find({ orderId: order._id, needsRefund: true });
+  assert.equal(flagged.length, 1);
+  assert.equal(flagged[0].refundReason, "order_expired");
+});
+
+test("expire-orders: never touches paid or later orders, however old", async () => {
   const old = ago(30 * DAY);
   const others = [];
-  for (const status of ["payment_failed", "paid", "preparing", "ready", "served", "refunded"]) {
+  for (const status of ["paid", "preparing", "ready", "served", "refunded"]) {
     others.push(await makeOrder(status, old));
   }
   const { result } = await expireNow();
