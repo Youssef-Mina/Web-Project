@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AdminPayment, AdminRestaurant, AdminSubscription, AdminUser } from './admin-api';
-import { AdminDashboardPage } from './admin-dashboard-page';
+import { AdminRefundsPage } from './admin-refunds-page';
+import { AdminShell } from './admin-shell';
 import { AdminRestaurantsPage } from './admin-restaurants-page';
 import { AdminSubscriptionsPage, toPiastres } from './admin-subscriptions-page';
 import { AuthService } from './auth.service';
@@ -40,6 +41,8 @@ const refund: AdminPayment = {
   amountPiastres: 4500,
   needsRefund: true,
   reason: 'Order had expired',
+  refundNote: null,
+  refundedAt: null,
   receivedAt: '2027-01-31T14:30:00.000Z',
 };
 
@@ -58,7 +61,8 @@ beforeEach(() => {
     providers: [
       provideRouter([
         { path: 'login', component: Blank },
-        { path: 'admin/dashboard', component: AdminDashboardPage },
+        { path: 'admin/refunds', component: AdminRefundsPage },
+        { path: 'shell', component: AdminShell, children: [{ path: 'refunds', component: AdminRefundsPage }] },
         { path: 'admin/restaurants', component: AdminRestaurantsPage },
         { path: 'admin/subscriptions', component: AdminSubscriptionsPage },
       ]),
@@ -69,7 +73,7 @@ beforeEach(() => {
     const method = init?.method ?? 'GET';
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
     if (method === 'GET') {
-      if (url === '/api/admin/dashboard') return json({ needsRefund: 1 });
+      if (url === '/api/admin/payments/summary') return json({ needsRefund: 1 });
       if (url === '/api/admin/payments?needsRefund=true') return json({ payments: [refund] });
       if (url === '/api/admin/payments') return json({ payments: [refund, { ...refund, _id: 'p2', orderCode: 'ZZ99', needsRefund: false, reason: null }] });
       if (url === '/api/admin/restaurants') return json({ restaurants: [restaurant] });
@@ -93,6 +97,9 @@ beforeEach(() => {
     if (url.startsWith('/api/admin/users/')) {
       const { password: _, ...fields } = body;
       return json({ user: { ...manager, ...fields } });
+    }
+    if (url.startsWith('/api/admin/payments/')) {
+      return json({ payment: { ...refund, needsRefund: false, refundNote: body.refundNote, refundedAt: 'now' } });
     }
     if (url.startsWith('/api/admin/subscriptions/')) {
       return json({ subscription: { ...subscription, ...body } });
@@ -298,8 +305,8 @@ describe('admin subscriptions', () => {
   });
 });
 
-describe('admin dashboard', () => {
-  beforeEach(() => open('/admin/dashboard'));
+describe('admin refunds', () => {
+  beforeEach(() => open('/admin/refunds'));
 
   it('shows the Needs refund count and lists the flagged payments', () => {
     expect(find('.tile-count').textContent).toBe('1');
@@ -317,5 +324,26 @@ describe('admin dashboard', () => {
     find<HTMLButtonElement>('.tile:first-child').click();
     await settle();
     expect(root().querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('Mark refunded needs a note, sends it, and takes the payment off the list', async () => {
+    await click('Mark order AB23 refunded');
+    await submit('form.mark');
+    expect(sent).toEqual([]);
+    expect(text()).toContain('Write a short note');
+
+    await type('#refund-note', 'Paymob refund 123');
+    await submit('form.mark');
+    expect(sent).toEqual([['PATCH', '/api/admin/payments/p1', { needsRefund: false, refundNote: 'Paymob refund 123' }]]);
+    expect(root().querySelectorAll('tbody tr').length).toBe(0);
+    expect(text()).toContain('No refunds needed.');
+  });
+});
+
+describe('admin menu', () => {
+  it('has a Refunds item with the Needs refund count, and the landing page stays Restaurants', async () => {
+    await open('/shell/refunds');
+    expect(find('nav a[href="/admin/refunds"] .badge').textContent).toContain('1');
+    expect(find('nav').textContent).not.toContain('Dashboard');
   });
 });

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { AuthService, Role } from './auth.service';
 import { LOAD_ERROR, SAVE_ERROR, apiRequest, jsonBody } from './manager-api';
 
@@ -59,6 +59,9 @@ export interface AdminPayment {
   needsRefund: boolean;
   /** Why it needs a refund, in words; null if it doesn't. */
   reason: string | null;
+  /** The note an admin left when marking it refunded. */
+  refundNote: string | null;
+  refundedAt: string | null;
   receivedAt: string;
 }
 
@@ -105,9 +108,19 @@ export class AdminApi {
     return this.save<AdminUser>('PATCH', `/users/${id}`, fields, 'user');
   }
 
-  /** Number of payments flagged needsRefund. */
-  needsRefundCount() {
-    return this.get<number>('/dashboard', 'needsRefund');
+  /** Payments flagged needsRefund, for the menu badge; null until first loaded. */
+  readonly needsRefund = signal<number | null>(null);
+
+  /** Loads the count into needsRefund too. */
+  async needsRefundCount() {
+    const reply = await this.get<number>('/payments/summary', 'needsRefund');
+    if (reply.ok) this.needsRefund.set(reply.data);
+    return reply;
+  }
+
+  /** After refunding in Paymob. The note is kept with who marked it and when. */
+  markRefunded(id: string, refundNote: string) {
+    return this.save<AdminPayment>('PATCH', `/payments/${id}`, { needsRefund: false, refundNote }, 'payment');
   }
 
   payments(needsRefundOnly: boolean) {

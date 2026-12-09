@@ -24,3 +24,12 @@ tbody th, tbody td { border-top: 1px solid var(--line); }
   td[data-label]::before { content: attr(data-label); color: var(--quiet); }
   tbody tr { padding-bottom: 8px; }
 }
+.act { text-align: right; }
+.editor td { background: var(--mist); }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+form.mark { display: grid; grid-template-columns: minmax(200px, 1fr) auto; align-items: end; gap: 14px; }
+@media (max-width: 999px) {
+  .act { padding-bottom: 8px; }
+  .editor td { padding-block: 14px; }
+  form.mark { grid-template-columns: 1fr; }
+}

@@ -21,7 +21,11 @@ const paymentSchema = new mongoose.Schema(
     // A verified, successful charge that could not pay for its order (the order had expired,
     // or was already paid): the money was taken, so it must be refunded by hand in Paymob.
     needsRefund: { type: Boolean },
-    refundReason: { type: String, enum: ["order_expired", "order_already_paid"] }
+    refundReason: { type: String, enum: ["order_expired", "order_already_paid"] },
+    // Set when an admin marks it refunded (after refunding in Paymob): needsRefund goes false.
+    refundNote: { type: String, trim: true, maxlength: 200 },
+    refundedAt: { type: Date },
+    refundedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" }
   },
   { timestamps: true }
 );
