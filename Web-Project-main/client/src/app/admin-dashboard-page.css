@@ -1,0 +1,41 @@
+/* The admin dashboard: month picker, summary tiles, and chart cards. Phone first. */
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+.picker { flex: 0 1 240px; }
+.top + .quiet { margin-top: 6px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.tiles { display: grid; gap: 12px; margin: 0;
+  padding: 0; list-style: none; }
+.tiles li { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line);
+  border-radius: 12px; background: #fff; container-type: inline-size; }
+.tile-label { color: var(--quiet); font-size: 0.9rem; font-weight: 600; }
+/* Shrinks with the tile so "EGP 43,920.00" stays on one line; a longer amount wraps after "EGP". */
+.tile-value { font-size: clamp(1.1rem, 12cqi, 1.45rem); font-variant-numeric: tabular-nums; }
+.change { color: var(--quiet); font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.change[data-direction="up"] { color: var(--nile); }
+.change[data-direction="up"] > [aria-hidden]::before { content: "▲ "; }
+.change[data-direction="down"] { color: var(--sold-out); }
+.change[data-direction="down"] > [aria-hidden]::before { content: "▼ "; }
+.tile-note { color: var(--quiet); font-size: 0.8rem; }
+
+.card { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.card h2 { margin-bottom: 12px; }
+.lead { margin-bottom: 12px; color: var(--quiet); }
+.pair { display: grid; gap: 0 20px; }
+
+details { margin-top: 16px; }
+summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--nile); font-weight: 600;
+  cursor: pointer; }
+table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 0.95rem; }
+th, td { padding: 8px; border-top: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+thead th { border-top: 0; color: var(--quiet); font-size: 0.85rem; }
+tbody th { font-weight: 400; }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+
+@media (min-width: 560px) {
+  .tiles { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
+}
+@media (min-width: 1200px) {
+  .pair { grid-template-columns: 1fr 1fr; align-items: start; }
+  .card { padding: 20px 24px; }
+}

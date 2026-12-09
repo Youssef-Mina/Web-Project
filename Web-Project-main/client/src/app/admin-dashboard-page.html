@@ -1,0 +1,164 @@
+<div class="top">
+  <h1>Dashboard</h1>
+  <div class="picker">
+    <label for="dash-month">Month</label>
+    <select id="dash-month" (change)="pick($event)">
+      @for (m of months; track m) {
+        <option [value]="m" [selected]="m === month()">{{ monthLabel(m) }}</option>
+      }
+    </select>
+  </div>
+</div>
+<p class="quiet">All restaurants, Cairo time. Changes compare with the month before.</p>
+
+<!-- Summary tiles -->
+<section aria-labelledby="dash-summary">
+  <h2 id="dash-summary" class="hidden">Summary for {{ monthName() }}</h2>
+  @if (summary(); as s) {
+    @if (s.state === 'loading') {
+      <p class="empty" role="status">Loading the summary…</p>
+    } @else if (s.state === 'error') {
+      <div class="load-error" role="alert">
+        <p class="alert">{{ s.message }}</p>
+        <button type="button" (click)="loadSummary()">Try again</button>
+      </div>
+    } @else {
+      <ul class="tiles">
+        @for (tile of tiles(); track tile.field) {
+          <li>
+            <span class="tile-label">{{ tile.label }}</span>
+            <strong class="tile-value">{{ tile.value }}</strong>
+            <span class="change" [attr.data-direction]="tile.change.direction">
+              <span aria-hidden="true">{{ tile.change.text }}</span>
+              <span class="hidden">{{ tile.change.spoken }}</span>
+            </span>
+            @if (tile.note) {
+              <span class="tile-note">{{ tile.note }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>
+
+<!-- Daily sales -->
+<section class="card" aria-labelledby="dash-daily">
+  <h2 id="dash-daily">Daily sales</h2>
+  @if (daily(); as d) {
+    @if (d.state === 'loading') {
+      <p class="empty" role="status">Loading daily sales…</p>
+    } @else if (d.state === 'error') {
+      <div class="load-error" role="alert">
+        <p class="alert">{{ d.message }}</p>
+        <button type="button" (click)="loadDaily()">Try again</button>
+      </div>
+    } @else if (!dailySummary()) {
+      <p class="empty">No paid orders in {{ monthName() }}.</p>
+    } @else {
+      <p class="lead">{{ dailySummary() }}</p>
+      <app-line-chart [days]="d.data" />
+      <details>
+        <summary>Table view</summary>
+        <table>
+          <caption class="hidden">Daily sales, {{ monthName() }}</caption>
+          <thead>
+            <tr><th scope="col">Day</th><th scope="col" class="num">Sales</th><th scope="col" class="num">Paid orders</th></tr>
+          </thead>
+          <tbody>
+            @for (day of d.data; track day.day) {
+              <tr>
+                <th scope="row">{{ day.day }}</th>
+                <td class="num">{{ day.salesPiastres | egp }}</td>
+                <td class="num">{{ day.paidOrders }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    }
+  }
+</section>
+
+<div class="pair">
+  <!-- Sales by restaurant -->
+  <section class="card" aria-labelledby="dash-restaurants">
+    <h2 id="dash-restaurants">Sales by restaurant</h2>
+    @if (restaurants(); as r) {
+      @if (r.state === 'loading') {
+        <p class="empty" role="status">Loading sales by restaurant…</p>
+      } @else if (r.state === 'error') {
+        <div class="load-error" role="alert">
+          <p class="alert">{{ r.message }}</p>
+          <button type="button" (click)="loadRestaurants()">Try again</button>
+        </div>
+      } @else if (!r.data.length) {
+        <p class="empty">No restaurant had a sale in {{ monthName() }}.</p>
+      } @else {
+        <app-bar-list [bars]="restaurantBars()" />
+        <details>
+          <summary>Table view</summary>
+          <table>
+            <caption class="hidden">Sales by restaurant, {{ monthName() }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Restaurant</th>
+                <th scope="col" class="num">Sales</th>
+                <th scope="col" class="num">Paid orders</th>
+                <th scope="col" class="num">Average order</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of r.data; track row.restaurantId) {
+                <tr>
+                  <th scope="row">{{ row.name }}</th>
+                  <td class="num">{{ row.salesPiastres | egp }}</td>
+                  <td class="num">{{ row.paidOrders }}</td>
+                  <td class="num">{{ row.averageOrderPiastres | egp }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      }
+    }
+  </section>
+
+  <!-- Orders by status -->
+  <section class="card" aria-labelledby="dash-statuses">
+    <h2 id="dash-statuses">Orders by status</h2>
+    @if (statuses(); as s) {
+      @if (s.state === 'loading') {
+        <p class="empty" role="status">Loading orders by status…</p>
+      } @else if (s.state === 'error') {
+        <div class="load-error" role="alert">
+          <p class="alert">{{ s.message }}</p>
+          <button type="button" (click)="loadStatuses()">Try again</button>
+        </div>
+      } @else if (!totalOrders()) {
+        <p class="empty">No orders were placed in {{ monthName() }}.</p>
+      } @else {
+        <p class="lead">{{ orders(totalOrders()) }} placed in {{ monthName() }}, paid or not.</p>
+        <app-bar-list [bars]="statusBars()" />
+        <details>
+          <summary>Table view</summary>
+          <table>
+            <caption class="hidden">Orders by status, {{ monthName() }}</caption>
+            <thead>
+              <tr><th scope="col">Status</th><th scope="col" class="num">Orders</th><th scope="col" class="num">Share</th></tr>
+            </thead>
+            <tbody>
+              @for (bar of statusBars(); track bar.key) {
+                <tr>
+                  <th scope="row">{{ bar.label }}</th>
+                  <td class="num">{{ bar.value }}</td>
+                  <td class="num">{{ ((bar.value / totalOrders()) * 100).toFixed(0) }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      }
+    }
+  </section>
+</div>
