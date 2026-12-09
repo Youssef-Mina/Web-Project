@@ -15,26 +15,29 @@
     Sorry, {{ soldOut().join(', ') }} {{ soldOut().length === 1 ? 'is' : 'are' }} no longer available.
     New total: {{ cart.subtotalPiastres() | egp }}.
     @if (cart.lines().length) {
-      Tap Place order to send the rest.
+      Tap Pay to send the rest.
     }
   </p>
 }
 
 @if (placed(); as order) {
-  <main class="empty-state">
-    <p class="confirmation" role="status">
-      Order {{ order.shortCode }} created. Pay to send it to the kitchen.
-    </p>
-    <a [routerLink]="['/orders', order.orderId]" [queryParams]="{ t: order.trackingToken }">
-      Track this order
-    </a>
-    <a [routerLink]="['/t', qrToken(), 'menu']">Back to menu</a>
-  </main>
+  @if (error()) {
+    <main class="empty-state failed">
+      <div class="x-disc" aria-hidden="true">&#10005;</div>
+      <h2>Payment didn't go through</h2>
+      <p class="alert error-alert" role="alert">{{ error() }}</p>
+      <p>Your order is saved. Nothing was charged.</p>
+      <div class="saved"><span>Order {{ order.shortCode }}</span><b>{{ order.totalPiastres | egp }}</b></div>
+      <a [routerLink]="['/orders', order.orderId]" [queryParams]="{ t: order.trackingToken }">Track this order</a>
+    </main>
+  } @else {
+    <main class="empty-state">
+      <p class="confirmation" role="status">Order {{ order.shortCode }} created.</p>
+      <a [routerLink]="['/orders', order.orderId]" [queryParams]="{ t: order.trackingToken }">Track this order</a>
+    </main>
+  }
 
   <div class="place-order-dock">
-    @if (error()) {
-      <p class="alert error-alert" role="alert">{{ error() }}</p>
-    }
     <button
       type="button"
       class="place-order-btn pay-btn"
@@ -46,7 +49,7 @@
         <span class="spinner" aria-hidden="true"></span>
         Opening payment…
       } @else {
-        Pay {{ order.totalPiastres | egp }} by card
+        {{ error() ? 'Try again' : 'Pay ' + (order.totalPiastres | egp) }}
       }
     </button>
   </div>
@@ -132,7 +135,7 @@
         <span class="spinner" aria-hidden="true"></span>
         Sending order…
       } @else {
-        {{ error() ? 'Try again' : 'Place order' }}
+        {{ error() ? 'Try again' : 'Pay ' + (cart.subtotalPiastres() | egp) }}
       }
     </button>
   </div>
