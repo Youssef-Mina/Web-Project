@@ -1,4 +1,4 @@
-// GET /api/admin/analytics/... for the admin dashboard. Mounted inside routes/admin.js,
+// GET /api/v1/admin/analytics/... for the admin dashboard. Mounted inside routes/admin.js,
 // after its platform_admin check. All figures are across every restaurant.
 const express = require("express");
 const analytics = require("../services/analytics");

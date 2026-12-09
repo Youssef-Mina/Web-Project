@@ -1,4 +1,4 @@
-// npm test â€” GET /api/admin/orders and GET /api/manager/orders: pagination and filters.
+// npm test â€” GET /api/v1/admin/orders and GET /api/v1/manager/orders: pagination and filters.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
@@ -25,7 +25,7 @@ let n = 0;
 
 async function loginAs(email) {
   const agent = request.agent(app);
-  const res = await agent.post("/api/auth/login").send({ email, password: PASSWORD });
+  const res = await agent.post("/api/v1/auth/login").send({ email, password: PASSWORD });
   assert.equal(res.status, 200, `login failed for ${email}`);
   return agent;
 }
@@ -71,8 +71,8 @@ async function order(restaurant, { status, totalPiastres, createdAt, shortCode, 
   return doc._id;
 }
 
-const adminGet = (query = "") => admin.get(`/api/admin/orders${query}`);
-const managerGet = (query = "") => manager.get(`/api/manager/orders${query}`);
+const adminGet = (query = "") => admin.get(`/api/v1/admin/orders${query}`);
+const managerGet = (query = "") => manager.get(`/api/v1/manager/orders${query}`);
 const codes = (res) => res.body.items.map((o) => o.shortCode);
 const idSet = (res) => new Set(res.body.items.map((o) => o._id));
 
@@ -117,10 +117,10 @@ after(async () => {
 // ---- access --------------------------------------------------------------------
 
 test("each list needs its own role", async () => {
-  assert.equal((await request(app).get("/api/admin/orders")).status, 401);
-  assert.equal((await request(app).get("/api/manager/orders")).status, 401);
-  assert.equal((await manager.get("/api/admin/orders")).status, 403);
-  assert.equal((await admin.get("/api/manager/orders")).status, 403);
+  assert.equal((await request(app).get("/api/v1/admin/orders")).status, 401);
+  assert.equal((await request(app).get("/api/v1/manager/orders")).status, 401);
+  assert.equal((await manager.get("/api/v1/admin/orders")).status, 403);
+  assert.equal((await admin.get("/api/v1/manager/orders")).status, 403);
 });
 
 // ---- pagination ----------------------------------------------------------------

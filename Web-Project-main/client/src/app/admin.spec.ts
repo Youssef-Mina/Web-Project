@@ -73,12 +73,12 @@ beforeEach(() => {
     const method = init?.method ?? 'GET';
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
     if (method === 'GET') {
-      if (url === '/api/admin/payments/summary') return json({ needsRefund: 1 });
-      if (url === '/api/admin/payments?needsRefund=true') return json({ payments: [refund] });
-      if (url === '/api/admin/payments') return json({ payments: [refund, { ...refund, _id: 'p2', orderCode: 'ZZ99', needsRefund: false, reason: null }] });
-      if (url === '/api/admin/restaurants') return json({ restaurants: [restaurant] });
-      if (url === '/api/admin/restaurants/r1/users') return json({ users: [manager] });
-      if (url === '/api/admin/subscriptions') {
+      if (url === '/api/v1/admin/payments/summary') return json({ needsRefund: 1 });
+      if (url === '/api/v1/admin/payments?needsRefund=true') return json({ payments: [refund] });
+      if (url === '/api/v1/admin/payments') return json({ payments: [refund, { ...refund, _id: 'p2', orderCode: 'ZZ99', needsRefund: false, reason: null }] });
+      if (url === '/api/v1/admin/restaurants') return json({ restaurants: [restaurant] });
+      if (url === '/api/v1/admin/restaurants/r1/users') return json({ users: [manager] });
+      if (url === '/api/v1/admin/subscriptions') {
         const row: AdminSubscription = {
           ...subscription,
           restaurant: { name: 'Nile Café', slug: 'nile-cafe', status: 'active' },
@@ -94,14 +94,14 @@ beforeEach(() => {
       const { password: _, ...fields } = body;
       return json({ user: { ...manager, _id: 'u2', ...fields } }, 201);
     }
-    if (url.startsWith('/api/admin/users/')) {
+    if (url.startsWith('/api/v1/admin/users/')) {
       const { password: _, ...fields } = body;
       return json({ user: { ...manager, ...fields } });
     }
-    if (url.startsWith('/api/admin/payments/')) {
+    if (url.startsWith('/api/v1/admin/payments/')) {
       return json({ payment: { ...refund, needsRefund: false, refundNote: body.refundNote, refundedAt: 'now' } });
     }
-    if (url.startsWith('/api/admin/subscriptions/')) {
+    if (url.startsWith('/api/v1/admin/subscriptions/')) {
       return json({ subscription: { ...subscription, ...body } });
     }
     const created = method === 'POST';
@@ -162,7 +162,7 @@ describe('admin restaurants', () => {
     await submit('.add-restaurant');
 
     expect(sent).toEqual([
-      ['POST', '/api/admin/restaurants', { name: 'Cairo Grill', slug: 'cairo-grill' }],
+      ['POST', '/api/v1/admin/restaurants', { name: 'Cairo Grill', slug: 'cairo-grill' }],
     ]);
     expect(text()).toContain('Cairo Grill added');
   });
@@ -203,8 +203,8 @@ describe('admin restaurants', () => {
     await settle();
 
     expect(sent).toEqual([
-      ['PATCH', '/api/admin/restaurants/r1', { status: 'suspended' }],
-      ['PATCH', '/api/admin/restaurants/r1', { status: 'active' }],
+      ['PATCH', '/api/v1/admin/restaurants/r1', { status: 'suspended' }],
+      ['PATCH', '/api/v1/admin/restaurants/r1', { status: 'active' }],
     ]);
   });
 
@@ -218,7 +218,7 @@ describe('admin restaurants', () => {
     expect(sent).toEqual([
       [
         'POST',
-        '/api/admin/restaurants/r1/managers',
+        '/api/v1/admin/restaurants/r1/managers',
         { name: 'Hany', email: 'hany@nile.test', password: 'temp-pass-123' },
       ],
     ]);
@@ -236,7 +236,7 @@ describe('admin restaurants', () => {
 
     find<HTMLInputElement>('#new-password').value = 'brand-new-pass';
     await submit('.reset');
-    expect(sent).toEqual([['PATCH', '/api/admin/users/u1', { password: 'brand-new-pass' }]]);
+    expect(sent).toEqual([['PATCH', '/api/v1/admin/users/u1', { password: 'brand-new-pass' }]]);
     expect(text()).toContain('Password changed for Mona');
   });
 
@@ -244,7 +244,7 @@ describe('admin restaurants', () => {
     await click('Accounts of Nile Café');
     await click('Deactivate Mona');
 
-    expect(sent).toEqual([['PATCH', '/api/admin/users/u1', { active: false }]]);
+    expect(sent).toEqual([['PATCH', '/api/v1/admin/users/u1', { active: false }]]);
     expect(text()).toContain('Deactivated');
   });
 });
@@ -269,7 +269,7 @@ describe('admin subscriptions', () => {
     expect(sent).toEqual([
       [
         'PATCH',
-        '/api/admin/subscriptions/s1',
+        '/api/v1/admin/subscriptions/s1',
         { plan: 'pro', pricePiastresPerMonth: 199990, status: 'past_due' },
       ],
     ]);
@@ -334,7 +334,7 @@ describe('admin refunds', () => {
 
     await type('#refund-note', 'Paymob refund 123');
     await submit('form.mark');
-    expect(sent).toEqual([['PATCH', '/api/admin/payments/p1', { needsRefund: false, refundNote: 'Paymob refund 123' }]]);
+    expect(sent).toEqual([['PATCH', '/api/v1/admin/payments/p1', { needsRefund: false, refundNote: 'Paymob refund 123' }]]);
     expect(root().querySelectorAll('tbody tr').length).toBe(0);
     expect(text()).toContain('No refunds needed.');
   });

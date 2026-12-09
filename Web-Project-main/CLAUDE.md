@@ -29,7 +29,7 @@ The git repo root holds one project folder, `Web-Project-main/`. The app lives t
 ## How code is written here (follows the CSC3101 lectures, weeks 6–9)
 
 - `server.js`: `require("dotenv").config(...)` first → `mongoose.connect` → then `app.listen`. Exit loudly on failure.
-- `app.js` order: middleware → routes (`express.Router()` per area) → `/api` 404 → central error handler LAST.
+- `app.js` order: middleware → routes (`express.Router()` per area, all under `/api/v1`) → `/api` 404 → central error handler LAST.
 - Async route handlers use `try { ... } catch (err) { next(err); }` (Express 4).
 - Every error response is `{ "error": "clear message" }`. Status codes: 200, 201, 400, 401, 403, 404, 409, 500.
 - REST: nouns in paths, method says the action. Validate input first; never trust `req.body`.
