@@ -106,7 +106,8 @@ test("manager -> 403 on every /api/admin route; no cookie -> 401", async () => {
     (a) => a.get(`/api/admin/restaurants/${nile._id}/users`),
     (a) => a.patch(`/api/admin/users/${nile._id}`).send({ active: false }),
     (a) => a.get("/api/admin/subscriptions"),
-    (a) => a.get("/api/admin/dashboard"),
+    (a) => a.get("/api/admin/payments/summary"),
+    (a) => a.patch(`/api/admin/payments/${nile._id}`).send({ needsRefund: false, refundNote: "x" }),
     (a) => a.get("/api/admin/payments?needsRefund=true"),
     (a) => a.patch(`/api/admin/subscriptions/${sub._id}`).send({ status: "active" })
   ];
@@ -287,8 +288,8 @@ test("a restaurant's users: only its own, no password hashes; unknown restaurant
   assert.equal((await admin.get("/api/admin/restaurants/not-an-id/users")).status, 404);
 });
 
-test("dashboard counts payments that need a refund; payments lists them with order code, restaurant, amount, reason", async () => {
-  assert.deepEqual((await admin.get("/api/admin/dashboard")).body, { needsRefund: 0 });
+test("refund summary counts payments that need a refund; payments lists them with order code, restaurant, amount, reason", async () => {
+  assert.deepEqual((await admin.get("/api/admin/payments/summary")).body, { needsRefund: 0 });
 
   const expired = await pendingOrder();
   const paid = await pendingOrder();
@@ -299,7 +300,7 @@ test("dashboard counts payments that need a refund; payments lists them with ord
   await row(expired, { needsRefund: true, refundReason: "order_expired" });
   await row(paid, { receivedAt: new Date(Date.now() - 1000) });
 
-  assert.deepEqual((await admin.get("/api/admin/dashboard")).body, { needsRefund: 1 });
+  assert.deepEqual((await admin.get("/api/admin/payments/summary")).body, { needsRefund: 1 });
 
   const flagged = await admin.get("/api/admin/payments?needsRefund=true");
   assert.equal(flagged.status, 200);
@@ -315,4 +316,34 @@ test("dashboard counts payments that need a refund; payments lists them with ord
   assert.equal(all.body.payments.length, 2);
   assert.equal(all.body.payments.filter((p) => p.needsRefund).length, 1);
   assert.equal((await admin.get("/api/admin/payments?needsRefund=false")).status, 400);
+});
+
+test("mark refunded: needs a note, records who and when, works once, and the count goes down", async () => {
+  const order = await pendingOrder();
+  const flagged = await Payment.create({
+    restaurantId: nile._id, orderId: order._id, paymobOrderId: "pm-refund", paymobTransactionId: "tx-refund",
+    amountPiastres: 1500, success: true, hmacValid: true, needsRefund: true, refundReason: "order_already_paid"
+  });
+  const before = (await admin.get("/api/admin/payments/summary")).body.needsRefund;
+  const url = `/api/admin/payments/${flagged._id}`;
+
+  assert.equal((await admin.patch(url).send({ needsRefund: false })).status, 400); // no note
+  assert.equal((await admin.patch(url).send({ needsRefund: false, refundNote: "  " })).status, 400);
+  assert.equal((await admin.patch(url).send({ needsRefund: true, refundNote: "x" })).status, 400);
+  assert.equal((await manager.patch(url).send({ needsRefund: false, refundNote: "x" })).status, 403);
+  assert.equal((await Payment.findById(flagged._id)).needsRefund, true);
+
+  const res = await admin.patch(url).send({ needsRefund: false, refundNote: "Refunded in Paymob, ref 123" });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.payment.needsRefund, false);
+  assert.equal(res.body.payment.refundNote, "Refunded in Paymob, ref 123");
+  const saved = await Payment.findById(flagged._id);
+  const adminUser = await User.findOne({ email: "admin@platform.test" });
+  assert.equal(String(saved.refundedBy), String(adminUser._id));
+  assert.ok(saved.refundedAt instanceof Date);
+  assert.equal((await admin.get("/api/admin/payments/summary")).body.needsRefund, before - 1);
+
+  assert.equal((await admin.patch(url).send({ needsRefund: false, refundNote: "again" })).status, 409);
+  assert.equal((await admin.patch(`/api/admin/payments/${new mongoose.Types.ObjectId()}`).send({ needsRefund: false, refundNote: "x" })).status, 404);
+  assert.equal((await admin.patch("/api/admin/payments/not-an-id").send({ needsRefund: false, refundNote: "x" })).status, 404);
 });
