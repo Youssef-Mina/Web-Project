@@ -1,7 +1,8 @@
 const crypto = require("crypto");
 const mongoose = require("mongoose");
 
-const STATUSES = ["pending_payment", "payment_failed", "paid", "preparing", "ready", "served", "refunded"];
+// "expired": never paid, and the expire-orders job closed it (src/jobs/expireOrders.js).
+const STATUSES = ["pending_payment", "payment_failed", "paid", "preparing", "ready", "served", "refunded", "expired"];
 
 // No 0/O or 1/I, so staff and guests can read the code out loud without mix-ups.
 const SHORT_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -85,6 +86,7 @@ const orderSchema = new mongoose.Schema(
     // Hidden by default: it opens this order's checkout.
     paymobClientSecret: { type: String, select: false },
     paidAt: { type: Date },
+    expiredAt: { type: Date },
     statusHistory: [
       {
         _id: false,
@@ -125,6 +127,8 @@ orderSchema.index(
 );
 orderSchema.index({ "paymentAttempts.paymobOrderId": 1 });
 orderSchema.index({ paymobOrderId: 1 }, { sparse: true });
+// The expire-orders job: unpaid orders by when they last changed.
+orderSchema.index({ updatedAt: 1 }, { partialFilterExpression: { status: "pending_payment" } });
 
 const Order = mongoose.model("Order", orderSchema);
 Order.STATUSES = STATUSES;

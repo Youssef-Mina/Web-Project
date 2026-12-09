@@ -12,6 +12,7 @@
     "create-admin": "node src/scripts/createAdmin.js",
     "simulate-paid": "node src/scripts/simulatePaid.js",
     "backfill-subscriptions": "node src/scripts/backfillSubscriptions.js",
+    "job": "node src/scripts/job.js",
     "test": "node --test test/"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.5.1",
     "multer": "^2.5.0",
+    "node-cron": "^4.6.0",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.4"
   },

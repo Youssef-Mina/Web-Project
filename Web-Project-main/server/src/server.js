@@ -6,6 +6,7 @@ const http = require("http");
 const mongoose = require("mongoose");
 const app = require("./app");
 const live = require("./services/live");
+const jobs = require("./jobs/scheduler");
 const { REQUIRED, checkEnv } = require("./config/env");
 
 const PORT = process.env.PORT || 3000;
@@ -28,6 +29,7 @@ async function start() {
     const server = http.createServer(app);
     live.attach(server);
     server.listen(PORT, () => console.log(`API and live updates on http://localhost:${PORT}`));
+    jobs.start(); // hourly expire-orders, nightly subscriptions (off in tests)
   } catch (err) {
     console.error("DB failed:", err.message);
     process.exit(1); // fail loudly

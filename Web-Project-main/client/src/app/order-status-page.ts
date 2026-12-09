@@ -17,7 +17,7 @@ export const PAY_NOW_AFTER_MS = 8000;
 
 const STEPS: OrderStatus[] = ['paid', 'preparing', 'ready', 'served'];
 // Nothing more will happen to these, so polling and the live connection stop.
-const FINAL: OrderStatus[] = ['served', 'refunded'];
+const FINAL: OrderStatus[] = ['served', 'refunded', 'expired'];
 
 @Component({
   selector: 'app-order-status-page',

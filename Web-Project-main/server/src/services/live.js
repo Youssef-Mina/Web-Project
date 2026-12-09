@@ -8,6 +8,8 @@
 //
 // Routes call orderUpdated(order) after an order's status changes. The event carries only
 // { orderId, status, at }: no items, prices, table or tokens. Boards refetch over REST.
+// The subscriptions job calls subscriptionUpdated(subscription): "subscription:updated"
+// { status, at } goes to that restaurant's staff only.
 const mongoose = require("mongoose");
 const { Server } = require("socket.io");
 const Order = require("../models/Order");
@@ -15,8 +17,9 @@ const { userFromToken, COOKIE_NAME } = require("../middleware/auth");
 const { isOwnOrigin } = require("../middleware/security");
 
 const EVENT = "order:updated";
+const SUBSCRIPTION_EVENT = "subscription:updated";
 // Statuses the boards and the guest page react to
-const LIVE_STATUSES = ["paid", "preparing", "ready", "served", "payment_failed", "refunded"];
+const LIVE_STATUSES = ["paid", "preparing", "ready", "served", "payment_failed", "refunded", "expired"];
 const STAFF_ROLES = ["manager", "kitchen", "waiter"];
 // Same shape as tracking tokens checked by GET /api/public/orders/:id
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
@@ -123,6 +126,19 @@ function orderUpdated(order) {
   }
 }
 
+// After the subscriptions job changes a restaurant's subscription. Never throws.
+function subscriptionUpdated(subscription) {
+  try {
+    if (!io || !subscription) return;
+    io.of("/staff").to(restaurantRoom(subscription.restaurantId)).emit(SUBSCRIPTION_EVENT, {
+      status: subscription.status,
+      at: new Date().toISOString()
+    });
+  } catch (err) {
+    console.error("Live update failed:", err.message);
+  }
+}
+
 async function close() {
   if (!io) return;
   const closing = io;
@@ -132,4 +148,4 @@ async function close() {
   for (const name of ["/", "/staff", "/guest"]) closing.of(name).disconnectSockets(true);
 }
 
-module.exports = { attach, orderUpdated, close, LIVE_STATUSES, EVENT };
+module.exports = { attach, orderUpdated, subscriptionUpdated, close, LIVE_STATUSES, EVENT, SUBSCRIPTION_EVENT };

@@ -91,8 +91,16 @@ router.post("/paymob/callback", callbackLimiter, callbackBody, async (req, res, 
       if (paid) {
         live.orderUpdated(paid);
       } else {
-        console.error(`Paymob success for order ${order._id} that is already ${order.status}:`
-          + ` transaction ${obj.id} may need a refund`);
+        // Real money was taken but can't pay for this order: it expired (the expire-orders job)
+        // or is already paid. Never lose it: the stored payment is flagged for a refund.
+        const current = await Order.findById(order._id).select("status");
+        const refundReason = current?.status === "expired" ? "order_expired" : "order_already_paid";
+        await Payment.updateOne(
+          { paymobTransactionId: String(obj.id) },
+          { $set: { needsRefund: true, refundReason } }
+        );
+        console.error(`Paymob success for order ${order._id} that is ${current?.status}:`
+          + ` transaction ${obj.id} flagged for refund (${refundReason})`);
       }
     } else {
       // Only the current attempt can fail the order: a late decline for an older

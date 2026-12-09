@@ -84,6 +84,13 @@ h1 {
   cursor: pointer;
 }
 
+a.pay-again {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .pay-again:disabled {
   opacity: 0.7;
   cursor: wait;
