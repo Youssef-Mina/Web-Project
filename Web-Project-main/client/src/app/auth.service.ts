@@ -22,7 +22,7 @@ export const HOME: Record<Role, string> = {
   kitchen: '/r/kitchen',
   waiter: '/r/waiter',
   manager: '/r/menu',
-  platform_admin: '/admin/restaurants',
+  platform_admin: '/admin/dashboard',
 };
 
 export type PasswordResult = { ok: true } | { ok: false; message: string };

@@ -12,6 +12,7 @@
     "create-admin": "node src/scripts/createAdmin.js",
     "simulate-paid": "node src/scripts/simulatePaid.js",
     "backfill-subscriptions": "node src/scripts/backfillSubscriptions.js",
+    "seed-history": "node src/scripts/seedHistory.js",
     "test": "node --test test/"
   },
   "dependencies": {

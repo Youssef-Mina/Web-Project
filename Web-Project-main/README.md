@@ -139,6 +139,22 @@ public password, so change them). A free service sleeps when idle; open it a few
 | GET | `/api/public/tables/:qrToken` | restaurant, table number and menu for a QR code | 200 / 404 |
 | POST | `/api/public/orders` | creates an order priced by the server | 201 / 200 (repeat) / 400 / 403 / 404 / 409 |
 
+Admin analytics (platform_admin only, Cairo days and months, money in piastres):
+
+| Method | Path | Does |
+| --- | --- | --- |
+| GET | `/api/admin/analytics/summary?month=YYYY-MM` | sales, paid orders, average order, active restaurants, subscription income for the month and the month before, with % change |
+| GET | `/api/admin/analytics/daily-sales?from=YYYY-MM-DD&to=YYYY-MM-DD` | sales and paid orders per day (empty days are 0) |
+| GET | `/api/admin/analytics/sales-by-restaurant?from&to` | sales per restaurant, biggest first |
+| GET | `/api/admin/analytics/orders-by-status?from&to` | orders placed in the range, per status |
+
+Ranges include both days and are at most 366 days. Sales are orders that reached `paid`
+(`paid`, `preparing`, `ready`, `served`), counted on the day they were paid.
+
+For a dashboard with data, `npm run seed-history` (in `server`) adds about 60 days of past orders to the
+restaurants already in the database, marked `seeded: true`; `npm run seed-history -- --remove` deletes them.
+It refuses production databases except the demo one (`$env:ENV_FILE=".env.demo"; npm run seed-history`).
+
 Errors always look like `{ "error": "clear message" }`.
 
 Money is stored as whole **piastres** (EGP × 100): `8550` = 85.50 EGP.
