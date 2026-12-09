@@ -45,7 +45,7 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
 
-.empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 40px 28px; text-align: center; }
+.empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 40px 18px; text-align: center; }
 .empty-state a { color: var(--ink); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 .confirmation { margin: 0; font-weight: 700; }
 .nothing .disc { display: grid; place-items: center; width: 140px; height: 140px; margin-top: 40px; border-radius: 50%; background: var(--mustard-light); }
@@ -53,3 +53,9 @@
 .nothing h2 { margin: 0; font-size: 1.6rem; font-weight: 800; }
 .nothing p { margin: 0; max-width: 28ch; color: var(--muted); line-height: 1.4; }
 .nothing .back-btn { margin-top: auto; width: 100%; justify-content: center; min-height: 60px; border-radius: var(--radius-btn); background: var(--ink); color: var(--mustard); text-decoration: none; }
+
+.failed { align-items: stretch; text-align: left; }
+.failed h2 { margin: 0; font-size: 2rem; font-weight: 800; line-height: 1.05; }
+.x-disc { display: grid; place-items: center; width: 94px; height: 94px; margin-top: 24px; border-radius: 50%; background: var(--bad-bg); font-size: 2.4rem; }
+.saved { display: flex; justify-content: space-between; padding: 14px 16px; border: 1px solid var(--line2); border-radius: 16px; background: var(--white); }
+.failed .error-alert { margin: 0; }

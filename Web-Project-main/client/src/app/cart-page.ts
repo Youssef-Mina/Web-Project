@@ -93,8 +93,13 @@ export class CartPage implements OnInit {
 
     this.sent = { lines: this.cart.lines(), note: this.cart.orderNote() };
     const result = await this.orders.placeOrder(this.qrToken());
-    if (result.kind === 'placed') this.placed.set(result.order);
-    else if (result.kind === 'sold-out') this.soldOut.set(result.names);
+    if (result.kind === 'placed') {
+      // Created: go straight to Paymob. If that fails, the failed screen retries on this same order.
+      this.placed.set(result.order);
+      this.sending.set(false);
+      await this.pay(result.order);
+      return;
+    } else if (result.kind === 'sold-out') this.soldOut.set(result.names);
     else this.error.set(result.message);
     this.sending.set(false);
   }
