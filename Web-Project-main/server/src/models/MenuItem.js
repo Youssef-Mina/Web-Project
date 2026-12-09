@@ -39,7 +39,10 @@ const menuItemSchema = new mongoose.Schema(
     isAvailable: { type: Boolean, default: true },
     // false = taken off the menu: guests don't see it at all (no hard deletes)
     active: { type: Boolean, default: true },
-    sortOrder: { type: Number, default: 0 }
+    sortOrder: { type: Number, default: 0 },
+    // Dish photo on Cloudinary. publicId is needed to delete or replace it.
+    imageUrl: { type: String, trim: true, default: "" },
+    imagePublicId: { type: String, trim: true, default: "" }
   },
   { timestamps: true }
 );

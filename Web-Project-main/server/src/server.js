@@ -2,8 +2,11 @@
 //    loadEnv uses an explicit path, so it works whatever folder you run node from.
 const { envName } = require("./config/loadEnv");
 
+const http = require("http");
 const mongoose = require("mongoose");
 const app = require("./app");
+const live = require("./services/live");
+const jobs = require("./jobs/scheduler");
 const { REQUIRED, checkEnv } = require("./config/env");
 
 const PORT = process.env.PORT || 3000;
@@ -22,7 +25,11 @@ async function start() {
   try {
     await mongoose.connect(process.env.MONGO_URI);
     console.log("Connected to MongoDB");
-    app.listen(PORT, () => console.log(`API on http://localhost:${PORT}`));
+    // One HTTP server for the API and the live-updates socket (same port)
+    const server = http.createServer(app);
+    live.attach(server);
+    server.listen(PORT, () => console.log(`API and live updates on http://localhost:${PORT}`));
+    jobs.start(); // hourly expire-orders, nightly subscriptions (off in tests)
   } catch (err) {
     console.error("DB failed:", err.message);
     process.exit(1); // fail loudly

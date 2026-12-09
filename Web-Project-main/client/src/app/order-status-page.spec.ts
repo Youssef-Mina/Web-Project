@@ -1,7 +1,9 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { OrderStatus } from './order-api';
-import { OrderStatusPage, PAY_NOW_AFTER_MS, POLL_MS } from './order-status-page';
+import { FALLBACK_POLL_MS, Live } from './live';
+import { FakeLive } from './live.fake';
+import { GUEST_FALLBACK_POLL_MS as POLL_MS, OrderStatusPage, PAY_NOW_AFTER_MS } from './order-status-page';
 import { REDIRECT } from './redirect';
 
 const order = (status: OrderStatus) => ({
@@ -16,13 +18,19 @@ const order = (status: OrderStatus) => ({
 describe('OrderStatusPage', () => {
   let fixture: ComponentFixture<OrderStatusPage>;
   let redirects: string[];
+  let live: FakeLive;
 
   beforeEach(() => {
     localStorage.clear();
     redirects = [];
+    live = new FakeLive();
     vi.useFakeTimers();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: REDIRECT, useValue: (url: string) => redirects.push(url) }],
+      providers: [
+        provideRouter([]),
+        { provide: REDIRECT, useValue: (url: string) => redirects.push(url) },
+        { provide: Live, useValue: live },
+      ],
     });
   });
   afterEach(() => {
@@ -66,7 +74,9 @@ describe('OrderStatusPage', () => {
     }
   });
 
-  it('polls every 4 seconds, follows the steps and stops once served', async () => {
+  it('without a live connection, polls every 10 seconds (boards: 30), follows the steps and stops once served', async () => {
+    expect(POLL_MS).toBe(10_000);
+    expect(FALLBACK_POLL_MS).toBe(30_000);
     const fetchSpy = server('paid', 'preparing', 'ready', 'served');
     await render();
     expect(current()).toBe('Paid');
@@ -145,9 +155,63 @@ describe('OrderStatusPage', () => {
   it('never shows Pay now if the payment arrives within 8 seconds', async () => {
     server('pending_payment', 'paid');
     await render();
-    await wait(POLL_MS);
+    live.connect();
+    await wait(PAY_NOW_AFTER_MS - 1000);
+    live.push({ orderId: 'o1', status: 'paid', at: new Date().toISOString() });
     await wait(PAY_NOW_AFTER_MS);
+    expect(current()).toBe('Paid');
     expect(root().querySelector('button.pay-again')).toBeNull();
+  });
+
+  it('joins only its own order, follows live updates without polling, and disconnects once served', async () => {
+    const fetchSpy = server('paid', 'paid', 'preparing', 'served');
+    await render();
+    expect(live.opened).toEqual([{ namespace: 'guest', orderId: 'o1', trackingToken: 'track' }]);
+
+    live.connect(); // catch-up refetch
+    await wait(0);
+    expect(text()).toContain('Live');
+    await wait(POLL_MS * 2);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    live.push({ orderId: 'o1', status: 'preparing', at: new Date().toISOString() });
+    await wait(0);
+    expect(current()).toBe('Preparing');
+
+    live.push({ orderId: 'o1', status: 'served', at: new Date().toISOString() });
+    await wait(0);
+    expect(current()).toBe('Served');
+    expect(live.closed).toBe(1);
+    expect(text()).not.toContain('Live');
+  });
+
+  it('shows Reconnecting… and falls back to polling when the connection drops', async () => {
+    const fetchSpy = server('preparing');
+    await render();
+    live.connect();
+    await wait(0);
+    live.drop();
+    await wait(0);
+    expect(text()).toContain('Reconnecting…');
+    const afterDrop = fetchSpy.mock.calls.length;
+    await wait(POLL_MS);
+    expect(fetchSpy).toHaveBeenCalledTimes(afterDrop + 1);
+  });
+
+  it('says an expired order expired, offers no payment, and stops listening', async () => {
+    const fetchSpy = server('pending_payment', 'expired');
+    await render();
+    live.connect();
+    await wait(0);
+    live.push({ orderId: 'o1', status: 'expired', at: new Date().toISOString() });
+    await wait(0);
+    expect(text()).toContain('This order expired. Please order again.');
+    expect(root().querySelector('button.pay-again')).toBeNull();
+    expect(live.closed).toBe(1);
+    const calls = fetchSpy.mock.calls.length;
+    await wait(PAY_NOW_AFTER_MS + POLL_MS * 3);
+    expect(fetchSpy).toHaveBeenCalledTimes(calls);
+    expect(text()).not.toContain('Pay now');
   });
 
   it('offers Try again after a failed payment and goes to checkout', async () => {

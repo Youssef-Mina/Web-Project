@@ -1,0 +1,99 @@
+<h1>Refunds</h1>
+
+<div class="alerts" aria-live="polite">
+  @if (changes.error()) {
+    <p class="alert">{{ changes.error() }}</p>
+  }
+  @if (done()) {
+    <p class="done">{{ done() }}</p>
+  }
+</div>
+
+@if (loadError()) {
+  <div class="load-error" role="alert">
+    <p class="alert">{{ loadError() }}</p>
+    <button type="button" (click)="load()">Try again</button>
+  </div>
+}
+
+<section aria-label="Filter" class="tiles">
+  <button type="button" class="tile" [class.on]="needsRefundOnly()" [attr.aria-pressed]="needsRefundOnly()"
+    (click)="setFilter(true)">
+    <span class="tile-count" [class.owed]="count() !== null && count()! > 0">{{ count() ?? '–' }}</span>
+    <span class="tile-label">Needs refund</span>
+  </button>
+  <button type="button" class="tile" [class.on]="!needsRefundOnly()" [attr.aria-pressed]="!needsRefundOnly()"
+    (click)="setFilter(false)">
+    <span class="tile-label">Recent payments</span>
+  </button>
+</section>
+
+<section>
+  <h2>{{ needsRefundOnly() ? 'Payments that need a refund' : 'Recent payments' }}</h2>
+  @if (needsRefundOnly()) {
+    <p class="hint">
+      Money was taken for an order that could not be paid. Refund each one in the Paymob dashboard,
+      then mark it refunded here.
+    </p>
+  }
+  @if (payments(); as list) {
+    @if (list.length) {
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Order</th>
+            <th scope="col">Restaurant</th>
+            <th scope="col" class="money">Amount</th>
+            <th scope="col">Reason</th>
+            <th scope="col">Received</th>
+            <th scope="col"><span class="hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of list; track p._id) {
+            <tr>
+              <th scope="row">{{ p.orderCode ?? 'Unknown' }}</th>
+              <td data-label="Restaurant">{{ p.restaurant?.name ?? 'Deleted restaurant' }}</td>
+              <td data-label="Amount" class="money">{{ p.amountPiastres | egp }}</td>
+              <td data-label="Reason">{{ p.reason ?? (p.refundedAt ? 'Refunded: ' + p.refundNote : '—') }}</td>
+              <td data-label="Received">{{ day(p.receivedAt) }}</td>
+              <td class="act">
+                @if (p.needsRefund) {
+                  <button type="button" [attr.aria-label]="'Mark order ' + p.orderCode + ' refunded'"
+                    [attr.aria-expanded]="markingId() === p._id" (click)="open(p)">Mark refunded</button>
+                }
+              </td>
+            </tr>
+            @if (markingId() === p._id) {
+              <tr class="editor">
+                <td colspan="6">
+                  <form class="mark" novalidate [attr.aria-label]="'Mark order ' + p.orderCode + ' refunded'"
+                    (submit)="markRefunded($event, p)" (keydown.escape)="markingId.set('')">
+                    <div>
+                      <label for="refund-note">Refund note</label>
+                      <input id="refund-note" autocomplete="off" maxlength="200" [value]="note()"
+                        (input)="setNote($event)" [attr.aria-invalid]="!!noteError()"
+                        [attr.aria-describedby]="noteError() ? 'refund-note-error' : null" />
+                      @if (noteError()) {
+                        <p class="field-error" id="refund-note-error">{{ noteError() }}</p>
+                      }
+                    </div>
+                    <div class="actions">
+                      <button type="submit" class="primary"
+                        [attr.aria-disabled]="changes.saving().has(p._id)">Mark refunded</button>
+                      <button type="button" (click)="markingId.set('')">Cancel</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="empty">{{ needsRefundOnly() ? 'No refunds needed.' : 'No payments yet.' }}</p>
+    }
+  } @else if (!loadError()) {
+    <p class="empty" role="status">Loading payments…</p>
+  }
+</section>

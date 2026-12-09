@@ -49,7 +49,7 @@ router.get("/tables/:qrToken", async (req, res, next) => {
       // Hidden items are left out; sold-out ones stay (the app greys them)
       MenuItem.find({ restaurantId: restaurant._id, ...NOT_HIDDEN })
         .sort({ sortOrder: 1, name: 1 })
-        .select("categoryId name description pricePiastres isAvailable"),
+        .select("categoryId name description pricePiastres isAvailable imageUrl"),
       isOrderingOpen(restaurant)
     ]);
 
@@ -65,7 +65,8 @@ router.get("/tables/:qrToken", async (req, res, next) => {
             name: item.name,
             description: item.description,
             pricePiastres: item.pricePiastres,
-            isAvailable: item.isAvailable
+            isAvailable: item.isAvailable,
+            imageUrl: item.imageUrl || ""
           }))
       }))
       .filter((category) => category.items.length > 0);
@@ -173,6 +174,7 @@ router.post("/orders", guestWriteLimiter, orderLimiter, async (req, res, next) =
 const ORDER_NOT_FOUND = "Order not found";
 // A guest may (re)start paying from these statuses. Never from paid or later.
 const PAYABLE = ["pending_payment", "payment_failed"];
+const EXPIRED_MESSAGE = "This order expired. Please order again.";
 
 // GET /api/public/orders/:id?t=<trackingToken>
 // -> { orderId, shortCode, status, table: { number }, items, totalPiastres }
@@ -232,6 +234,9 @@ router.post("/orders/:id/pay", guestWriteLimiter, payLimiter, async (req, res, n
     const order = await Order.findOne({ _id: id, trackingToken }).select("+paymobClientSecret");
     if (!order) {
       return res.status(404).json({ error: ORDER_NOT_FOUND });
+    }
+    if (order.status === "expired") {
+      return res.status(409).json({ error: EXPIRED_MESSAGE });
     }
     if (!PAYABLE.includes(order.status)) {
       return res.status(409).json({ error: "This order is not waiting for payment" });

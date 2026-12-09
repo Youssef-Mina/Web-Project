@@ -4,6 +4,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Order = require("../models/Order");
 const { auth, requireRole, scoped } = require("../middleware/auth");
+const live = require("../services/live");
 
 const router = express.Router();
 
@@ -95,6 +96,7 @@ router.patch("/orders/:id/status", async (req, res, next) => {
     ).select(HIDDEN_FIELDS);
 
     if (order) {
+      live.orderUpdated(order);
       return res.json({ order });
     }
 

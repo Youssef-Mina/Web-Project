@@ -127,6 +127,26 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* Square thumbnail; reserved size so nothing jumps while it loads. Dishes without one are text only. */
+.photo {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--line);
+}
+
+.dish-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dish.sold-out .photo {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+
 .dish h3 {
   margin: 0;
   font-size: 1rem;

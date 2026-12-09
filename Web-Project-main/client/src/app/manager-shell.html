@@ -2,7 +2,11 @@
   <p class="venue">{{ auth.restaurantName() ?? fallbackName }}</p>
   <nav [attr.aria-label]="menuLabel">
     @for (page of pages; track page.path) {
-      <a [routerLink]="page.path" routerLinkActive="current" ariaCurrentWhenActive="page">{{ page.label }}</a>
+      <a [routerLink]="page.path" routerLinkActive="current" ariaCurrentWhenActive="page">{{ page.label }}
+        @if (page.badge?.(); as count) {
+          <span class="badge">{{ count }}<span class="sr"> need a refund</span></span>
+        }
+      </a>
     }
     <a routerLink="/account" routerLinkActive="current" ariaCurrentWhenActive="page">My account</a>
   </nav>

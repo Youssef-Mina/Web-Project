@@ -3,10 +3,11 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from './auth.service';
 import { Chime } from './chime';
+import { FALLBACK_POLL_MS, Live, LiveFeed } from './live';
+import { LiveBadge } from './live-badge';
 import { StaffOrder } from './staff-order-api';
 import { isTableNumber, tableLabel } from './table-label';
 
-export const BOARD_POLL_MS = 5000;
 /** How long a new ticket stays highlighted. */
 const HIGHLIGHT_MS = 20_000;
 const NOTICE_MS = 8000;
@@ -16,7 +17,7 @@ const paidTime = (order: StaffOrder) => Date.parse(order.paidAt ?? order.created
 
 @Component({
   selector: 'app-kitchen-board',
-  imports: [RouterLink],
+  imports: [RouterLink, LiveBadge],
   templateUrl: './kitchen-board.html',
   styleUrl: './kitchen-board.css',
 })
@@ -26,6 +27,7 @@ export class KitchenBoard implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly chime = inject(Chime);
   private readonly title = inject(Title);
+  private readonly liveUpdates = inject(Live);
 
   /** null until the first reply. */
   protected readonly orders = signal<StaffOrder[] | null>(null);
@@ -36,6 +38,8 @@ export class KitchenBoard implements OnInit, OnDestroy {
   /** Tickets whose status change is being saved. */
   protected readonly saving = signal<ReadonlySet<string>>(new Set());
   private readonly now = signal(Date.now());
+  /** The live connection; null until opened. */
+  protected readonly live = signal<LiveFeed | null>(null);
 
   protected readonly columns = computed(() => {
     const oldestFirst = [...(this.orders() ?? [])].sort((a, b) => paidTime(a) - paidTime(b));
@@ -57,6 +61,14 @@ export class KitchenBoard implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.title.setTitle('Kitchen');
+    // Every update and every (re)connect refetches the board; a lost connection falls back to polling.
+    this.live.set(
+      this.liveUpdates.staff({
+        update: () => this.refresh(),
+        connected: () => this.refresh(),
+        disconnected: () => this.refresh(),
+      }),
+    );
     this.refresh();
   }
 
@@ -65,6 +77,7 @@ export class KitchenBoard implements OnInit, OnDestroy {
     this.run++;
     clearTimeout(this.timer);
     clearTimeout(this.noticeTimer);
+    this.live()?.close();
   }
 
   protected minutes(order: StaffOrder): number {
@@ -81,7 +94,8 @@ export class KitchenBoard implements OnInit, OnDestroy {
     this.poll(++this.run);
   }
 
-  // The next request is scheduled after the last one answers, so slow requests never pile up.
+  // While live, the socket says when to refetch. Otherwise the next request is scheduled after
+  // the last one answers (every FALLBACK_POLL_MS), so slow requests never pile up.
   private async poll(run: number): Promise<void> {
     let orders: StaffOrder[] | null = null;
     try {
@@ -97,7 +111,7 @@ export class KitchenBoard implements OnInit, OnDestroy {
     this.now.set(Date.now()); // minutes keep counting while offline
     this.offline.set(!orders);
     if (orders) this.show(orders);
-    this.timer = setTimeout(() => this.poll(run), BOARD_POLL_MS);
+    if (this.live()?.state() !== 'live') this.timer = setTimeout(() => this.poll(run), FALLBACK_POLL_MS);
   }
 
   private show(orders: StaffOrder[]): void {

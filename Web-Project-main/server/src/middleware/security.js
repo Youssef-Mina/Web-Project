@@ -19,7 +19,8 @@ function securityHeaders() {
         scriptSrcAttr: ["'none'"],
         // Angular adds component styles as <style> tags at runtime.
         styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:"],
+        // res.cloudinary.com: dish photos
+        imgSrc: ["'self'", "data:", "https://res.cloudinary.com"],
         fontSrc: ["'self'"],
         connectSrc: ["'self'"],
         objectSrc: ["'none'"],
@@ -70,15 +71,20 @@ function requireOwnOrigin(req, res, next) {
   const origin = req.get("origin");
   if (!origin || ["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
 
-  const allowed = [
-    originOf(process.env.PUBLIC_BASE_URL),
-    originOf(process.env.PUBLIC_API_URL),
-    `${req.protocol}://${req.get("host")}`
-  ];
-  if (process.env.NODE_ENV !== "production") allowed.push(DEV_CLIENT_ORIGIN);
-
-  if (allowed.includes(origin)) return next();
+  if (isOwnOrigin(origin, [`${req.protocol}://${req.get("host")}`])) return next();
   res.status(403).json({ error: "Request from an unknown origin" });
 }
 
-module.exports = { securityHeaders, corsForOwnOrigin, requireOwnOrigin, PAYMOB_ORIGINS };
+// PUBLIC_BASE_URL, PUBLIC_API_URL, the page's own origin(s) and, outside production,
+// the Angular dev server. Also used for the live-updates socket handshake (services/live.js).
+function isOwnOrigin(origin, selfOrigins) {
+  const allowed = [
+    originOf(process.env.PUBLIC_BASE_URL),
+    originOf(process.env.PUBLIC_API_URL),
+    ...selfOrigins
+  ];
+  if (process.env.NODE_ENV !== "production") allowed.push(DEV_CLIENT_ORIGIN);
+  return allowed.includes(origin);
+}
+
+module.exports = { securityHeaders, corsForOwnOrigin, requireOwnOrigin, isOwnOrigin, PAYMOB_ORIGINS };

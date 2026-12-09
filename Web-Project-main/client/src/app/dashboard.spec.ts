@@ -63,6 +63,7 @@ beforeEach(() => {
     const path = url.split('?')[0];
     if (failing.includes(path)) return json({ error: 'Something went wrong' }, 500);
     const zero = (n: number) => (empty ? 0 : n);
+    if (path === '/api/admin/payments/summary') return json({ needsRefund: 3 });
     if (path.endsWith('/summary')) {
       return json({
         month: { month: '2026-12', ...figures },
@@ -128,6 +129,14 @@ describe('admin dashboard', () => {
     expect(text()).toContain('Restaurants with sales');
     expect(text()).toContain('—');
     expect(text()).toContain('No data for last month to compare with');
+  });
+
+  it('links the Needs refund tile to the refunds page', async () => {
+    await open();
+    const tile = root().querySelector<HTMLAnchorElement>('a.refund-tile')!;
+    expect(tile.textContent).toContain('Needs refund');
+    expect(tile.textContent).toContain('3');
+    expect(tile.getAttribute('href')).toBe('/admin/refunds');
   });
 
   it('gives every chart a summary and a table', async () => {

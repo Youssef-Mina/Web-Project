@@ -2,7 +2,9 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AdminRestaurant, AdminSubscription, AdminUser } from './admin-api';
+import { AdminPayment, AdminRestaurant, AdminSubscription, AdminUser } from './admin-api';
+import { AdminRefundsPage } from './admin-refunds-page';
+import { AdminShell } from './admin-shell';
 import { AdminRestaurantsPage } from './admin-restaurants-page';
 import { AdminSubscriptionsPage, toPiastres } from './admin-subscriptions-page';
 import { AuthService } from './auth.service';
@@ -32,6 +34,18 @@ const manager: AdminUser = {
   active: true,
 };
 
+const refund: AdminPayment = {
+  _id: 'p1',
+  orderCode: 'AB23',
+  restaurant: { _id: 'r1', name: 'Nile Café' },
+  amountPiastres: 4500,
+  needsRefund: true,
+  reason: 'Order had expired',
+  refundNote: null,
+  refundedAt: null,
+  receivedAt: '2027-01-31T14:30:00.000Z',
+};
+
 @Component({ template: '' })
 class Blank {}
 
@@ -47,6 +61,8 @@ beforeEach(() => {
     providers: [
       provideRouter([
         { path: 'login', component: Blank },
+        { path: 'admin/refunds', component: AdminRefundsPage },
+        { path: 'shell', component: AdminShell, children: [{ path: 'refunds', component: AdminRefundsPage }] },
         { path: 'admin/restaurants', component: AdminRestaurantsPage },
         { path: 'admin/subscriptions', component: AdminSubscriptionsPage },
       ]),
@@ -57,6 +73,9 @@ beforeEach(() => {
     const method = init?.method ?? 'GET';
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
     if (method === 'GET') {
+      if (url === '/api/admin/payments/summary') return json({ needsRefund: 1 });
+      if (url === '/api/admin/payments?needsRefund=true') return json({ payments: [refund] });
+      if (url === '/api/admin/payments') return json({ payments: [refund, { ...refund, _id: 'p2', orderCode: 'ZZ99', needsRefund: false, reason: null }] });
       if (url === '/api/admin/restaurants') return json({ restaurants: [restaurant] });
       if (url === '/api/admin/restaurants/r1/users') return json({ users: [manager] });
       if (url === '/api/admin/subscriptions') {
@@ -78,6 +97,9 @@ beforeEach(() => {
     if (url.startsWith('/api/admin/users/')) {
       const { password: _, ...fields } = body;
       return json({ user: { ...manager, ...fields } });
+    }
+    if (url.startsWith('/api/admin/payments/')) {
+      return json({ payment: { ...refund, needsRefund: false, refundNote: body.refundNote, refundedAt: 'now' } });
     }
     if (url.startsWith('/api/admin/subscriptions/')) {
       return json({ subscription: { ...subscription, ...body } });
@@ -280,5 +302,48 @@ describe('admin subscriptions', () => {
     for (const bad of ['', '-1', '1,500', '1.234', '1000000.01', 'abc']) {
       expect(toPiastres(bad)).toBeNull();
     }
+  });
+});
+
+describe('admin refunds', () => {
+  beforeEach(() => open('/admin/refunds'));
+
+  it('shows the Needs refund count and lists the flagged payments', () => {
+    expect(find('.tile-count').textContent).toBe('1');
+    const row = find('tbody tr').textContent!.replace(/\s+/g, ' ');
+    for (const part of ['AB23', 'Nile Café', 'EGP', '45.00', 'Order had expired']) {
+      expect(row).toContain(part);
+    }
+    expect(root().querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('the filter switches between flagged and recent payments', async () => {
+    find<HTMLButtonElement>('.tile:last-child').click();
+    await settle();
+    expect(root().querySelectorAll('tbody tr').length).toBe(2);
+    find<HTMLButtonElement>('.tile:first-child').click();
+    await settle();
+    expect(root().querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('Mark refunded needs a note, sends it, and takes the payment off the list', async () => {
+    await click('Mark order AB23 refunded');
+    await submit('form.mark');
+    expect(sent).toEqual([]);
+    expect(text()).toContain('Write a short note');
+
+    await type('#refund-note', 'Paymob refund 123');
+    await submit('form.mark');
+    expect(sent).toEqual([['PATCH', '/api/admin/payments/p1', { needsRefund: false, refundNote: 'Paymob refund 123' }]]);
+    expect(root().querySelectorAll('tbody tr').length).toBe(0);
+    expect(text()).toContain('No refunds needed.');
+  });
+});
+
+describe('admin menu', () => {
+  it('has a Refunds item with the Needs refund count, and Dashboard is the first item', async () => {
+    await open('/shell/refunds');
+    expect(find('nav a[href="/admin/refunds"] .badge').textContent).toContain('1');
+    expect(find('nav a').getAttribute('href')).toBe('/admin/dashboard');
   });
 });

@@ -1,5 +1,6 @@
 import { Component, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
 import {
   AdminApi,
   AnalyticsSummary,
@@ -48,7 +49,7 @@ const orders = (n: number) => `${countText(n)} ${n === 1 ? 'order' : 'orders'}`;
 
 @Component({
   selector: 'app-admin-dashboard-page',
-  imports: [BarList, EgpPipe, LineChart],
+  imports: [BarList, EgpPipe, LineChart, RouterLink],
   templateUrl: './admin-dashboard-page.html',
   styleUrls: ['./manager-forms.css', './manager-list.css', './admin-dashboard-page.css'],
 })
@@ -62,6 +63,9 @@ export class AdminDashboardPage implements OnInit {
   protected readonly orders = orders;
   protected readonly month = signal(this.months[0]);
   protected readonly monthName = computed(() => monthLabel(this.month()));
+
+  /** Payments waiting for a refund (not tied to the month picker); null until loaded. */
+  protected readonly needsRefund = this.api.needsRefund;
 
   protected readonly summary = signal<Load<AnalyticsSummary>>({ state: 'loading' });
   protected readonly daily = signal<Load<DailySale[]>>({ state: 'loading' });
@@ -131,6 +135,7 @@ export class AdminDashboardPage implements OnInit {
 
   ngOnInit(): void {
     this.title.setTitle('Dashboard');
+    this.api.needsRefundCount();
     this.loadAll();
   }
 

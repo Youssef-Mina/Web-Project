@@ -11,6 +11,18 @@
 </div>
 <p class="quiet">All restaurants, Cairo time. Changes compare with the month before.</p>
 
+<!-- Refunds waiting: all time, not the picked month -->
+@if (needsRefund() !== null) {
+  <a class="refund-tile" routerLink="/admin/refunds">
+    <span class="tile-label">Needs refund</span>
+    <strong class="tile-value">{{ needsRefund() }}</strong>
+    <span class="tile-note">
+      @if (needsRefund() === 0) { Nothing to refund. } @else { Money taken but not applied to an order. }
+      Open Refunds
+    </span>
+  </a>
+}
+
 <!-- Summary tiles -->
 <section aria-labelledby="dash-summary">
   <h2 id="dash-summary" class="hidden">Summary for {{ monthName() }}</h2>

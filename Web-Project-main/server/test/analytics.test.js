@@ -307,7 +307,8 @@ test("orders-by-status: orders placed in the range, every status listed", async 
     { status: "preparing", orders: 0 },
     { status: "ready", orders: 0 },
     { status: "served", orders: 0 },
-    { status: "refunded", orders: 1 }
+    { status: "refunded", orders: 1 },
+    { status: "expired", orders: 0 }
   ]);
 });
 

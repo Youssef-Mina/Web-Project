@@ -26,3 +26,8 @@ main { max-width: 980px; padding: 20px 12px calc(32px + env(safe-area-inset-bott
   .logout { margin-top: auto; }
   main { width: 100%; padding: 32px 32px 48px; }
 }
+
+.badge { display: inline-block; min-width: 1.5em; margin-left: 6px; padding: 0 7px; border-radius: 999px;
+  background: var(--sold-out); color: #fff; font-size: 0.8rem; font-weight: 700; line-height: 1.5;
+  text-align: center; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

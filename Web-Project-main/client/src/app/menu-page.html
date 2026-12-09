@@ -57,6 +57,18 @@
         <ul>
           @for (item of category.items; track item.id) {
             <li class="dish" [class.sold-out]="!item.isAvailable">
+              @if (item.imageUrl) {
+                <img
+                  class="photo"
+                  [src]="sized(item.imageUrl, 88)"
+                  [attr.srcset]="srcset(item.imageUrl, 88)"
+                  width="88"
+                  height="88"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+              }
               <div class="dish-info">
                 <h3>{{ item.name }}</h3>
                 @if (item.description) {
