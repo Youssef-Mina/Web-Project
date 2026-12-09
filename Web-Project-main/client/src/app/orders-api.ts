@@ -2,7 +2,7 @@ import { AuthService } from './auth.service';
 import { LOAD_ERROR, Reply, apiRequest } from './manager-api';
 import { OrderStatus } from './order-api';
 
-// GET /api/admin/orders and GET /api/manager/orders (server/src/services/orderList.js).
+// GET /api/v1/admin/orders and GET /api/v1/manager/orders (server/src/services/orderList.js).
 export const PAGE_SIZE = 20;
 
 export type OrderSort = 'newest' | 'oldest' | 'total';
@@ -43,6 +43,6 @@ export type OrderFilters = Partial<
 export function listOrders(auth: AuthService, admin: boolean, filters: OrderFilters): Promise<Reply<OrderPage>> {
   const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
   for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
-  const base = admin ? '/api/admin/orders' : '/api/manager/orders';
+  const base = admin ? '/api/v1/admin/orders' : '/api/v1/manager/orders';
   return apiRequest<OrderPage>(auth, `${base}?${params}`, {}, null, LOAD_ERROR);
 }

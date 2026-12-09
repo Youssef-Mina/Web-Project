@@ -62,7 +62,7 @@ test("the landing page at / still comes from server/public", async () => {
 test("guest pages and /account serve the Angular index.html on refresh", async () => {
   for (const url of [
     "/t/abcdefghijklmnopqrstuvwx/cart", "/account", "/orders/abc123?t=xyz",
-    "/some/page/added/later", "/apiary" // only /api and /api/... belong to the API
+    "/some/page/added/later", "/apiary" // only /api and /api/v1/... belong to the API
   ]) {
     const res = await fetch(`${base}${url}`);
     assert.equal(res.status, 200, url);
@@ -71,7 +71,7 @@ test("guest pages and /account serve the Angular index.html on refresh", async (
 });
 
 test("unknown /api paths still return the JSON 404", async () => {
-  for (const url of ["/api", "/api/", "/api/nope", "/api/public/nope", "/API/nope", "/api/nope?x=1"]) {
+  for (const url of ["/api", "/api/v1/", "/api/v1/nope", "/api/v1/public/nope", "/API/nope", "/api/v1/nope?x=1"]) {
     const res = await fetch(`${base}${url}`);
     assert.equal(res.status, 404, url);
     assert.match(res.headers.get("content-type"), /application\/json/, url);

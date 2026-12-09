@@ -69,7 +69,7 @@ async function makeOrder() {
 
 // Starts a payment attempt through the real route; returns that attempt.
 async function startAttempt(order) {
-  const res = await request(app).post(`/api/public/orders/${order._id}/pay`).send({ trackingToken: order.trackingToken });
+  const res = await request(app).post(`/api/v1/public/orders/${order._id}/pay`).send({ trackingToken: order.trackingToken });
   assert.equal(res.status, 200, JSON.stringify(res.body));
   const saved = await Order.findById(order._id);
   return saved.paymentAttempts.at(-1);
@@ -87,7 +87,7 @@ function transaction(attempt, { amount = 4500, ...options } = {}) {
 }
 
 function sendCallback(body, hmac = paymob.sign(paymob.callbackHmacString(body.obj))) {
-  return request(app).post("/api/payments/paymob/callback").query({ hmac }).send(body);
+  return request(app).post("/api/v1/payments/paymob/callback").query({ hmac }).send(body);
 }
 
 const paidEntries = (order) => order.statusHistory.filter((h) => h.status === "paid").length;
@@ -144,7 +144,7 @@ test("bad HMAC -> 401, nothing stored or changed", async () => {
 
   const wrong = await sendCallback(callback, "0".repeat(128));
   assert.equal(wrong.status, 401);
-  const missing = await request(app).post("/api/payments/paymob/callback").send(callback);
+  const missing = await request(app).post("/api/v1/payments/paymob/callback").send(callback);
   assert.equal(missing.status, 401);
 
   // Signed, then tampered with: the amount is part of the HMAC
@@ -250,7 +250,7 @@ test("return redirect -> tracking page, never changes the order", async () => {
   const order = await makeOrder();
   const attempt = await startAttempt(order);
 
-  const res = await request(app).get("/api/payments/paymob/return").query(redirectQuery(attempt));
+  const res = await request(app).get("/api/v1/payments/paymob/return").query(redirectQuery(attempt));
   assert.equal(res.status, 302);
   assert.equal(res.headers.location, `http://guest.example.test/orders/${order._id}?t=${order.trackingToken}`);
   assert.equal((await Order.findById(order._id)).status, "pending_payment", "success=true in the URL is not proof");
@@ -263,7 +263,7 @@ test("return redirect with a bad HMAC -> home page, no tracking token", async ()
   const query = redirectQuery(attempt);
   query.hmac = "f".repeat(128);
 
-  const res = await request(app).get("/api/payments/paymob/return").query(query);
+  const res = await request(app).get("/api/v1/payments/paymob/return").query(query);
   assert.equal(res.status, 302);
   assert.equal(res.headers.location, "http://guest.example.test/");
 });

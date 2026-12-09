@@ -71,7 +71,7 @@ const orderSchema = new mongoose.Schema(
     status: { type: String, enum: STATUSES, default: "pending_payment" },
     trackingToken: { type: String, required: true, unique: true, default: newTrackingToken },
     clientRequestId: { type: String, required: true, unique: true },
-    // One entry per Paymob intention (POST /api/public/orders/:id/pay). Paymob accepts each
+    // One entry per Paymob intention (POST /api/v1/public/orders/:id/pay). Paymob accepts each
     // reference once, so a retry after payment_failed gets "<orderId>-<n+1>".
     // Callbacks are matched back to the order by paymobOrderId (it is covered by the HMAC).
     paymentAttempts: [

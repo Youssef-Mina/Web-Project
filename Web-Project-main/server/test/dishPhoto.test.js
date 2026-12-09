@@ -28,7 +28,7 @@ const real = { isConfigured: cloudinary.isConfigured, upload: cloudinary.upload,
 
 async function loginAs(email) {
   const agent = request.agent(app);
-  const res = await agent.post("/api/auth/login").send({ email, password: PASSWORD });
+  const res = await agent.post("/api/v1/auth/login").send({ email, password: PASSWORD });
   assert.equal(res.status, 200);
   return agent;
 }
@@ -75,7 +75,7 @@ after(async () => {
   await mongo.stop();
 });
 
-const photoUrl = (id = item._id) => `/api/manager/menu-items/${id}/photo`;
+const photoUrl = (id = item._id) => `/api/v1/manager/menu-items/${id}/photo`;
 const send = (buffer, filename, type) => manager.post(photoUrl()).attach("photo", buffer, { filename, contentType: type });
 
 test("upload png/jpg/webp: stored under qflip/<restaurantId>/, imageUrl + publicId saved", async () => {
@@ -161,12 +161,12 @@ test("Cloudinary failing -> 500 and the item is unchanged", async () => {
 test("guest menu shows imageUrl, empty string when there is no photo", async () => {
   const table = await Table.create({ restaurantId: nile._id, number: "7" });
   await send(PNG, "a.png", "image/png");
-  const withPhoto = await request(app).get(`/api/public/tables/${table.qrToken}`);
+  const withPhoto = await request(app).get(`/api/v1/public/tables/${table.qrToken}`);
   const dish = withPhoto.body.menu[0].items[0];
   assert.match(dish.imageUrl, /res\.cloudinary\.com/);
   assert.equal(dish.imagePublicId, undefined);
   await manager.delete(photoUrl());
-  const without = await request(app).get(`/api/public/tables/${table.qrToken}`);
+  const without = await request(app).get(`/api/v1/public/tables/${table.qrToken}`);
   assert.equal(without.body.menu[0].items[0].imageUrl, "");
 });
 

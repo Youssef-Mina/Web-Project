@@ -24,7 +24,7 @@ const GOOD_ENV = {
 };
 
 test("helmet headers and a CSP that only allows our own scripts", async () => {
-  const res = await request(app).get("/api/health");
+  const res = await request(app).get("/api/v1/health");
   const csp = res.headers["content-security-policy"];
   assert.match(csp, /default-src 'self'/);
   assert.match(csp, /script-src 'self'(;|$)/);
@@ -36,20 +36,20 @@ test("helmet headers and a CSP that only allows our own scripts", async () => {
 });
 
 test("CORS: our own origin is allowed with credentials, any other origin gets no CORS headers", async () => {
-  const own = await request(app).get("/api/health").set("Origin", "https://menu.example.test");
+  const own = await request(app).get("/api/v1/health").set("Origin", "https://menu.example.test");
   assert.equal(own.headers["access-control-allow-origin"], "https://menu.example.test");
   assert.equal(own.headers["access-control-allow-credentials"], "true");
 
-  const evil = await request(app).get("/api/health").set("Origin", "https://evil.example");
+  const evil = await request(app).get("/api/v1/health").set("Origin", "https://evil.example");
   assert.equal(evil.headers["access-control-allow-origin"], undefined);
 
-  const preflight = await request(app).options("/api/public/orders")
+  const preflight = await request(app).options("/api/v1/public/orders")
     .set("Origin", "https://evil.example").set("Access-Control-Request-Method", "POST");
   assert.equal(preflight.headers["access-control-allow-origin"], undefined);
 });
 
 test("JSON bodies over 20kb -> 413 with a clean message", async () => {
-  const res = await request(app).post("/api/auth/login")
+  const res = await request(app).post("/api/v1/auth/login")
     .set("Content-Type", "application/json")
     .send(JSON.stringify({ email: "a@b.c", password: "x".repeat(25 * 1024) }));
   assert.equal(res.status, 413);
@@ -74,22 +74,22 @@ test("server errors never include the message or stack trace", () => {
   }
 });
 
-test("POST /api/public/orders: 20 per address and table per 15 minutes, then 429", async () => {
+test("POST /api/v1/public/orders: 20 per address and table per 15 minutes, then 429", async () => {
   const body = { qrToken: "a".repeat(5) }; // invalid -> 400, still counted
   for (let i = 0; i < 20; i++) {
-    assert.equal((await request(app).post("/api/public/orders").send(body)).status, 400);
+    assert.equal((await request(app).post("/api/v1/public/orders").send(body)).status, 400);
   }
-  const blocked = await request(app).post("/api/public/orders").send(body);
+  const blocked = await request(app).post("/api/v1/public/orders").send(body);
   assert.equal(blocked.status, 429);
   assert.match(blocked.body.error, /Too many requests/);
 
   // Another table from the same address is still fine
-  const other = await request(app).post("/api/public/orders").send({ qrToken: "b".repeat(5) });
+  const other = await request(app).post("/api/v1/public/orders").send({ qrToken: "b".repeat(5) });
   assert.equal(other.status, 400);
 });
 
-test("POST /api/public/orders/:id/pay: 10 per address and order, then 429", async () => {
-  const url = "/api/public/orders/aaaaaaaaaaaaaaaaaaaaaaaa/pay";
+test("POST /api/v1/public/orders/:id/pay: 10 per address and order, then 429", async () => {
+  const url = "/api/v1/public/orders/aaaaaaaaaaaaaaaaaaaaaaaa/pay";
   for (let i = 0; i < 10; i++) {
     assert.equal((await request(app).post(url).send({})).status, 400);
   }
@@ -98,10 +98,10 @@ test("POST /api/public/orders/:id/pay: 10 per address and order, then 429", asyn
 
 test("Paymob callback: 60 rejected calls per address, then 429", async () => {
   for (let i = 0; i < 60; i++) {
-    const res = await request(app).post("/api/payments/paymob/callback").query({ hmac: "bad" }).send({ obj: {} });
+    const res = await request(app).post("/api/v1/payments/paymob/callback").query({ hmac: "bad" }).send({ obj: {} });
     assert.equal(res.status, 401);
   }
-  const blocked = await request(app).post("/api/payments/paymob/callback").query({ hmac: "bad" }).send({ obj: {} });
+  const blocked = await request(app).post("/api/v1/payments/paymob/callback").query({ hmac: "bad" }).send({ obj: {} });
   assert.equal(blocked.status, 429);
 });
 

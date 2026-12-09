@@ -31,7 +31,7 @@ async function sessionBody(user) {
   return { user, restaurant: restaurant ? { name: restaurant.name } : null };
 }
 
-// POST /api/auth/login  { email, password } -> 200 { user, restaurant } + httpOnly cookie
+// POST /api/v1/auth/login  { email, password } -> 200 { user, restaurant } + httpOnly cookie
 router.post("/login", loginLimiter, async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
@@ -58,7 +58,7 @@ router.post("/login", loginLimiter, async (req, res, next) => {
   }
 });
 
-// GET /api/auth/me -> { user, restaurant }
+// GET /api/v1/auth/me -> { user, restaurant }
 router.get("/me", requireAuth, async (req, res, next) => {
   try {
     res.json(await sessionBody(req.user));
@@ -79,7 +79,7 @@ const passwordLimiter = rateLimit({
   message: { error: "Too many attempts. Try again in 15 minutes" }
 });
 
-// PUT /api/auth/me/password  { currentPassword, newPassword } -> 200 { user, restaurant } + fresh cookie
+// PUT /api/v1/auth/me/password  { currentPassword, newPassword } -> 200 { user, restaurant } + fresh cookie
 // Any logged-in staff member, for their own account only. Saving bumps tokenVersion (models/User.js),
 // which logs out every other session; this one gets a new cookie and carries on.
 // A wrong current password is 400, not 401: 401 would mean "your session ended".
@@ -114,7 +114,7 @@ router.put("/me/password", requireAuth, passwordLimiter, async (req, res, next) 
   }
 });
 
-// POST /api/auth/logout -> clears the cookie
+// POST /api/v1/auth/logout -> clears the cookie
 router.post("/logout", (req, res) => {
   clearAuthCookie(res);
   res.json({ ok: true });
