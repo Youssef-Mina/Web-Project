@@ -8,10 +8,12 @@ const Subscription = require("../models/Subscription"); // also used by populate
 const User = require("../models/User");
 const { auth, requireRole } = require("../middleware/auth");
 const { InputError, cleanText, cleanBoolean } = require("../services/input");
+const analyticsRoutes = require("./adminAnalytics");
 
 const router = express.Router();
 
 router.use(auth, requireRole("platform_admin"));
+router.use("/analytics", analyticsRoutes);
 
 const RESTAURANT_STATUSES = ["active", "suspended"];
 const SLUG_PATTERN = /^[a-z0-9-]+$/;

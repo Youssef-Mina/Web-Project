@@ -93,7 +93,9 @@ const orderSchema = new mongoose.Schema(
         // Staff member who made the change; absent for guest/Paymob-driven changes.
         byUserId: { type: mongoose.Schema.Types.ObjectId, ref: "User" }
       }
-    ]
+    ],
+    // Made-up history from "npm run seed-history" (dev/demo only); "-- --remove" deletes these.
+    seeded: { type: Boolean }
   },
   { timestamps: true }
 );
@@ -125,6 +127,9 @@ orderSchema.index(
 );
 orderSchema.index({ "paymentAttempts.paymobOrderId": 1 });
 orderSchema.index({ paymobOrderId: 1 }, { sparse: true });
+// Admin analytics (services/analytics.js): sales by status + paid time, orders placed by time.
+orderSchema.index({ status: 1, paidAt: 1 });
+orderSchema.index({ createdAt: 1 });
 
 const Order = mongoose.model("Order", orderSchema);
 Order.STATUSES = STATUSES;
