@@ -25,6 +25,7 @@ Web-Project-main/
       routes/               health, public (guest) routes
       services/             pricing.js
       scripts/              seed.js, makeQr.js
+    migrations/             database migrations (npm run migrate:up / down / status)
     public/                 landing page at /
     test/                   node:test tests
     .env                    secrets (not in git)
@@ -61,6 +62,25 @@ then open `http://localhost:4200/t/<qrToken>`.
 ## Tests
 
 Run `npm test` in `server` and in `client`.
+
+## Database migrations
+
+Changes to existing data and indexes are migrations ([migrate-mongo](https://github.com/seppevs/migrate-mongo)),
+one file each in `server/migrations`, applied oldest first and recorded in the `changelog` collection.
+Every migration is safe to run twice. In `server`:
+
+```
+npm run migrate:status          # which ran on this database, which are PENDING
+npm run migrate:up              # run the PENDING ones
+npm run migrate:down            # undo the LAST one only
+npm run migrate:up -- --demo    # the same on server/.env.demo (qr_ordering_demo); from the repo root: npm run demo:migrate
+```
+
+They use the database in `MONGO_URI` (`server/.env`). Run `migrate:up` after pulling code that adds a
+migration, and against production before (or right after) deploying it. A new one:
+`npx migrate-mongo create <what-it-does>` in `server`, then write `up` (safe to run twice) and `down`.
+`down` undoes what can be undone safely: the index migration drops the performance indexes but keeps the
+unique ones; the data backfills are not undone (the app reads both shapes).
 
 ## Production build
 
@@ -126,6 +146,9 @@ With `NODE_ENV=production` the server refuses to start unless both public URLs a
    proxies is wrong.
 7. QR codes: on your laptop set `PUBLIC_BASE_URL` in `server/.env` to the Render address, run
    `npm run qr`, and print the new cards.
+
+Run `npm run migrate:up` against the production database (your laptop with `MONGO_URI` set to it) when a
+deploy brings new migrations.
 
 `npm run seed` refuses to run in production. If the database is new, seed it and run
 `npm run create-admin` from your laptop before using the deployed app (the seed's demo logins share one
