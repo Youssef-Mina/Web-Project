@@ -56,7 +56,7 @@ describe('CartPage header after a refresh', () => {
 
   it('shows them above an empty cart too', async () => {
     const page = await openCartPage(() => Promise.resolve(MENU));
-    expect(page.text()).toContain('Your cart is empty.');
+    expect(page.text()).toContain('Nothing here yet');
     expect(page.restaurant()).toBe('Nile Café');
     expect(page.table()).toBe('Table 7');
   });
