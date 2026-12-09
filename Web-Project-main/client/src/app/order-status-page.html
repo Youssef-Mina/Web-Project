@@ -36,6 +36,11 @@
         <button type="button" class="pay-again" [disabled]="paying()" (click)="payAgain()">
           {{ paying() ? 'Opening payment…' : 'Try again' }}
         </button>
+      } @else if (o.status === 'expired') {
+        <p class="state failed">This order expired. Please order again.</p>
+        @if (tableToken(); as qrToken) {
+          <a class="pay-again" [routerLink]="['/t', qrToken]">Order again</a>
+        }
       } @else if (o.status === 'refunded') {
         <p class="state">This order was refunded.</p>
       } @else {

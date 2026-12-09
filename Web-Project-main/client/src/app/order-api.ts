@@ -7,7 +7,9 @@ export type OrderStatus =
   | 'preparing'
   | 'ready'
   | 'served'
-  | 'refunded';
+  | 'refunded'
+  /** Never paid: the server closes orders left unpaid for over 2 hours. */
+  | 'expired';
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {
   pending_payment: 'Awaiting payment',
@@ -17,6 +19,7 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   ready: 'Ready',
   served: 'Served',
   refunded: 'Refunded',
+  expired: 'Expired',
 };
 
 // Reply of GET /api/public/orders/:id?t= (server/src/routes/public.js)

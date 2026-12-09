@@ -20,6 +20,9 @@ const Restaurant = require("../src/models/Restaurant");
 const Table = require("../src/models/Table");
 const Order = require("../src/models/Order");
 const User = require("../src/models/User");
+const Subscription = require("../src/models/Subscription");
+const { expireOrders } = require("../src/jobs/expireOrders");
+const { checkSubscriptions } = require("../src/jobs/subscriptions");
 
 const PASSWORD = "test-pass-123";
 // How long to wait before concluding an event did NOT arrive
@@ -300,4 +303,48 @@ test("orderUpdated ignores statuses that aren't live events", async () => {
   live.orderUpdated(order);
   await quiet();
   assert.deepEqual(events, []);
+});
+
+test("the expire-orders job emits expired to the restaurant and the guest", async () => {
+  const kitchen = await loginAs("kitchen@nile.test");
+  const order = await makeOrder("pending_payment");
+  // Last touched long ago; the job runs on a clock 3 hours later, so only this order is stale.
+  const longAgo = new Date("2020-01-01T10:00:00Z");
+  await Order.collection.updateOne({ _id: order._id }, { $set: { updatedAt: longAgo } });
+
+  const staffSocket = await connected("/staff", { cookie: kitchen.cookie });
+  const guest = await connected("/guest", {
+    auth: { orderId: String(order._id), trackingToken: order.trackingToken }
+  });
+  const toStaff = nextUpdate(staffSocket);
+  const toGuest = nextUpdate(guest);
+
+  const { expired } = await expireOrders({ now: new Date("2020-01-01T13:00:00Z"), log: () => {} });
+  assert.equal(expired, 1);
+  const guestEvent = await toGuest;
+  assert.equal(guestEvent.orderId, String(order._id));
+  assert.equal(guestEvent.status, "expired");
+  assert.equal((await toStaff).status, "expired");
+});
+
+test("the subscriptions job tells only that restaurant's staff", async () => {
+  const nileKitchen = await loginAs("kitchen@nile.test");
+  const grillKitchen = await loginAs("kitchen@grill.test");
+  const nileSocket = await connected("/staff", { cookie: nileKitchen.cookie });
+  const grillSocket = await connected("/staff", { cookie: grillKitchen.cookie });
+  const grillEvents = [];
+  grillSocket.on("subscription:updated", (event) => grillEvents.push(event));
+
+  const now = new Date("2020-02-01T00:00:00Z");
+  await Subscription.create({ restaurantId: nile._id, status: "active", currentPeriodEnd: new Date("2020-01-31T00:00:00Z") });
+  await Subscription.create({ restaurantId: grill._id, status: "active", currentPeriodEnd: new Date("2020-03-01T00:00:00Z") });
+
+  const arriving = new Promise((resolve) => nileSocket.once("subscription:updated", resolve));
+  await checkSubscriptions({ now, log: () => {} });
+
+  const event = await arriving;
+  assert.deepEqual(Object.keys(event).sort(), ["at", "status"]);
+  assert.equal(event.status, "past_due");
+  await quiet();
+  assert.deepEqual(grillEvents, []);
 });

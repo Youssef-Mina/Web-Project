@@ -198,6 +198,22 @@ describe('OrderStatusPage', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(afterDrop + 1);
   });
 
+  it('says an expired order expired, offers no payment, and stops listening', async () => {
+    const fetchSpy = server('pending_payment', 'expired');
+    await render();
+    live.connect();
+    await wait(0);
+    live.push({ orderId: 'o1', status: 'expired', at: new Date().toISOString() });
+    await wait(0);
+    expect(text()).toContain('This order expired. Please order again.');
+    expect(root().querySelector('button.pay-again')).toBeNull();
+    expect(live.closed).toBe(1);
+    const calls = fetchSpy.mock.calls.length;
+    await wait(PAY_NOW_AFTER_MS + POLL_MS * 3);
+    expect(fetchSpy).toHaveBeenCalledTimes(calls);
+    expect(text()).not.toContain('Pay now');
+  });
+
   it('offers Try again after a failed payment and goes to checkout', async () => {
     const fetchSpy = server('payment_failed');
     await render();
