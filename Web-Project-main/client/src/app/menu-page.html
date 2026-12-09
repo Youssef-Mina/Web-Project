@@ -1,131 +1,148 @@
 @let s = state();
 
 @if (s.kind === 'loading') {
-  <header class="masthead">
-    <h1 class="restaurant">Loading menu…</h1>
-  </header>
-  <main class="sheet" aria-busy="true">
-    @for (row of [1, 2, 3, 4, 5]; track row) {
-      <div class="skeleton" aria-hidden="true"></div>
-    }
-  </main>
+  <div class="page">
+    <header class="masthead">
+      <h1 class="restaurant">Loading menu…</h1>
+    </header>
+    <main class="sheet" aria-busy="true">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <div class="skeleton" aria-hidden="true"></div>
+      }
+    </main>
+  </div>
 } @else if (s.kind === 'error') {
-  <main class="notice">
-    <div role="alert">
-      <h1>Menu unavailable</h1>
-      <p>{{ s.message }}</p>
-    </div>
-    <button type="button" class="retry" (click)="load()">Retry</button>
-  </main>
+  <app-qr-inactive [title]="inactiveTitle(s.message)" [message]="s.message" (retry)="load()" />
 } @else {
-  <header class="masthead">
-    <div class="masthead-row">
-      <h1 class="restaurant">{{ s.data.restaurant.name }}</h1>
-      <span class="table-chip">{{ label(s.data.table.number) }}</span>
-    </div>
+  <div class="page">
+    <header class="masthead">
+      <div class="masthead-row">
+        <a class="back" [routerLink]="['/t', qrToken()]" aria-label="Back to welcome">&#8592;</a>
+        <h1 class="restaurant">{{ s.data.restaurant.name }}</h1>
+        <ui-badge class="table-chip" tone="done">{{ label(s.data.table.number) }}</ui-badge>
+      </div>
 
-    @if (s.data.menu.length > 1) {
-      <nav class="category-nav" aria-label="Menu sections">
-        @for (category of s.data.menu; track category.id) {
-          <button type="button" (click)="jumpTo(category.id)">{{ category.name }}</button>
+      <div class="tools">
+        @if (s.data.menu.length > 1) {
+          <nav class="category-nav" aria-label="Menu sections">
+            @for (category of s.data.menu; track category.id) {
+              <button ui-chip type="button" [selected]="activeCategory() === category.id" (click)="jumpTo(category.id)">
+                {{ category.name }}
+              </button>
+            }
+          </nav>
         }
+        <button
+          type="button"
+          class="view-toggle"
+          [attr.aria-label]="view() === 'grid' ? 'Switch to list view' : 'Switch to grid view'"
+          (click)="toggleView()"
+        >
+          {{ view() === 'grid' ? 'List view' : 'Grid view' }}
+        </button>
+      </div>
+    </header>
+
+    @if (!s.data.restaurant.orderingOpen) {
+      <p class="closed" role="status">Ordering is unavailable right now.</p>
+    }
+
+    @if (lastOrder(); as order) {
+      <nav aria-label="Your order">
+        <a
+          class="order-banner"
+          [routerLink]="['/orders', order.orderId]"
+          [queryParams]="{ t: order.trackingToken }"
+        >
+          <span>Your order {{ order.shortCode }}{{ order.status ? ' · ' + order.status : '' }}</span>
+          <span aria-hidden="true">&#8594;</span>
+        </a>
       </nav>
     }
-  </header>
 
-  @if (!s.data.restaurant.orderingOpen) {
-    <p class="closed" role="status">Ordering is unavailable right now.</p>
-  }
-
-  @if (lastOrder(); as order) {
-    <nav aria-label="Your order">
-      <a
-        class="order-banner"
-        [routerLink]="['/orders', order.orderId]"
-        [queryParams]="{ t: order.trackingToken }"
-      >
-        <span>Your order {{ order.shortCode }}{{ order.status ? ' · ' + order.status : '' }}</span>
-        <span aria-hidden="true">&#8594;</span>
-      </a>
-    </nav>
-  }
-
-  <main class="sheet" aria-live="polite">
-    @for (category of s.data.menu; track category.id) {
-      <section class="category" [id]="'cat-' + category.id">
-        <h2>{{ category.name }}</h2>
-        <ul>
-          @for (item of category.items; track item.id) {
-            <li class="dish" [class.sold-out]="!item.isAvailable">
-              @if (item.imageUrl) {
-                <img
-                  class="photo"
-                  [src]="sized(item.imageUrl, 88)"
-                  [attr.srcset]="srcset(item.imageUrl, 88)"
-                  width="88"
-                  height="88"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                />
-              }
-              <div class="dish-info">
-                <h3>{{ item.name }}</h3>
-                @if (item.description) {
-                  <p>{{ item.description }}</p>
-                }
-                @if (!item.isAvailable) {
-                  <span class="badge">Sold out</span>
-                }
-              </div>
-              <div class="dish-side">
-                <span class="price">{{ item.pricePiastres | egp }}</span>
-                @if (item.isAvailable && s.data.restaurant.orderingOpen) {
-                  @let quantity = cart.quantityOf(item.id);
-                  @if (quantity === 0) {
-                    <button
-                      type="button"
-                      class="add"
-                      [attr.aria-label]="'Add ' + item.name"
-                      (click)="add(item, $event.currentTarget)"
-                    >
-                      Add
-                    </button>
-                  } @else {
-                    <div class="stepper" role="group" [attr.aria-label]="'Quantity for ' + item.name">
+    <main class="sheet" [class.grid]="view() === 'grid'" aria-live="polite">
+      @for (category of s.data.menu; track category.id) {
+        <section class="category" [id]="'cat-' + category.id">
+          <h2>{{ category.name }}</h2>
+          <ul>
+            @for (item of category.items; track item.id) {
+              <li class="dish" [class.sold-out]="!item.isAvailable">
+                <a class="dish-link" [routerLink]="['/t', qrToken(), 'item', item.id]" [attr.aria-label]="'Details of ' + item.name">
+                  <span class="pic">
+                    @if (item.imageUrl) {
+                      <img
+                        class="photo"
+                        [src]="sized(item.imageUrl, 176)"
+                        [attr.srcset]="srcset(item.imageUrl, 176)"
+                        width="88"
+                        height="88"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    } @else {
+                      <app-dish-icon class="icon" />
+                    }
+                  </span>
+                </a>
+                <div class="dish-info">
+                  <h3>{{ item.name }}</h3>
+                  @if (item.description) {
+                    <p>{{ item.description }}</p>
+                  }
+                  @if (!item.isAvailable) {
+                    <span class="badge">Sold out</span>
+                  }
+                </div>
+                <div class="dish-side">
+                  <span class="price">{{ item.pricePiastres | egp }}</span>
+                  @if (item.isAvailable && s.data.restaurant.orderingOpen) {
+                    @let quantity = cart.quantityOf(item.id);
+                    @if (quantity === 0) {
                       <button
                         type="button"
-                        [attr.aria-label]="'Remove one ' + item.name"
-                        (click)="removeOne(item.id, $event.currentTarget)"
-                      >
-                        −
-                      </button>
-                      <span class="quantity">{{ quantity }}</span>
-                      <button
-                        type="button"
-                        [attr.aria-label]="'Add one more ' + item.name"
+                        class="add"
+                        [attr.aria-label]="'Add ' + item.name"
                         (click)="add(item, $event.currentTarget)"
                       >
-                        +
+                        Add
                       </button>
-                    </div>
+                    } @else {
+                      <div class="stepper" role="group" [attr.aria-label]="'Quantity for ' + item.name">
+                        <button
+                          type="button"
+                          [attr.aria-label]="'Remove one ' + item.name"
+                          (click)="removeOne(item.id, $event.currentTarget)"
+                        >
+                          −
+                        </button>
+                        <span class="quantity">{{ quantity }}</span>
+                        <button
+                          type="button"
+                          [attr.aria-label]="'Add one more ' + item.name"
+                          (click)="add(item, $event.currentTarget)"
+                        >
+                          +
+                        </button>
+                      </div>
+                    }
                   }
-                }
-              </div>
-            </li>
-          }
-        </ul>
-      </section>
-    } @empty {
-      <p class="empty">No dishes yet.</p>
-    }
-  </main>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        <p class="empty">No dishes yet.</p>
+      }
+    </main>
 
-  @if (s.data.restaurant.orderingOpen && cart.itemCount() > 0) {
-    <nav class="cart-dock" aria-label="Cart">
-      <a class="cart-bar" [routerLink]="['/t', qrToken(), 'cart']">
-        {{ cart.itemCount() }} · View cart · {{ cart.subtotalPiastres() | egp }}
-      </a>
-    </nav>
-  }
+    @if (s.data.restaurant.orderingOpen && cart.itemCount() > 0) {
+      <nav class="cart-dock" aria-label="Cart">
+        <a class="cart-bar" [routerLink]="['/t', qrToken(), 'cart']">
+          {{ cart.itemCount() }} · View cart · {{ cart.subtotalPiastres() | egp }}
+        </a>
+      </nav>
+    }
+  </div>
 }

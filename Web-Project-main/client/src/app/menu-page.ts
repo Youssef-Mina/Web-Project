@@ -10,9 +10,12 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { DishIcon } from './dish-icon';
+import { QrInactive } from './qr-inactive';
+import { UiBadge, UiChip } from './ui';
 import { CartService } from './cart.service';
 import { EgpPipe } from './egp.pipe';
-import { MenuItem, TableMenu, fetchMenu } from './menu-api';
+import { GENERIC_ERROR, MenuItem, TableMenu, fetchMenu } from './menu-api';
 import { STATUS_LABELS, SavedOrder, fetchOrder, forgetOrder, savedOrder } from './order-api';
 import { sizedImage, sizedSrcset } from './image-url';
 import { tableLabel } from './table-label';
@@ -30,7 +33,7 @@ type MenuState =
 
 @Component({
   selector: 'app-menu-page',
-  imports: [EgpPipe, RouterLink],
+  imports: [EgpPipe, RouterLink, DishIcon, QrInactive, UiBadge, UiChip],
   templateUrl: './menu-page.html',
   styleUrl: './menu-page.css',
 })
@@ -46,6 +49,9 @@ export class MenuPage implements OnInit {
   /** This table's latest order on this phone; status is '' until (or unless) the server answers. */
   protected readonly lastOrder = signal<(SavedOrder & { status: string }) | null>(null);
 
+  /** Grid (2 columns) or list; remembered on this phone. */
+  protected readonly view = signal<'grid' | 'list'>(readView());
+  protected readonly activeCategory = signal('');
   private readonly loadMenu = inject(MENU_LOADER);
   private readonly title = inject(Title);
   private readonly injector = inject(Injector);
@@ -105,7 +111,32 @@ export class MenuPage implements OnInit {
     });
   }
 
+  protected toggleView(): void {
+    const next = this.view() === 'grid' ? 'list' : 'grid';
+    this.view.set(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // Storage blocked: the choice lasts until the page closes.
+    }
+  }
+
+  protected inactiveTitle(message: string): string {
+    return message !== GENERIC_ERROR && /QR/i.test(message) ? "This QR code isn't active" : 'Menu unavailable';
+  }
+
   protected jumpTo(categoryId: string): void {
+    this.activeCategory.set(categoryId);
     document.getElementById(`cat-${categoryId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+const VIEW_KEY = 'menu-view';
+
+function readView(): 'grid' | 'list' {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid';
+  } catch {
+    return 'grid';
   }
 }

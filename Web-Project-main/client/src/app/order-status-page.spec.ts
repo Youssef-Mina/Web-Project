@@ -217,7 +217,7 @@ describe('OrderStatusPage', () => {
   it('offers Try again after a failed payment and goes to checkout', async () => {
     const fetchSpy = server('payment_failed');
     await render();
-    expect(text()).toContain('Payment failed');
+    expect(text()).toContain("Payment didn't go through");
     fetchSpy.mockResolvedValueOnce(json({ checkoutUrl: 'https://pay.example.test/x' }));
     root().querySelector<HTMLButtonElement>('button.pay-again')!.click();
     await wait(0);

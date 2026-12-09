@@ -2,9 +2,11 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Route, Router, Routes } from '@angular/router';
 import { authGuard, roleGuard } from './auth.guards';
 import { CartPage } from './cart-page';
+import { ItemPage } from './item-page';
 import { MenuPage } from './menu-page';
 import { OrderStatusPage } from './order-status-page';
 import { ScanPrompt } from './scan-prompt';
+import { WelcomePage } from './welcome-page';
 import { GuestShell } from './shells/guest-shell';
 
 // Staff screens are loaded only when opened, so guests don't download them.
@@ -33,7 +35,10 @@ export const routes: Routes = [
     component: GuestShell,
     children: [
       { path: 't/:qrToken/cart', component: CartPage },
-      { path: 't/:qrToken', component: MenuPage },
+      { path: 't/:qrToken/menu', component: MenuPage },
+      { path: 't/:qrToken/item/:itemId', component: ItemPage },
+      { path: 't/:qrToken', component: WelcomePage },
+      { path: 'orders/:id/receipt', loadComponent: () => import('./receipt-page').then((m) => m.ReceiptPage) },
       { path: 'orders/:id', component: OrderStatusPage }, // ?t=<trackingToken>
     ],
   },
