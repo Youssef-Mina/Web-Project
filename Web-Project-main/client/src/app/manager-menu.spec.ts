@@ -274,6 +274,7 @@ describe('ManagerShell', () => {
     ]);
     expect(links).toEqual([
       ['Menu', '/r/menu'],
+      ['Orders', '/r/orders'],
       ['Tables & QR', '/r/tables'],
       ['Staff', '/r/staff'],
       ['My account', '/account'],

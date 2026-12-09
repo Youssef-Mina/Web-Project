@@ -63,6 +63,10 @@ export const routes: Routes = [
       dishForm('menu/dishes/new'),
       dishForm('menu/dishes/:dishId'),
       {
+        path: 'orders',
+        loadComponent: () => import('./orders-page').then((m) => m.OrdersPage),
+      },
+      {
         path: 'tables',
         loadComponent: () => import('./tables-page').then((m) => m.TablesPage),
       },
@@ -81,6 +85,11 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () => import('./admin-dashboard-page').then((m) => m.AdminDashboardPage),
+      },
+      {
+        path: 'orders',
+        data: { admin: true },
+        loadComponent: () => import('./orders-page').then((m) => m.OrdersPage),
       },
       {
         path: 'restaurants',
