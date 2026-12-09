@@ -19,7 +19,8 @@ function securityHeaders() {
         scriptSrcAttr: ["'none'"],
         // Angular adds component styles as <style> tags at runtime.
         styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:"],
+        // res.cloudinary.com: dish photos
+        imgSrc: ["'self'", "data:", "https://res.cloudinary.com"],
         fontSrc: ["'self'"],
         connectSrc: ["'self'"],
         objectSrc: ["'none'"],

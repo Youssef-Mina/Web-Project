@@ -47,6 +47,33 @@
         }
       </div>
 
+      <div class="photo-field">
+        <span class="label" id="photo-label">Photo (optional)</span>
+        <div class="photo-row">
+          @if (preview(); as src) {
+            <img class="photo-preview" [src]="src" width="120" height="120" alt="Dish photo preview" />
+          } @else {
+            <div class="photo-empty" aria-hidden="true">No photo</div>
+          }
+          <div class="photo-actions">
+            <label class="button file-button" [class.busy]="photoBusy()">
+              {{ preview() ? 'Replace photo' : 'Add photo' }}
+              <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="photoBusy()"
+                aria-describedby="photo-hint" (change)="pick($event)" />
+            </label>
+            @if (preview()) {
+              <button type="button" [disabled]="photoBusy()" (click)="removePhoto()">Remove</button>
+            }
+          </div>
+        </div>
+        <p class="hint" id="photo-hint" role="status">
+          {{ photoBusy() ? 'Uploading…' : chosen() ? 'Will be uploaded when you save.' : 'JPG, PNG or WebP, up to 2 MB.' }}
+        </p>
+        @if (photoError()) {
+          <p class="field-error" role="alert">{{ photoError() }}</p>
+        }
+      </div>
+
       <div>
         <label for="dish-price">Price in EGP</label>
         <input id="dish-price" class="price" inputmode="decimal" autocomplete="off" [value]="price()"

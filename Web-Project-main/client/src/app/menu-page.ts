@@ -14,6 +14,7 @@ import { CartService } from './cart.service';
 import { EgpPipe } from './egp.pipe';
 import { MenuItem, TableMenu, fetchMenu } from './menu-api';
 import { STATUS_LABELS, SavedOrder, fetchOrder, forgetOrder, savedOrder } from './order-api';
+import { sizedImage, sizedSrcset } from './image-url';
 import { tableLabel } from './table-label';
 
 // The loader is injectable so tests can swap in a fake one.
@@ -40,6 +41,8 @@ export class MenuPage implements OnInit {
   protected readonly state = signal<MenuState>({ kind: 'loading' });
   protected readonly cart = inject(CartService);
   protected readonly label = tableLabel;
+  protected readonly sized = sizedImage;
+  protected readonly srcset = sizedSrcset;
   /** This table's latest order on this phone; status is '' until (or unless) the server answers. */
   protected readonly lastOrder = signal<(SavedOrder & { status: string }) | null>(null);
 
