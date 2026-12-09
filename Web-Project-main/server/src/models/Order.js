@@ -130,6 +130,11 @@ orderSchema.index({ paymobOrderId: 1 }, { sparse: true });
 // Admin analytics (services/analytics.js): sales by status + paid time, orders placed by time.
 orderSchema.index({ status: 1, paidAt: 1 });
 orderSchema.index({ createdAt: 1 });
+// Order lists (services/orderList.js). Sorts end with _id so pages stay stable; the same
+// index serves "oldest" by scanning backwards.
+orderSchema.index({ restaurantId: 1, createdAt: -1, _id: -1 }); // manager / one restaurant: newest, oldest
+orderSchema.index({ restaurantId: 1, totalPiastres: -1, createdAt: -1, _id: -1 }); // ... sort=total
+orderSchema.index({ createdAt: -1, _id: -1 }); // admin, every restaurant: newest, oldest
 
 const Order = mongoose.model("Order", orderSchema);
 Order.STATUSES = STATUSES;

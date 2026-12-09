@@ -244,6 +244,7 @@ module.exports = {
   previousMonth,
   monthRange,
   parseMonth,
+  parseDay,
   parseDayRange,
   percentChange,
   summary,
