@@ -72,7 +72,7 @@ Full plan: the "QR Restaurant Ordering SaaS — Work Plan" doc.
   frontend-design (or a UI skill) for Angular screens.
 - Use Context7 for current Angular, Express, Mongoose and Paymob docs instead of memory.
 - MongoDB MCP is connected **read-only**: use it to inspect data and indexes, never to write.
-  Data changes go through the app or the seed script.
+  Data changes go through the app, the seed script or a migration (`server/migrations`, safe to run twice).
 - Commit after each working slice: `git add .` then `git commit -m "<what now works>"`.
 
 ## Useful commands
@@ -85,6 +85,7 @@ npm run dev     # API on http://localhost:3000 (nodemon)
 npm run seed    # sample restaurants: Nile Café + Cairo Grill, each with Table 7
 npm run qr      # QR images + server/qr-codes/print.html
 npm run job -- expire-orders   # background jobs by hand (also: subscriptions)
+npm run migrate:status         # database migrations (server/migrations); also migrate:up, migrate:down
 npm test
 ```
 
