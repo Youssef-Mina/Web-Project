@@ -41,30 +41,34 @@ function clearAuthCookie(res) {
   res.clearCookie(COOKIE_NAME, cookieOptions());
 }
 
+// The session cookie's value -> { user } or { error }. Shared by requireAuth and the
+// live-updates socket (services/live.js), so both accept exactly the same sessions.
+async function userFromToken(token) {
+  if (!token) return { error: "Please log in" };
+
+  let payload;
+  try {
+    payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+  } catch {
+    return { error: "Session expired. Please log in again" };
+  }
+
+  const user = await User.findById(payload.userId);
+  if (!user || !user.active) return { error: "Please log in" };
+  // Password reset or deactivation since this cookie was issued -> it no longer counts
+  if (payload.tokenVersion !== (user.tokenVersion || 0)) {
+    return { error: "Session expired. Please log in again" };
+  }
+  return { user };
+}
+
 async function requireAuth(req, res, next) {
   try {
     const token = req.cookies && req.cookies[COOKIE_NAME];
-    if (!token) {
-      return res.status(401).json({ error: "Please log in" });
-    }
-
-    let payload;
-    try {
-      payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
-    } catch {
-      clearAuthCookie(res);
-      return res.status(401).json({ error: "Session expired. Please log in again" });
-    }
-
-    const user = await User.findById(payload.userId);
-    if (!user || !user.active) {
-      clearAuthCookie(res);
-      return res.status(401).json({ error: "Please log in" });
-    }
-    // Password reset or deactivation since this cookie was issued -> it no longer counts
-    if (payload.tokenVersion !== (user.tokenVersion || 0)) {
-      clearAuthCookie(res);
-      return res.status(401).json({ error: "Session expired. Please log in again" });
+    const { user, error } = await userFromToken(token);
+    if (!user) {
+      if (token) clearAuthCookie(res);
+      return res.status(401).json({ error });
     }
 
     req.user = user;
@@ -102,6 +106,7 @@ module.exports = {
   requireAuth,
   requireRole,
   scoped,
+  userFromToken,
   setAuthCookie,
   clearAuthCookie,
   COOKIE_NAME
