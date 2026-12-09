@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { AuthService, Role } from './auth.service';
 import { LOAD_ERROR, SAVE_ERROR, apiRequest, jsonBody } from './manager-api';
+import { OrderStatus } from './order-api';
 
 // Shapes and requests of the routes in server/src/routes/admin.js.
 export type RestaurantStatus = 'active' | 'suspended';
@@ -67,6 +68,52 @@ export interface AdminPayment {
 
 export type SubscriptionChanges = Partial<Omit<Subscription, '_id'>>;
 
+// Analytics (server/src/routes/adminAnalytics.js). Money in piastres, days and months in Cairo time.
+export interface MonthFigures {
+  month: string;
+  salesPiastres: number;
+  paidOrders: number;
+  averageOrderPiastres: number;
+  /** Restaurants with at least one sale that month: shown as "Restaurants with sales". */
+  activeRestaurants: number;
+  subscriptionIncomePiastres: number;
+}
+
+export type SummaryField = Exclude<keyof MonthFigures, 'month'>;
+
+export interface AnalyticsSummary {
+  month: MonthFigures;
+  previousMonth: MonthFigures;
+  /** One decimal; null when last month was 0 and this month isn't. */
+  changePercent: Record<SummaryField, number | null>;
+}
+
+export interface DailySale {
+  day: string;
+  salesPiastres: number;
+  paidOrders: number;
+}
+
+export interface RestaurantSales {
+  restaurantId: string;
+  name: string;
+  slug: string | null;
+  salesPiastres: number;
+  paidOrders: number;
+  averageOrderPiastres: number;
+}
+
+export interface StatusCount {
+  status: OrderStatus;
+  orders: number;
+}
+
+/** Both days included, "YYYY-MM-DD". */
+export interface DayRange {
+  from: string;
+  to: string;
+}
+
 const dayFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',
@@ -76,6 +123,7 @@ const dayFormat = new Intl.DateTimeFormat('en-GB', {
 export const periodEndLabel = (iso: string) => dayFormat.format(new Date(iso));
 
 const API = '/api/admin';
+const days = (range: DayRange) => new URLSearchParams({ from: range.from, to: range.to }).toString();
 
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
@@ -135,7 +183,26 @@ export class AdminApi {
     return this.save<Subscription>('PATCH', `/subscriptions/${id}`, changes, 'subscription');
   }
 
-  private get<T>(path: string, key: string) {
+  analyticsSummary(month: string) {
+    return this.get<AnalyticsSummary>(`/analytics/summary?month=${month}`, null);
+  }
+
+  /** Every day of the range, 0 on days without sales. */
+  dailySales(range: DayRange) {
+    return this.get<DailySale[]>(`/analytics/daily-sales?${days(range)}`, 'days');
+  }
+
+  /** Biggest first; restaurants without sales are left out. */
+  salesByRestaurant(range: DayRange) {
+    return this.get<RestaurantSales[]>(`/analytics/sales-by-restaurant?${days(range)}`, 'restaurants');
+  }
+
+  /** Orders placed in the range, every status listed. */
+  ordersByStatus(range: DayRange) {
+    return this.get<StatusCount[]>(`/analytics/orders-by-status?${days(range)}`, 'statuses');
+  }
+
+  private get<T>(path: string, key: string | null) {
     return apiRequest<T>(this.auth, API + path, {}, key, LOAD_ERROR);
   }
 

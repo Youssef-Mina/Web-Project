@@ -18,6 +18,7 @@ export class ManagerShell implements OnInit {
   protected readonly fallbackName: string = 'Manager';
   protected readonly pages: { path: string; label: string; badge?: () => number | null }[] = [
     { path: '/r/menu', label: 'Menu' },
+    { path: '/r/orders', label: 'Orders' },
     { path: '/r/tables', label: 'Tables & QR' },
     { path: '/r/staff', label: 'Staff' },
   ];
