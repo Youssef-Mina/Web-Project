@@ -4,12 +4,15 @@
 // restaurant's record is a 404 (CLAUDE.md rule 3). Nothing is hard-deleted:
 // a category or item is hidden with active:false. isAvailable:false only means sold out.
 const express = require("express");
+const multer = require("multer");
 const mongoose = require("mongoose");
 const Category = require("../models/Category");
 const MenuItem = require("../models/MenuItem");
 const { auth, requireRole, scoped } = require("../middleware/auth");
 const { egpToPiastres } = require("../services/money");
 const { InputError, cleanText, cleanBoolean } = require("../services/input");
+const cloudinary = require("../services/cloudinary");
+const { detectImageType } = require("../services/imageType");
 const tableRoutes = require("./managerTables");
 const staffRoutes = require("./managerStaff");
 
@@ -222,6 +225,96 @@ router.patch("/menu-items/:id/availability", async (req, res, next) => {
     if (!menuItem) {
       return res.status(404).json({ error: ITEM_NOT_FOUND });
     }
+    res.json({ menuItem });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- dish photos (Cloudinary) ----
+
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+// Memory only: the file is checked, then sent on to Cloudinary. Nothing is written to disk.
+const photoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_PHOTO_BYTES, files: 1, fields: 0 }
+}).single("photo");
+
+function readPhoto(req, res, next) {
+  photoUpload(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === "LIMIT_FILE_SIZE") err = new InputError("Photo must be 2 MB or smaller");
+    else if (err instanceof multer.MulterError) err = new InputError("Send one image in the field \"photo\"");
+    next(err);
+  });
+}
+
+const NOT_SET_UP = "Photo uploads are not set up on this server";
+
+// Deleting the old file is best effort: the item already points at the new one.
+async function removeFromCloud(publicId) {
+  if (!publicId) return;
+  try {
+    await cloudinary.destroy(publicId);
+  } catch (err) {
+    console.error("Cloudinary delete failed:", err.message);
+  }
+}
+
+// POST /api/manager/menu-items/:id/photo  multipart field "photo" (jpg, png or webp, max 2 MB)
+// -> { menuItem }. Replaces the old photo if there is one.
+router.post("/menu-items/:id/photo", async (req, res, next) => {
+  // The item first, so a stranger's id is a 404 before anything is read or uploaded.
+  try {
+    if (!cloudinary.isConfigured()) return res.status(500).json({ error: NOT_SET_UP });
+    if (!mongoose.isValidObjectId(req.params.id) || !(await MenuItem.exists({ _id: req.params.id, ...scoped(req) }))) {
+      return res.status(404).json({ error: ITEM_NOT_FOUND });
+    }
+  } catch (err) {
+    return next(err);
+  }
+  next();
+}, readPhoto, async (req, res, next) => {
+  try {
+    if (!req.file) throw new InputError("Send an image in the field \"photo\"");
+    if (!detectImageType(req.file.buffer)) {
+      throw new InputError("Photo must be a JPG, PNG or WebP image");
+    }
+
+    const uploaded = await cloudinary.upload(req.file.buffer, String(req.user.restaurantId));
+    const before = await MenuItem.findOneAndUpdate(
+      { _id: req.params.id, ...scoped(req) },
+      { $set: { imageUrl: uploaded.url, imagePublicId: uploaded.publicId } },
+      { new: false }
+    );
+    if (!before) {
+      await removeFromCloud(uploaded.publicId); // item vanished meanwhile: don't leave an orphan
+      return res.status(404).json({ error: ITEM_NOT_FOUND });
+    }
+    if (before.imagePublicId !== uploaded.publicId) await removeFromCloud(before.imagePublicId);
+
+    const menuItem = await MenuItem.findOne({ _id: req.params.id, ...scoped(req) });
+    res.json({ menuItem });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/manager/menu-items/:id/photo -> { menuItem } without a photo
+router.delete("/menu-items/:id/photo", async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ error: ITEM_NOT_FOUND });
+    }
+    const before = await MenuItem.findOneAndUpdate(
+      { _id: req.params.id, ...scoped(req) },
+      { $set: { imageUrl: "", imagePublicId: "" } },
+      { new: false }
+    );
+    if (!before) return res.status(404).json({ error: ITEM_NOT_FOUND });
+    await removeFromCloud(before.imagePublicId);
+
+    const menuItem = await MenuItem.findOne({ _id: req.params.id, ...scoped(req) });
     res.json({ menuItem });
   } catch (err) {
     next(err);

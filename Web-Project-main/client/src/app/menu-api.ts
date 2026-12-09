@@ -5,6 +5,8 @@ export interface MenuItem {
   description: string;
   pricePiastres: number;
   isAvailable: boolean;
+  /** Cloudinary photo, '' (or missing) when the dish has none. */
+  imageUrl?: string;
 }
 
 export interface MenuCategory {
