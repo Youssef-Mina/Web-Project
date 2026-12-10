@@ -153,7 +153,23 @@ describe('admin restaurants', () => {
   it('lists each restaurant with its status and subscription', () => {
     expect(text()).toContain('Nile Café');
     expect(text()).toContain('nile-cafe');
-    expect(text()).toContain('Subscription: Active, starter plan, until 31 Jan 2027');
+    for (const part of ['starter', 'Live', '31 Jan 2027']) expect(find('tbody tr').textContent).toContain(part);
+  });
+
+  it('filters by status and searches by name', async () => {
+    expect(text()).toContain('All 1');
+    expect(text()).toContain('Live 1');
+    const chip = (label: string) =>
+      [...root().querySelectorAll<HTMLButtonElement>('.chips button')].find((b) => b.textContent!.includes(label))!;
+    chip('Past due').click();
+    await settle();
+    expect(text()).toContain('No restaurant matches.');
+    chip('All').click();
+    await settle();
+    await type('input[type="search"]', 'zzz');
+    expect(text()).toContain('No restaurant matches.');
+    await type('input[type="search"]', 'nile');
+    expect(text()).toContain('Nile Café');
   });
 
   it('creates a restaurant', async () => {
@@ -341,7 +357,7 @@ describe('admin refunds', () => {
 });
 
 describe('admin menu', () => {
-  it('has a Refunds item with the Needs refund count, and Dashboard is the first item', async () => {
+  it('has a Refunds item with the Needs refund count, and Overview is the first item', async () => {
     await open('/shell/refunds');
     expect(find('nav a[href="/admin/refunds"] .badge').textContent).toContain('1');
     expect(find('nav a').getAttribute('href')).toBe('/admin/dashboard');

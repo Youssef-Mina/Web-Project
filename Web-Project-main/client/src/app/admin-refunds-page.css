@@ -1,16 +1,16 @@
 .tiles { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
 .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 160px; min-height: 44px;
-  padding: 14px 18px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; font: inherit;
+  padding: 14px 18px; border: 1px solid var(--line2); border-radius: var(--radius-card); background: var(--white); font: inherit;
   text-align: left; cursor: pointer; }
-.tile.on { border-color: var(--nile); background: var(--nile-wash); }
+.tile.on { border-color: var(--ink); background: var(--mustard-light); }
 .tile-count { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.tile-count.owed { color: var(--sold-out); }
-.tile-label { color: var(--quiet); font-weight: 600; }
-.hint { margin: 8px 0 0; color: var(--quiet); }
-table { width: 100%; margin-top: 12px; border: 1px solid var(--line); border-spacing: 0; border-radius: 12px;
-  background: #fff; }
+.tile-count.owed { color: var(--bad-fg); }
+.tile-label { color: var(--muted); font-weight: 600; }
+.hint { margin: 8px 0 0; color: var(--muted); }
+table { width: 100%; margin-top: 12px; border: 1px solid var(--line); border-spacing: 0; border-radius: var(--radius-card);
+  background: var(--white); }
 th, td { padding: 10px 12px; overflow-wrap: anywhere; text-align: left; vertical-align: middle; }
-thead th { color: var(--quiet); font-size: 0.85rem; font-weight: 600; }
+thead th { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 tbody th, tbody td { border-top: 1px solid var(--line); }
 .money { font-variant-numeric: tabular-nums; text-align: right; }
 
@@ -21,11 +21,11 @@ tbody th, tbody td { border-top: 1px solid var(--line); }
   tbody tr + tr { border-top: 1px solid var(--line); }
   td { padding-block: 4px; }
   td[data-label] { display: flex; justify-content: space-between; gap: 12px; }
-  td[data-label]::before { content: attr(data-label); color: var(--quiet); }
+  td[data-label]::before { content: attr(data-label); color: var(--muted); }
   tbody tr { padding-bottom: 8px; }
 }
 .act { text-align: right; }
-.editor td { background: var(--mist); }
+.editor td { background: var(--cream); }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 form.mark { display: grid; grid-template-columns: minmax(200px, 1fr) auto; align-items: end; gap: 14px; }
 @media (max-width: 999px) {

@@ -1,7 +1,38 @@
-.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.rows { margin-top: 20px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+.outline { border-color: var(--ink); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; margin-top: 14px; }
+.tiles > li { display: block; padding: 0; border: 0; }
+.tiles > li + li { border: 0; }
+.tile { display: grid; grid-template: "num mark" auto "badge badge" auto / 1fr auto; gap: 10px 4px; width: 100%;
+  min-height: 100px; padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--white);
+  text-align: left; align-items: start; }
+.tile:hover { background: var(--cream); }
+.tile .row-name { grid-area: num; font-size: 1.15rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.qr-mark { grid-area: mark; }
+.tile ui-badge { grid-area: badge; justify-self: stretch; text-align: center; font-size: 0.75rem; padding: 3px 8px; }
+.tile.on { border: 3px solid var(--ink); background: var(--mustard); }
+
+.detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+/* A small copy of the Qflip sticker (70 x 100 mm); sizes are a share of its width. */
+.card-preview { container-type: inline-size; width: min(280px, 100%); margin: 0 auto; }
+.sticker { display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  aspect-ratio: 7 / 10; padding: 10cqw 7cqw 7cqw; border-radius: 7cqw; background: var(--ink); color: var(--cream);
+  text-align: center; overflow: hidden; }
+.card-preview.off { opacity: 0.5; }
+.brand { margin: 0; color: var(--mustard); font-size: 7cqw; font-weight: 800; line-height: 1; }
+.call { margin: 0; font-size: 8.8cqw; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+.qr-box { display: grid; place-items: center; width: 54cqw; height: 54cqw; border-radius: 6cqw; background: var(--white); }
+.qr { display: block; width: 47cqw; height: 47cqw; }
+.num { width: 100%; margin: 0; padding: 3cqw 2cqw; border-radius: 999px; background: var(--mustard); color: var(--ink);
+  font-size: 11cqw; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.detail .tag { display: inline-block; margin-top: 10px; }
+.detail .actions { margin-top: 14px; }
+.detail .actions [ui-button], .detail .actions .button { min-height: 44px; }
+.rename { margin-top: 14px; }
 .toggle { min-width: 108px; }
-.confirm { display: grid; gap: 10px; padding: 14px; border: 2px solid var(--sold-out); border-radius: 10px;
-  background: var(--sand); }
-.confirm-title { color: var(--sold-out); font-weight: 700; }
-.add-table { margin-top: 16px; }
+.confirm { display: grid; gap: 10px; margin-top: 14px; padding: 14px; border: 2px solid var(--bad-fg);
+  border-radius: 16px; background: var(--bad-bg); }
+.confirm-title { color: var(--bad-fg); font-weight: 800; }
+.add-table { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }

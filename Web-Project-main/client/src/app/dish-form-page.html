@@ -1,4 +1,4 @@
-<a class="back" routerLink="/r/menu">Back to menu</a>
+<a class="back" routerLink="/r/menu">← Back to menu</a>
 <h1>{{ dishId() ? 'Edit dish' : 'Add dish' }}</h1>
 
 @if (notFound()) {
@@ -10,7 +10,34 @@
   @if (!list.length) {
     <p class="quiet">Every dish belongs to a category. Add a category on the menu page first.</p>
   } @else {
-    <form class="dish-form" novalidate (submit)="save($event)">
+    <ui-card><form class="dish-form" novalidate (submit)="save($event)">
+      <div class="photo-field">
+        <span class="label" id="photo-label">Photo (optional)</span>
+        <div class="photo-row">
+          @if (preview(); as src) {
+            <img class="photo-preview" [src]="src" width="120" height="120" alt="Dish photo preview" />
+          } @else {
+            <div class="photo-empty" aria-hidden="true">No photo</div>
+          }
+          <div class="photo-actions">
+            <label class="button file-button" [class.busy]="photoBusy()">
+              {{ preview() ? 'Replace photo' : 'Add photo' }}
+              <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="photoBusy()"
+                aria-describedby="photo-hint" (change)="pick($event)" />
+            </label>
+            @if (preview()) {
+              <button type="button" [disabled]="photoBusy()" (click)="removePhoto()">Remove</button>
+            }
+          </div>
+        </div>
+        <p class="hint" id="photo-hint" role="status">
+          {{ photoBusy() ? 'Uploading…' : chosen() ? 'Will be uploaded when you save.' : 'JPG, PNG or WebP, up to 2 MB.' }}
+        </p>
+        @if (photoError()) {
+          <p class="field-error" role="alert">{{ photoError() }}</p>
+        }
+      </div>
+
       <div>
         <label for="dish-name">Name</label>
         <input id="dish-name" autocomplete="off" [value]="name()" (input)="name.set(value($event))"
@@ -47,33 +74,6 @@
         }
       </div>
 
-      <div class="photo-field">
-        <span class="label" id="photo-label">Photo (optional)</span>
-        <div class="photo-row">
-          @if (preview(); as src) {
-            <img class="photo-preview" [src]="src" width="120" height="120" alt="Dish photo preview" />
-          } @else {
-            <div class="photo-empty" aria-hidden="true">No photo</div>
-          }
-          <div class="photo-actions">
-            <label class="button file-button" [class.busy]="photoBusy()">
-              {{ preview() ? 'Replace photo' : 'Add photo' }}
-              <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="photoBusy()"
-                aria-describedby="photo-hint" (change)="pick($event)" />
-            </label>
-            @if (preview()) {
-              <button type="button" [disabled]="photoBusy()" (click)="removePhoto()">Remove</button>
-            }
-          </div>
-        </div>
-        <p class="hint" id="photo-hint" role="status">
-          {{ photoBusy() ? 'Uploading…' : chosen() ? 'Will be uploaded when you save.' : 'JPG, PNG or WebP, up to 2 MB.' }}
-        </p>
-        @if (photoError()) {
-          <p class="field-error" role="alert">{{ photoError() }}</p>
-        }
-      </div>
-
       <div>
         <label for="dish-price">Price in EGP</label>
         <input id="dish-price" class="price" inputmode="decimal" autocomplete="off" [value]="price()"
@@ -94,7 +94,7 @@
         </button>
         <a class="button" routerLink="/r/menu">Cancel</a>
       </div>
-    </form>
+    </form></ui-card>
   }
 } @else {
   <p class="quiet" role="status">Loading…</p>

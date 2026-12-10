@@ -17,6 +17,7 @@ export class ManagerShell implements OnInit {
   /** Shown when the user belongs to no restaurant, or its name is unknown. */
   protected readonly fallbackName: string = 'Manager';
   protected readonly pages: { path: string; label: string; badge?: () => number | null }[] = [
+    { path: '/r/overview', label: 'Overview' },
     { path: '/r/menu', label: 'Menu' },
     { path: '/r/orders', label: 'Orders' },
     { path: '/r/tables', label: 'Tables & QR' },

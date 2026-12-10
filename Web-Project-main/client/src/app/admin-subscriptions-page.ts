@@ -18,6 +18,7 @@ import {
 } from './admin-api';
 import { EgpPipe } from './egp.pipe';
 import { SaveState } from './save-state';
+import { BadgeTone, UiBadge, UiButton } from './ui';
 
 // The server's limit (server/src/routes/admin.js): 1,000,000 EGP a month.
 const MAX_PIASTRES = 100_000_000;
@@ -42,9 +43,9 @@ const EMPTY = { plan: '', price: '', status: '', end: '' };
 
 @Component({
   selector: 'app-admin-subscriptions-page',
-  imports: [EgpPipe],
+  imports: [EgpPipe, UiBadge, UiButton],
   templateUrl: './admin-subscriptions-page.html',
-  styleUrls: ['./manager-forms.css', './manager-list.css', './admin-subscriptions-page.css'],
+  styleUrls: ['./manager-forms.css', './manager-list.css', './admin-common.css', './admin-subscriptions-page.css'],
 })
 export class AdminSubscriptionsPage implements OnInit {
   private readonly api = inject(AdminApi);
@@ -54,6 +55,18 @@ export class AdminSubscriptionsPage implements OnInit {
   protected readonly labels = SUBSCRIPTION_LABELS;
   protected readonly statuses = Object.keys(SUBSCRIPTION_LABELS) as SubscriptionStatus[];
   protected readonly day = periodEndLabel;
+  protected readonly tones: Record<SubscriptionStatus, BadgeTone> = {
+    trial: 'new',
+    active: 'ok',
+    past_due: 'warn',
+    suspended: 'bad',
+  };
+  /** Sample plans, shown disabled until plans are built. */
+  protected readonly samplePlans = [
+    { name: 'Starter', price: '750', tables: 'Up to 10 tables', perks: ['QR menu and card payments', 'Kitchen and waiter screens', '1 manager account'] },
+    { name: 'Growth', price: '1,500', tables: 'Up to 25 tables', perks: ['Everything in Starter', 'Arabic and English menu', 'Sales reports', '5 manager accounts'], featured: true },
+    { name: 'Pro', price: '3,000', tables: 'Unlimited tables', perks: ['Everything in Growth', 'Several branches', 'Priority support'] },
+  ];
 
   /** null until loaded. */
   protected readonly rows = signal<AdminSubscription[] | null>(null);

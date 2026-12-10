@@ -1,29 +1,33 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { Router, RouterLink } from '@angular/router';
 import { AuthService } from './auth.service';
 import { FALLBACK_POLL_MS, Live, LiveFeed } from './live';
 import { LiveBadge } from './live-badge';
+import { UiBadge, UiButton, UiEmptyState } from './ui';
 import { StaffOrder } from './staff-order-api';
 import { isTableNumber, tableLabel } from './table-label';
 
+/** How many recently served orders stay on the list. */
+const RECENT_COUNT = 5;
 const NOTICE_MS = 8000;
 const TIMEOUT_MS = 10_000;
 
 /** When the kitchen marked it ready; the payment time if the history doesn't say. */
+const servedTime = (order: StaffOrder) =>
+  Date.parse(order.statusHistory?.find((h) => h.status === 'served')?.at ?? order.paidAt ?? order.createdAt);
+
 const readyTime = (order: StaffOrder) =>
   Date.parse(order.statusHistory?.find((h) => h.status === 'ready')?.at ?? order.paidAt ?? order.createdAt);
 
 @Component({
   selector: 'app-waiter-board',
-  imports: [RouterLink, LiveBadge],
+  imports: [LiveBadge, UiBadge, UiButton, UiEmptyState],
   templateUrl: './waiter-board.html',
   styleUrl: './waiter-board.css',
 })
 export class WaiterBoard implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   protected readonly isTableNumber = isTableNumber;
-  private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly liveUpdates = inject(Live);
 
@@ -31,7 +35,6 @@ export class WaiterBoard implements OnInit, OnDestroy {
   protected readonly orders = signal<StaffOrder[] | null>(null);
   protected readonly offline = signal(false);
   protected readonly notice = signal('');
-  protected readonly leaving = signal(false);
   /** Orders being saved as served. */
   protected readonly saving = signal<ReadonlySet<string>>(new Set());
   private readonly now = signal(Date.now());
@@ -40,13 +43,25 @@ export class WaiterBoard implements OnInit, OnDestroy {
 
   /** One group per table; the table waiting longest comes first, and so do its oldest orders. */
   protected readonly tables = computed(() => {
-    const oldestFirst = [...(this.orders() ?? [])].sort((a, b) => readyTime(a) - readyTime(b));
+    const oldestFirst = (this.orders() ?? []).filter((o) => o.status === 'ready').sort((a, b) => readyTime(a) - readyTime(b));
     const byTable = new Map<string, StaffOrder[]>();
     for (const order of oldestFirst) {
       byTable.set(order.tableNumber, [...(byTable.get(order.tableNumber) ?? []), order]);
     }
     return [...byTable].map(([number, orders]) => ({ number, orders }));
   });
+
+  /** The latest served orders, newest first. */
+  protected readonly recent = computed(() =>
+    (this.orders() ?? [])
+      .filter((o) => o.status === 'served')
+      .sort((a, b) => servedTime(b) - servedTime(a))
+      .slice(0, RECENT_COUNT),
+  );
+
+  protected servedMinutes(order: StaffOrder): number {
+    return Math.max(0, Math.floor((this.now() - servedTime(order)) / 60_000));
+  }
 
   private timer: ReturnType<typeof setTimeout> | undefined;
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -90,7 +105,7 @@ export class WaiterBoard implements OnInit, OnDestroy {
   private async poll(run: number): Promise<void> {
     let orders: StaffOrder[] | null = null;
     try {
-      const response = await this.auth.apiFetch('/api/v1/staff/orders?status=ready', {
+      const response = await this.auth.apiFetch('/api/v1/staff/orders?status=ready,served', {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (response.ok) orders = ((await response.json()) as { orders: StaffOrder[] }).orders;
@@ -119,8 +134,16 @@ export class WaiterBoard implements OnInit, OnDestroy {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (response.ok) {
-        // Remove it now; the refresh below confirms it.
-        this.orders.update((all) => all?.filter((o) => o._id !== order._id) ?? all);
+        // Move it to "recently served" now; the refresh below confirms it.
+        const at = new Date().toISOString();
+        this.orders.update(
+          (all) =>
+            all?.map((o) =>
+              o._id === order._id
+                ? { ...o, status: 'served' as const, statusHistory: [...(o.statusHistory ?? []), { status: 'served' as const, at }] }
+                : o,
+            ) ?? all,
+        );
       } else if (response.status === 409 || response.status === 404) {
         this.say('Someone else already changed that order. The list is refreshed.');
       } else {
@@ -138,12 +161,5 @@ export class WaiterBoard implements OnInit, OnDestroy {
     clearTimeout(this.noticeTimer);
     this.notice.set(message);
     if (message) this.noticeTimer = setTimeout(() => this.notice.set(''), NOTICE_MS);
-  }
-
-  protected async logout(): Promise<void> {
-    this.leaving.set(true);
-    if (await this.auth.logout()) await this.router.navigateByUrl('/login');
-    else this.say('Could not log out. Check the connection and try again.');
-    this.leaving.set(false);
   }
 }

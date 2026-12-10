@@ -31,8 +31,8 @@ export interface Bar {
     li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
     .name { overflow-wrap: anywhere; }
     .value { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
-    .track { grid-column: 1 / -1; height: 12px; }
-    .bar { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--nile); }
+    .track { grid-column: 1 / -1; height: 14px; border-radius: 6px; background: var(--done-bg); }
+    .bar { display: block; height: 100%; border-radius: 6px; background: var(--mustard); }
     @container (min-width: 560px) {
       li { grid-template-columns: 180px minmax(0, 1fr) 130px; align-items: center; }
       .track { grid-area: 1 / 2; }

@@ -12,7 +12,10 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { DishIcon } from './dish-icon';
 import { EgpPipe } from './egp.pipe';
+import { sizedImage } from './image-url';
+import { UiBadge, UiButton, UiCard } from './ui';
 import { ManagerApi, ManagerCategory, ManagerDish, Reply } from './manager-api';
 import { SaveState } from './save-state';
 
@@ -30,7 +33,7 @@ const byOrder = (a: { sortOrder: number; name: string }, b: { sortOrder: number;
 
 @Component({
   selector: 'app-menu-manage-page',
-  imports: [EgpPipe, RouterLink],
+  imports: [EgpPipe, RouterLink, UiBadge, UiButton, UiCard, DishIcon],
   templateUrl: './menu-manage-page.html',
   styleUrls: ['./manager-forms.css', './manager-list.css', './menu-manage-page.css'],
 })
@@ -53,10 +56,23 @@ export class MenuManagePage implements OnInit {
   /** Dishes grouped the way their categories are ordered. */
   protected readonly rows = computed(() => {
     const dishes = [...this.dishes()].sort(byOrder);
-    return (this.categories() ?? []).flatMap((category) =>
-      dishes.filter((d) => d.categoryId === category._id).map((dish) => ({ dish, category })),
-    );
+    const only = this.filter();
+    return (this.categories() ?? [])
+      .filter((category) => !only || category._id === only)
+      .flatMap((category) =>
+        dishes.filter((d) => d.categoryId === category._id).map((dish) => ({ dish, category })),
+      );
   });
+
+  /** '' = every category; otherwise the category whose dishes are listed. */
+  protected readonly filter = signal('');
+  protected readonly thumb = (url: string) => sizedImage(url, 80);
+  protected readonly selectedName = computed(
+    () => this.categories()?.find((c) => c._id === this.filter())?.name ?? 'All dishes',
+  );
+  protected count(categoryId?: string): number {
+    return this.dishes().filter((d) => !categoryId || d.categoryId === categoryId).length;
+  }
 
   constructor() {
     effect(() => this.renameInput()?.nativeElement.select());

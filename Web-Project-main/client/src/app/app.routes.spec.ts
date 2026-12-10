@@ -3,10 +3,11 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@a
 import { lowercaseStaffUrl, routes } from './app.routes';
 import { MenuPage } from './menu-page';
 import { ScanPrompt } from './scan-prompt';
+import { WelcomePage } from './welcome-page';
 
 describe('routes', () => {
-  it('sends /t/:qrToken to the menu page', () => {
-    expect(routes.find((r) => r.path === 't/:qrToken')?.component).toBe(MenuPage);
+  it('sends /t/:qrToken/menu to the menu page and /t/:qrToken to the welcome page', () => {
+    expect(routes.find((r) => r.component)?.children?.find((r) => r.path === 't/:qrToken/menu')?.component).toBe(MenuPage);
   });
 
   it('sends every other URL to the scan prompt', () => {

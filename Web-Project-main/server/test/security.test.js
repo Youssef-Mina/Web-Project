@@ -29,6 +29,8 @@ test("helmet headers and a CSP that only allows our own scripts", async () => {
   assert.match(csp, /default-src 'self'/);
   assert.match(csp, /script-src 'self'(;|$)/);
   assert.match(csp, /frame-ancestors 'none'/);
+  assert.match(csp, /font-src 'self' https:\/\/fonts\.gstatic\.com/);
+  assert.match(csp, /style-src 'self' 'unsafe-inline' https:\/\/fonts\.googleapis\.com/);
   assert.match(csp, /form-action 'self' https:\/\/accept\.paymob\.com https:\/\/eg\.checkout\.paymob\.com/);
   assert.doesNotMatch(csp, /upgrade-insecure-requests/); // not in development (LAN demo is http)
   assert.equal(res.headers["x-content-type-options"], "nosniff");

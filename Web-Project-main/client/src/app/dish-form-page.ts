@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { photoProblem, sizedImage } from './image-url';
 import { ManagerApi, ManagerCategory } from './manager-api';
+import { UiCard } from './ui';
 
 // The server's limits (server/src/routes/manager.js and services/money.js).
 const NAME_MAX = 80;
@@ -19,7 +20,7 @@ function priceError(price: string): string {
 /** Add a dish (/r/menu/dishes/new) or edit one (/r/menu/dishes/:dishId). */
 @Component({
   selector: 'app-dish-form-page',
-  imports: [RouterLink],
+  imports: [RouterLink, UiCard],
   templateUrl: './dish-form-page.html',
   styleUrls: ['./manager-forms.css', './dish-form-page.css'],
 })

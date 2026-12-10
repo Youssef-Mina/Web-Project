@@ -61,19 +61,27 @@ describe('WaiterBoard', () => {
   const tables = () => Array.from(root().querySelectorAll('.table b'), (b) => b.textContent?.trim());
   const codes = () => Array.from(root().querySelectorAll('.code'), (c) => c.textContent?.trim());
   const served = () =>
-    Array.from(root().querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'Served');
+    Array.from(root().querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'Mark served');
 
   it('groups ready orders by table, longest waiting first', async () => {
     const fetchSpy = server();
     orders = [order('3', '4', 2), order('2', '7', 5), order('1', '4', 9)];
     await render();
-    expect(fetchSpy.mock.calls[0][0]).toBe('/api/v1/staff/orders?status=ready');
+    expect(fetchSpy.mock.calls[0][0]).toBe('/api/v1/staff/orders?status=ready,served');
     expect(tables()).toEqual(['4', '7']);
     expect(codes()).toEqual(['A1K2', 'A3K2', 'A2K2']);
     const text = root().textContent!.replace(/\s+/g, ' ');
-    for (const part of ['2 × Om Ali', 'no nuts', 'Ready 9 min ago']) {
+    for (const part of ['2× Om Ali', 'no nuts', 'Ready 9 min ago']) {
       expect(text).toContain(part);
     }
+  });
+
+  it('lists the latest served orders apart from the ready ones', async () => {
+    server();
+    orders = [order('1', '4', 9), { ...order('2', '7', 20), status: 'served' }];
+    await render();
+    expect(tables()).toEqual(['4']);
+    expect(root().querySelector('.recent')?.textContent).toContain('A2K2');
   });
 
   it('says when nothing is ready', async () => {
