@@ -21,7 +21,7 @@ export type LoginResult = { ok: true; user: StaffUser } | { ok: false; message: 
 export const HOME: Record<Role, string> = {
   kitchen: '/r/kitchen',
   waiter: '/r/waiter',
-  manager: '/r/menu',
+  manager: '/r/overview',
   platform_admin: '/admin/dashboard',
 };
 

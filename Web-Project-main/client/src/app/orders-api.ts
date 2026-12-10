@@ -22,6 +22,8 @@ export interface OrderRow {
   totalPiastres: number;
   status: OrderStatus;
   createdAt: string;
+  note?: string;
+  items?: { name: string; qty: number; lineTotalPiastres: number }[];
 }
 
 export interface OrderPage {
@@ -40,8 +42,8 @@ export type OrderFilters = Partial<
   >
 >;
 
-export function listOrders(auth: AuthService, admin: boolean, filters: OrderFilters): Promise<Reply<OrderPage>> {
-  const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
+export function listOrders(auth: AuthService, admin: boolean, filters: OrderFilters, limit = PAGE_SIZE): Promise<Reply<OrderPage>> {
+  const params = new URLSearchParams({ limit: String(limit) });
   for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
   const base = admin ? '/api/admin/orders' : '/api/manager/orders';
   return apiRequest<OrderPage>(auth, `${base}?${params}`, {}, null, LOAD_ERROR);

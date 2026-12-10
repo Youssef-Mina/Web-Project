@@ -75,6 +75,10 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard('manager')],
     children: [
       {
+        path: 'overview',
+        loadComponent: () => import('./manager-overview-page').then((m) => m.ManagerOverviewPage),
+      },
+      {
         path: 'menu',
         loadComponent: () => import('./menu-manage-page').then((m) => m.MenuManagePage),
       },
@@ -92,7 +96,7 @@ export const routes: Routes = [
         path: 'staff',
         loadComponent: () => import('./staff-manage-page').then((m) => m.StaffManagePage),
       },
-      { path: '', pathMatch: 'full', redirectTo: 'menu' },
+      { path: '', pathMatch: 'full', redirectTo: 'overview' },
     ],
   },
   {

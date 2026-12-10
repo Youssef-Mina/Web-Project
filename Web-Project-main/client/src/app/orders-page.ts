@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
@@ -6,6 +6,7 @@ import { AdminApi, AdminRestaurant } from './admin-api';
 import { AuthService } from './auth.service';
 import { EgpPipe } from './egp.pipe';
 import { OrderStatus, STATUS_LABELS } from './order-api';
+import { UiBadge, UiButton, UiCard, UiChip } from './ui';
 import { OrderFilters, OrderPage, OrderRow, OrderSort, SORT_LABELS, listOrders } from './orders-api';
 
 const SEARCH_DELAY_MS = 350;
@@ -20,9 +21,9 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 /** One page for /admin/orders (every restaurant) and /r/orders (the manager's own). Filters and page live in the URL. */
 @Component({
   selector: 'app-orders-page',
-  imports: [EgpPipe],
+  imports: [EgpPipe, UiBadge, UiButton, UiCard, UiChip],
   templateUrl: './orders-page.html',
-  styleUrls: ['./manager-forms.css', './manager-list.css', './orders-page.css'],
+  styleUrl: './orders-page.css',
 })
 export class OrdersPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -48,6 +49,9 @@ export class OrdersPage implements OnInit {
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly restaurants = signal<AdminRestaurant[]>([]);
+  /** The order whose details panel is open. */
+  protected readonly selected = signal<OrderRow | null>(null);
+  protected readonly showMore = signal(false);
 
   protected readonly page = computed(() => this.result()?.page ?? 1);
   protected readonly pages = computed(() => Math.max(1, this.result()?.pages ?? 1));
@@ -119,6 +123,21 @@ export class OrdersPage implements OnInit {
     const next = this.selectedStatuses().filter((s) => s !== status);
     if (on) next.push(status);
     this.setFilter('status', next.join(','));
+  }
+
+  protected toggleChip(status: string): void {
+    const next = this.selectedStatuses().filter((s) => s !== status);
+    if (next.length === this.selectedStatuses().length) next.push(status);
+    this.setFilter('status', next.join(','));
+  }
+
+  protected open(row: OrderRow): void {
+    this.selected.set(row);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected closeDetails(): void {
+    this.selected.set(null);
   }
 
   protected goToPage(page: number): void {
