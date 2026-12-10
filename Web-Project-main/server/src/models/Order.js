@@ -139,6 +139,7 @@ orderSchema.index({ createdAt: 1 });
 // index serves "oldest" by scanning backwards.
 orderSchema.index({ restaurantId: 1, createdAt: -1, _id: -1 }); // manager / one restaurant: newest, oldest
 orderSchema.index({ restaurantId: 1, totalPiastres: -1, createdAt: -1, _id: -1 }); // ... sort=total
+orderSchema.index({ restaurantId: 1, status: 1, paidAt: 1 }); // manager analytics (services/managerAnalytics.js)
 orderSchema.index({ createdAt: -1, _id: -1 }); // admin, every restaurant: newest, oldest
 
 const Order = mongoose.model("Order", orderSchema);

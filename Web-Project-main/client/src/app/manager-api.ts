@@ -60,6 +60,24 @@ export interface NewStaff {
   role: StaffRole;
 }
 
+/** GET /api/manager/analytics (server/src/services/managerAnalytics.js). Money is piastres, days are Cairo days. */
+export interface ManagerAnalytics {
+  day: string;
+  todayRevenuePiastres: number;
+  paidOrdersToday: number;
+  ordersToday: number;
+  averageOrderPiastres: number;
+  liveOrders: number;
+  /** Always 24 entries, hour 0-23 Cairo time. */
+  ordersPerHour: { hour: number; orders: number }[];
+  /** Seven days, oldest first, today last. */
+  last7Days: { day: string; revenuePiastres: number; paidOrders: number }[];
+  last7DaysRevenuePiastres: number;
+  previous7DaysRevenuePiastres: number;
+  /** One decimal; null when the 7 days before had no sales to compare with. */
+  changePercent: number | null;
+}
+
 export type Reply<T> = { ok: true; data: T } | { ok: false; message: string };
 
 export const LOAD_ERROR = 'Could not load this page. Check your connection and try again.';
@@ -102,6 +120,10 @@ export async function apiRequest<T>(
 @Injectable({ providedIn: 'root' })
 export class ManagerApi {
   private readonly auth = inject(AuthService);
+
+  analytics() {
+    return this.get<ManagerAnalytics>('/analytics', null);
+  }
 
   categories() {
     return this.get<ManagerCategory[]>('/categories', 'categories');
@@ -179,7 +201,7 @@ export class ManagerApi {
     return this.save<StaffMember>('PATCH', `/staff/${id}`, fields, 'user');
   }
 
-  private get<T>(path: string, key: string) {
+  private get<T>(path: string, key: string | null) {
     return apiRequest<T>(this.auth, API + path, {}, key, LOAD_ERROR);
   }
 
