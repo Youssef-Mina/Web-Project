@@ -1,15 +1,17 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { Router, RouterLink } from '@angular/router';
 import { AuthService } from './auth.service';
 import { Chime } from './chime';
 import { FALLBACK_POLL_MS, Live, LiveFeed } from './live';
 import { LiveBadge } from './live-badge';
+import { UiBadge, UiButton, UiChip } from './ui';
 import { StaffOrder } from './staff-order-api';
 import { isTableNumber, tableLabel } from './table-label';
 
 /** How long a new ticket stays highlighted. */
 const HIGHLIGHT_MS = 20_000;
+/** Minutes after payment at which a ticket that isn't ready counts as late. */
+const LATE_MINUTES = 15;
 const NOTICE_MS = 8000;
 const TIMEOUT_MS = 10_000;
 
@@ -17,14 +19,13 @@ const paidTime = (order: StaffOrder) => Date.parse(order.paidAt ?? order.created
 
 @Component({
   selector: 'app-kitchen-board',
-  imports: [RouterLink, LiveBadge],
+  imports: [LiveBadge, UiBadge, UiButton, UiChip],
   templateUrl: './kitchen-board.html',
   styleUrl: './kitchen-board.css',
 })
 export class KitchenBoard implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   protected readonly isTableNumber = isTableNumber;
-  private readonly router = inject(Router);
   private readonly chime = inject(Chime);
   private readonly title = inject(Title);
   private readonly liveUpdates = inject(Live);
@@ -34,19 +35,21 @@ export class KitchenBoard implements OnInit, OnDestroy {
   protected readonly offline = signal(false);
   protected readonly notice = signal('');
   protected readonly soundOn = signal(false);
-  protected readonly leaving = signal(false);
+  /** Which column shows on narrow screens (all three show side by side on wide ones). */
+  protected readonly tab = signal<'paid' | 'preparing' | 'ready'>('paid');
   /** Tickets whose status change is being saved. */
   protected readonly saving = signal<ReadonlySet<string>>(new Set());
   private readonly now = signal(Date.now());
   /** The live connection; null until opened. */
   protected readonly live = signal<LiveFeed | null>(null);
 
-  protected readonly columns = computed(() => {
+  protected readonly columns = computed<{ status: 'paid' | 'preparing' | 'ready'; title: string; action: string; empty: string; orders: StaffOrder[] }[]>(() => {
     const oldestFirst = [...(this.orders() ?? [])].sort((a, b) => paidTime(a) - paidTime(b));
     const withStatus = (status: StaffOrder['status']) => oldestFirst.filter((o) => o.status === status);
     return [
-      { status: 'paid', title: 'New · paid', action: 'Start preparing', empty: 'No new tickets.', orders: withStatus('paid') },
+      { status: 'paid', title: 'New', action: 'Start preparing', empty: 'No new tickets.', orders: withStatus('paid') },
       { status: 'preparing', title: 'Preparing', action: 'Mark ready', empty: 'Nothing being prepared.', orders: withStatus('preparing') },
+      { status: 'ready', title: 'Ready', action: '', empty: 'Nothing waiting for the waiter.', orders: withStatus('ready') },
     ];
   });
 
@@ -84,6 +87,10 @@ export class KitchenBoard implements OnInit, OnDestroy {
     return Math.max(0, Math.floor((this.now() - paidTime(order)) / 60_000));
   }
 
+  protected isLate(order: StaffOrder): boolean {
+    return order.status !== 'ready' && this.minutes(order) >= LATE_MINUTES;
+  }
+
   protected isFresh(order: StaffOrder): boolean {
     return order.status === 'paid' && this.now() < (this.freshUntil.get(order._id) ?? 0);
   }
@@ -99,7 +106,7 @@ export class KitchenBoard implements OnInit, OnDestroy {
   private async poll(run: number): Promise<void> {
     let orders: StaffOrder[] | null = null;
     try {
-      const response = await this.auth.apiFetch('/api/staff/orders?status=paid,preparing', {
+      const response = await this.auth.apiFetch('/api/staff/orders?status=paid,preparing,ready', {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (response.ok) orders = ((await response.json()) as { orders: StaffOrder[] }).orders;
@@ -164,12 +171,5 @@ export class KitchenBoard implements OnInit, OnDestroy {
   protected async enableSound(): Promise<void> {
     if (await this.chime.enable()) this.soundOn.set(true);
     else this.say('This browser could not turn sound on.');
-  }
-
-  protected async logout(): Promise<void> {
-    this.leaving.set(true);
-    if (await this.auth.logout()) await this.router.navigateByUrl('/login');
-    else this.say('Could not log out. Check the connection and try again.');
-    this.leaving.set(false);
   }
 }

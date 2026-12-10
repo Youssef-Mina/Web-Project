@@ -26,5 +26,5 @@ export class KitchenShell extends ManagerShell {
 export class WaiterShell extends ManagerShell {
   protected override readonly menuLabel = 'Waiter pages';
   protected override readonly fallbackName = 'Waiter';
-  protected override readonly pages: { path: string; label: string; badge?: () => number | null }[] = [{ path: '/r/waiter', label: 'Tables' }];
+  protected override readonly pages: { path: string; label: string; badge?: () => number | null }[] = [{ path: '/r/waiter', label: 'Orders' }];
 }
