@@ -16,18 +16,6 @@
   --radius-btn: 20px; --radius-card: 22px;
   --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --mist: #FFF4DA;
-  --mist-deep: #e9eeec;
-  --quiet: #5E5545;
-  --line-strong: #c3ccc8;
-  --line-input: #77837f; /* edges of fields: 3:1 or better on white and on --mist */
-  --nile: #0e6b5c;
-  --nile-wash: #dcefea;
-  --sand: #fff1d0;
-  --sand-ink: #6a4800;
-  --sold-out: #9a2a1f;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --sans: var(--font);
 }
 
 * { box-sizing: border-box; }
@@ -38,7 +26,7 @@ body {
   margin: 0;
   background: var(--cream);
   color: var(--ink);
-  font-family: var(--sans);
+  font-family: var(--font);
   font-size: 16px;
   line-height: 1.4;
 }
@@ -46,7 +34,7 @@ body {
 /* A date field puts focus on its inner day/month/year parts, so the field itself needs :focus-within. */
 :focus-visible,
 input[type='date']:focus-within {
-  outline: 3px solid var(--nile);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 

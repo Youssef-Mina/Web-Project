@@ -30,7 +30,7 @@ export interface HourCount {
     :host { display: block; }
     ol { display: flex; align-items: flex-end; gap: 6px; height: 220px; margin: 0; padding: 0; list-style: none; }
     li { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px;
-      height: 100%; min-width: 0; font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--quiet); }
+      height: 100%; min-width: 0; font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--muted); }
     .bar { display: block; width: 100%; min-height: 4px; max-height: calc(100% - 40px); border-radius: 8px 8px 0 0;
       background: var(--mustard); }
     li.now .bar { background: var(--ink); }

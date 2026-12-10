@@ -53,7 +53,7 @@ const LABEL_WIDTH = 60;
   styles: `
     :host { position: relative; display: block; height: 240px; touch-action: pan-y; }
     svg { display: block; overflow: visible; }
-    text { fill: var(--quiet); font-size: 12px; font-variant-numeric: tabular-nums; }
+    text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
     .y { text-anchor: end; dominant-baseline: middle; }
     .x { text-anchor: middle; }
     .grid { stroke: var(--line); stroke-width: 1; }

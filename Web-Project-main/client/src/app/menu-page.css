@@ -26,7 +26,7 @@
 
 /* List: one row per dish */
 .dish { display: flex; align-items: center; gap: 12px; padding: 10px; margin-bottom: 10px; border-radius: 20px; background: var(--cream); }
-.dish-link { flex: none; display: block; text-decoration: none; }
+.dish-link { flex: none; display: block; text-decoration: none; color: var(--ink); }
 .pic { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border-radius: 50%; background: var(--mustard-light); }
 .photo { width: 100%; height: 100%; object-fit: cover; }
 .icon { width: 36px; height: 36px; }
