@@ -73,12 +73,15 @@
         </div>
 
         <div class="card-preview" [class.off]="!table.active">
-          <p class="venue">{{ auth.restaurantName() }}</p>
-          <p class="call">Scan to order<br />and pay</p>
-          <img class="qr" [src]="qrUrl(table)" [alt]="'QR code for ' + label(table.number)" width="200"
-            height="200" />
-          <p class="num">{{ label(table.number) }}</p>
-          <p class="ar" lang="ar" dir="rtl">امسح الكود واطلب من مكانك</p>
+          <div class="sticker">
+            <p class="brand">Qflip</p>
+            <p class="call">Order and pay <br />from your seat</p>
+            <div class="qr-box">
+              <img class="qr" [src]="qrUrl(table)" [alt]="'QR code for ' + label(table.number)" width="200"
+                height="200" />
+            </div>
+            <p class="num">{{ label(table.number) }}</p>
+          </div>
         </div>
         @if (!table.active) {
           <p class="tag">Deactivated: this QR code is off</p>

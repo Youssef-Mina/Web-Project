@@ -12,6 +12,7 @@ import { Title } from '@angular/platform-browser';
 import { AdminAccounts } from './admin-accounts';
 import { AdminApi, AdminRestaurant, SUBSCRIPTION_LABELS, periodEndLabel } from './admin-api';
 import { SaveState } from './save-state';
+import { BadgeTone, UiBadge, UiButton, UiChip } from './ui';
 
 // The server's limits (server/src/routes/admin.js and models/Restaurant.js).
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
@@ -20,11 +21,24 @@ const byName = (a: AdminRestaurant, b: AdminRestaurant) => a.name.localeCompare(
 
 const EMPTY = { name: '', slug: '' };
 
+export type ShownStatus = 'Live' | 'Past due' | 'Paused' | 'Suspended';
+type Filter = 'all' | ShownStatus;
+export const FILTERS: Filter[] = ['all', 'Live', 'Past due', 'Paused', 'Suspended'];
+
+/** What the list shows: the platform's suspension first, then the subscription. */
+export function shownStatus(r: AdminRestaurant): ShownStatus {
+  if (r.status === 'suspended') return 'Suspended';
+  if (r.subscription?.status === 'suspended') return 'Paused';
+  if (r.subscription?.status === 'past_due') return 'Past due';
+  return 'Live';
+}
+const TONES: Record<ShownStatus, BadgeTone> = { Live: 'ok', 'Past due': 'warn', Paused: 'done', Suspended: 'bad' };
+
 @Component({
   selector: 'app-admin-restaurants-page',
-  imports: [AdminAccounts],
+  imports: [AdminAccounts, UiBadge, UiButton, UiChip],
   templateUrl: './admin-restaurants-page.html',
-  styleUrls: ['./manager-forms.css', './manager-list.css', './admin-restaurants-page.css'],
+  styleUrls: ['./manager-forms.css', './manager-list.css', './admin-common.css', './admin-restaurants-page.css'],
 })
 export class AdminRestaurantsPage implements OnInit {
   private readonly api = inject(AdminApi);
@@ -36,6 +50,32 @@ export class AdminRestaurantsPage implements OnInit {
   protected readonly loadError = signal('');
   protected readonly changes = new SaveState();
   protected readonly done = signal('');
+
+  protected readonly filters = FILTERS;
+  protected readonly filter = signal<Filter>('all');
+  protected readonly search = signal('');
+  protected readonly shown = shownStatus;
+  protected readonly tone = (r: AdminRestaurant) => TONES[shownStatus(r)];
+  protected readonly renews = (r: AdminRestaurant) =>
+    r.subscription ? periodEndLabel(r.subscription.currentPeriodEnd) : '—';
+
+  protected readonly counts = computed(() => {
+    const counts: Record<Filter, number> = { all: 0, Live: 0, 'Past due': 0, Paused: 0, Suspended: 0 };
+    for (const r of this.restaurants() ?? []) {
+      counts.all++;
+      counts[shownStatus(r)]++;
+    }
+    return counts;
+  });
+  protected readonly visible = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const filter = this.filter();
+    return (this.restaurants() ?? []).filter(
+      (r) =>
+        (filter === 'all' || shownStatus(r) === filter) &&
+        (!term || r.name.toLowerCase().includes(term) || r.slug.includes(term)),
+    );
+  });
 
   /** The "add" form. */
   protected readonly form = signal(EMPTY);

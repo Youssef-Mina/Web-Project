@@ -204,10 +204,10 @@ describe('table cards print page', () => {
     await open('/r/tables/print');
     const cards = [...root().querySelectorAll('.card')];
     expect(cards.length).toBe(3);
-    expect(texts('.card h2')).toEqual(['Table 2', 'Table 10', 'Terrace 10']);
-    expect(cards[0].textContent).toContain('Nile Café');
+    expect(texts('.card .bar')).toEqual(['Table 2', 'Table 10', 'Terrace 10']);
+    expect(cards[0].textContent).toContain('Qflip');
     expect(cards[0].textContent).toContain('Table 2');
-    expect(cards[0].textContent).toContain('Scan to order and pay');
+    expect(cards[0].textContent).toContain('Order and pay from your seat');
     expect(cards[0].querySelector('img')!.getAttribute('src')).toBe(
       '/api/v1/manager/tables/t2/qr.png?v=2026-11-29T10%3A00%3A00.000Z',
     );

@@ -3,11 +3,14 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import {
   AdminApi,
+  AdminRestaurant,
   AnalyticsSummary,
   DailySale,
   RestaurantSales,
   StatusCount,
   SummaryField,
+  SUBSCRIPTION_LABELS,
+  periodEndLabel,
 } from './admin-api';
 import { Bar, BarList } from './bar-list';
 import {
@@ -23,6 +26,7 @@ import { EgpPipe, egpText } from './egp.pipe';
 import { LineChart } from './line-chart';
 import { Reply } from './manager-api';
 import { STATUS_LABELS } from './order-api';
+import { UiBadge, UiButton } from './ui';
 
 /** One part of the page: each loads, fails and retries on its own. */
 type Load<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T };
@@ -49,9 +53,9 @@ const orders = (n: number) => `${countText(n)} ${n === 1 ? 'order' : 'orders'}`;
 
 @Component({
   selector: 'app-admin-dashboard-page',
-  imports: [BarList, EgpPipe, LineChart, RouterLink],
+  imports: [BarList, EgpPipe, LineChart, RouterLink, UiBadge, UiButton],
   templateUrl: './admin-dashboard-page.html',
-  styleUrls: ['./manager-forms.css', './manager-list.css', './admin-dashboard-page.css'],
+  styleUrls: ['./manager-forms.css', './manager-list.css', './admin-common.css', './admin-dashboard-page.css'],
 })
 export class AdminDashboardPage implements OnInit {
   private readonly api = inject(AdminApi);
@@ -71,6 +75,32 @@ export class AdminDashboardPage implements OnInit {
   protected readonly daily = signal<Load<DailySale[]>>({ state: 'loading' });
   protected readonly restaurants = signal<Load<RestaurantSales[]>>({ state: 'loading' });
   protected readonly statuses = signal<Load<StatusCount[]>>({ state: 'loading' });
+  /** Every restaurant, for "Needs attention"; not tied to the month picker. */
+  protected readonly allRestaurants = signal<Load<AdminRestaurant[]>>({ state: 'loading' });
+
+  /** Restaurants that are suspended or behind on their subscription. */
+  protected readonly attention = computed(() => {
+    const r = this.allRestaurants();
+    if (r.state !== 'ready' || !Array.isArray(r.data)) return [];
+    const items: { id: string; name: string; note: string; tone: 'warn' | 'bad'; action: string }[] = [];
+    for (const rest of r.data) {
+      const sub = rest.subscription;
+      if (rest.status === 'suspended') {
+        items.push({ id: rest._id, name: rest.name, note: 'Suspended by the platform', tone: 'bad', action: 'Open' });
+      } else if (sub?.status === 'suspended') {
+        items.push({ id: rest._id, name: rest.name, note: 'Subscription suspended, not taking orders', tone: 'bad', action: 'Open' });
+      } else if (sub?.status === 'past_due') {
+        items.push({
+          id: rest._id,
+          name: rest.name,
+          note: `${SUBSCRIPTION_LABELS.past_due}: period ended ${periodEndLabel(sub.currentPeriodEnd)}`,
+          tone: 'warn',
+          action: 'Open',
+        });
+      }
+    }
+    return items;
+  });
 
   protected readonly tiles = computed(() => {
     const s = this.summary();
@@ -81,6 +111,10 @@ export class AdminDashboardPage implements OnInit {
         ...tile,
         value: tile.money ? egpText(value) : countText(value),
         change: changeOf(s.data.changePercent[tile.field]),
+        // Last month's figure, so this month reads against it.
+        previous: tile.money
+          ? egpText(s.data.previousMonth[tile.field])
+          : countText(s.data.previousMonth[tile.field]),
       };
     });
   });
@@ -136,6 +170,7 @@ export class AdminDashboardPage implements OnInit {
   ngOnInit(): void {
     this.title.setTitle('Dashboard');
     this.api.needsRefundCount();
+    this.loadAttention();
     this.loadAll();
   }
 
@@ -149,6 +184,12 @@ export class AdminDashboardPage implements OnInit {
     this.loadDaily();
     this.loadRestaurants();
     this.loadStatuses();
+  }
+
+  protected async loadAttention(): Promise<void> {
+    this.allRestaurants.set({ state: 'loading' });
+    const reply = await this.api.restaurants();
+    this.allRestaurants.set(reply.ok ? { state: 'ready', data: reply.data } : { state: 'error', message: reply.message });
   }
 
   protected loadSummary(): void {

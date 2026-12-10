@@ -1,27 +1,21 @@
-<div class="top">
-  <h1>Dashboard</h1>
-  <div class="picker">
-    <label for="dash-month">Month</label>
-    <select id="dash-month" (change)="pick($event)">
-      @for (m of months; track m) {
-        <option [value]="m" [selected]="m === month()">{{ monthLabel(m) }}</option>
-      }
-    </select>
+<header class="page-head">
+  <div>
+    <h1>Overview</h1>
+    <p class="sub">All restaurants, Cairo time. Changes compare with the month before.</p>
   </div>
-</div>
-<p class="quiet">All restaurants, Cairo time. Changes compare with the month before.</p>
-
-<!-- Refunds waiting: all time, not the picked month -->
-@if (needsRefund() !== null) {
-  <a class="refund-tile" routerLink="/admin/refunds">
-    <span class="tile-label">Needs refund</span>
-    <strong class="tile-value">{{ needsRefund() }}</strong>
-    <span class="tile-note">
-      @if (needsRefund() === 0) { Nothing to refund. } @else { Money taken but not applied to an order. }
-      Open Refunds
-    </span>
-  </a>
-}
+  <div class="head-actions">
+    <div class="picker">
+      <label for="dash-month">Month</label>
+      <select id="dash-month" (change)="pick($event)">
+        @for (m of months; track m) {
+          <option [value]="m" [selected]="m === month()">{{ monthLabel(m) }}</option>
+        }
+      </select>
+    </div>
+    <button ui-button variant="ghost" class="outline" type="button" disabled title="Coming later">Export CSV</button>
+    <button ui-button type="button" disabled title="Coming later">Onboard a restaurant</button>
+  </div>
+</header>
 
 <!-- Summary tiles -->
 <section aria-labelledby="dash-summary">
@@ -36,14 +30,15 @@
       </div>
     } @else {
       <ul class="tiles">
-        @for (tile of tiles(); track tile.field) {
-          <li>
+        @for (tile of tiles(); track tile.field; let first = $first) {
+          <li [class.lead-tile]="first">
             <span class="tile-label">{{ tile.label }}</span>
             <strong class="tile-value">{{ tile.value }}</strong>
             <span class="change" [attr.data-direction]="tile.change.direction">
               <span aria-hidden="true">{{ tile.change.text }}</span>
               <span class="hidden">{{ tile.change.spoken }}</span>
             </span>
+            <span class="tile-note">Last month: {{ tile.previous }}</span>
             @if (tile.note) {
               <span class="tile-note">{{ tile.note }}</span>
             }
@@ -54,6 +49,7 @@
   }
 </section>
 
+<div class="pair wide-first">
 <!-- Daily sales -->
 <section class="card" aria-labelledby="dash-daily">
   <h2 id="dash-daily">Daily sales</h2>
@@ -91,6 +87,44 @@
     }
   }
 </section>
+
+<!-- Needs attention -->
+<section class="card" aria-labelledby="dash-attention">
+  <h2 id="dash-attention">Needs attention</h2>
+  <ul class="attention">
+    @if (needsRefund() !== null) {
+      <li>
+        <a class="refund-tile" routerLink="/admin/refunds">
+          <span class="tile-label">Needs refund</span>
+          <strong class="refund-count">{{ needsRefund() }}</strong>
+          <span class="tile-note">
+            @if (needsRefund() === 0) { Nothing to refund. } @else { Money taken but not applied to an order. }
+            Open Refunds
+          </span>
+        </a>
+      </li>
+    }
+    @if (allRestaurants(); as r) {
+      @if (r.state === 'error') {
+        <li class="load-error" role="alert"><p class="alert">{{ r.message }}</p>
+          <button type="button" (click)="loadAttention()">Try again</button></li>
+      } @else if (r.state === 'ready') {
+        @for (item of attention(); track item.id) {
+          <li>
+            <div class="att-text"><strong>{{ item.name }}</strong>
+              <ui-badge [tone]="item.tone">{{ item.note }}</ui-badge></div>
+            <a class="button att-action" routerLink="/admin/restaurants">{{ item.action }}</a>
+          </li>
+        } @empty {
+          <li class="quiet">No restaurant is past due or suspended.</li>
+        }
+      } @else {
+        <li class="quiet" role="status">Loading restaurants…</li>
+      }
+    }
+  </ul>
+</section>
+</div>
 
 <div class="pair">
   <!-- Sales by restaurant -->

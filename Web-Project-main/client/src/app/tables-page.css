@@ -15,14 +15,18 @@
 .tile.on { border: 3px solid var(--ink); background: var(--mustard); }
 
 .detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
-.card-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 14px;
-  border-radius: 18px; background: var(--mustard); text-align: center; }
+/* A small copy of the Qflip sticker (70 x 100 mm); sizes are a share of its width. */
+.card-preview { container-type: inline-size; width: min(280px, 100%); margin: 0 auto; }
+.sticker { display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  aspect-ratio: 7 / 10; padding: 10cqw 7cqw 7cqw; border-radius: 7cqw; background: var(--ink); color: var(--cream);
+  text-align: center; overflow: hidden; }
 .card-preview.off { opacity: 0.5; }
-.venue { font-size: 0.85rem; font-weight: 700; }
-.call { font-size: 1.4rem; font-weight: 800; line-height: 1.15; }
-.qr { width: min(200px, 100%); height: auto; padding: 10px; border-radius: 16px; background: var(--white); }
-.num { font-size: 2rem; font-weight: 800; line-height: 1.1; }
-.ar { font-weight: 700; }
+.brand { margin: 0; color: var(--mustard); font-size: 7cqw; font-weight: 800; line-height: 1; }
+.call { margin: 0; font-size: 8.8cqw; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+.qr-box { display: grid; place-items: center; width: 54cqw; height: 54cqw; border-radius: 6cqw; background: var(--white); }
+.qr { display: block; width: 47cqw; height: 47cqw; }
+.num { width: 100%; margin: 0; padding: 3cqw 2cqw; border-radius: 999px; background: var(--mustard); color: var(--ink);
+  font-size: 11cqw; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .detail .tag { display: inline-block; margin-top: 10px; }
 .detail .actions { margin-top: 14px; }
 .detail .actions [ui-button], .detail .actions .button { min-height: 44px; }
