@@ -15,7 +15,7 @@
   </nav>
   <div class="who">
     <span class="avatar small" aria-hidden="true">{{ (auth.user()?.name ?? '?').charAt(0) }}</span>
-    <span class="who-text"><strong>{{ auth.user()?.name }}</strong><small>{{ auth.user()?.role }}</small></span>
+    <span class="who-text"><strong>{{ auth.user()?.name }}</strong><small>{{ (auth.user()?.role ?? '').replace('_', ' ') }}</small></span>
     <button type="button" class="logout" [disabled]="leaving()" (click)="logout()">Logout</button>
   </div>
 </header>

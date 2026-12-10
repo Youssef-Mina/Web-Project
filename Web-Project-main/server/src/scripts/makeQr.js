@@ -1,6 +1,6 @@
 // npm run qr
 // Writes one PNG per active table into server/qr-codes/, plus print.html:
-// a page of table cards (restaurant name + table number under each code) to print.
+// a page of 70 x 100 mm Qflip stickers (ink background, QR, mustard table bar) to print.
 const path = require("path");
 const fs = require("fs");
 require("dotenv").config({ path: path.join(__dirname, "..", "..", ".env") });
@@ -50,14 +50,18 @@ async function main() {
     const label = escapeHtml(tableLabel(table.number));
     cards.push(`
       <div class="card">
-        <img src="${dataUrl}" alt="QR code for ${escapeHtml(restaurant.name)}, ${label}">
-        <h2>${escapeHtml(restaurant.name)}</h2>
-        <p class="table">${label}</p>
-        <p>Scan to order and pay</p>
+        <p class="brand">Qflip</p>
+        <p class="call">Order and pay <br>from your seat</p>
+        <div class="qr"><img src="${dataUrl}" alt="QR code for ${escapeHtml(restaurant.name)}, ${label}"></div>
+        <p class="bar">${label}</p>
       </div>`);
 
     console.log(`Wrote ${path.basename(file)}  ->  ${url}`);
   }
+
+  // Four stickers to an A4 page
+  const pages = [];
+  for (let i = 0; i < cards.length; i += 4) pages.push(`<div class="page">${cards.slice(i, i + 4).join("")}</div>`);
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -65,17 +69,33 @@ async function main() {
 <meta charset="utf-8">
 <title>Table QR codes</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; }
-  .sheet { display: flex; flex-wrap: wrap; gap: 12mm; padding: 12mm; }
-  .card { width: 80mm; border: 1px solid #999; border-radius: 4mm; padding: 6mm; text-align: center; break-inside: avoid; }
-  .card img { width: 100%; }
-  .card h2 { margin: 2mm 0 0; font-size: 16pt; }
-  .card .table { font-size: 22pt; font-weight: 700; margin: 1mm 0; }
-  .card p { margin: 1mm 0; }
-  @media print { .card { border-color: #000; } }
+  @page { size: A4; margin: 0; }
+  body { font-family: "Bricolage Grotesque", system-ui, sans-serif; margin: 0; background: #FFF4DA;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet { display: flex; flex-wrap: wrap; justify-content: center; gap: 10mm; padding: 10mm; }
+  .card { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    width: 70mm; height: 100mm; padding: 7mm 5mm 5mm; border-radius: 5mm; background: #1E1B16; color: #FFF4DA;
+    text-align: center; overflow: hidden; break-inside: avoid; }
+  .card p { margin: 0; }
+  .brand { color: #E9B44C; font-size: 5mm; font-weight: 800; line-height: 1; }
+  .call { font-size: 6.2mm; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+  .qr { display: grid; place-items: center; width: 38mm; height: 38mm; border-radius: 4mm; background: #fff; }
+  .qr img { display: block; width: 33mm; height: 33mm; }
+  .bar { box-sizing: border-box; width: 100%; padding: 2.2mm 2mm; border-radius: 999px; background: #E9B44C;
+    color: #1E1B16; font-size: 8mm; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  .page { display: contents; }
+  /* Two columns x two rows per A4 page */
+  @media print {
+    body { background: #fff; }
+    .sheet { display: block; padding: 0; }
+    .page { display: grid; grid-template-columns: repeat(2, 70mm); grid-auto-rows: 100mm; justify-content: center;
+      align-content: center; gap: 10mm; width: 210mm; height: 296mm; overflow: hidden; break-after: page; }
+    .page:last-child { break-after: auto; }
+  }
 </style>
 </head>
-<body><div class="sheet">${cards.join("")}</div></body>
+<body><div class="sheet">${pages.join("")}</div></body>
 </html>`;
 
   fs.writeFileSync(path.join(OUT_DIR, "print.html"), html);
