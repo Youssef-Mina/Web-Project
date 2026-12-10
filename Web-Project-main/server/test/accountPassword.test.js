@@ -1,4 +1,4 @@
-// npm test — PUT /api/auth/me/password: any logged-in staff member changes their own password.
+// npm test — PUT /api/v1/auth/me/password: any logged-in staff member changes their own password.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
@@ -24,13 +24,13 @@ async function makeUser(email, role) {
 
 async function loginAs(email, password = OLD) {
   const agent = request.agent(app);
-  const res = await agent.post("/api/auth/login").send({ email, password });
+  const res = await agent.post("/api/v1/auth/login").send({ email, password });
   assert.equal(res.status, 200, `login failed for ${email}`);
   return { agent, cookie: res.headers["set-cookie"][0].split(";")[0] };
 }
 
-const changePassword = (agent, body) => agent.put("/api/auth/me/password").send(body);
-const meWith = (cookie) => request(app).get("/api/auth/me").set("Cookie", cookie);
+const changePassword = (agent, body) => agent.put("/api/v1/auth/me/password").send(body);
+const meWith = (cookie) => request(app).get("/api/v1/auth/me").set("Cookie", cookie);
 
 before(async () => {
   mongo = await MongoMemoryServer.create();
@@ -45,7 +45,7 @@ after(async () => {
 });
 
 test("without a session -> 401", async () => {
-  const res = await request(app).put("/api/auth/me/password").send({ currentPassword: OLD, newPassword: NEW });
+  const res = await request(app).put("/api/v1/auth/me/password").send({ currentPassword: OLD, newPassword: NEW });
   assert.equal(res.status, 401);
 });
 
@@ -85,13 +85,13 @@ for (const role of ["waiter", "kitchen", "manager", "platform_admin"]) {
     assert.equal(res.body.user.passwordHash, undefined);
     assert.ok(res.headers["set-cookie"]?.[0].startsWith("token="), "a fresh cookie is issued");
 
-    assert.equal((await agent.get("/api/auth/me")).status, 200, "this session continues");
+    assert.equal((await agent.get("/api/v1/auth/me")).status, 200, "this session continues");
     assert.equal((await meWith(oldCookie)).status, 401, "the cookie from before is dead");
-    assert.equal((await other.agent.get("/api/auth/me")).status, 401, "other sessions are logged out");
+    assert.equal((await other.agent.get("/api/v1/auth/me")).status, 401, "other sessions are logged out");
 
     const user = await User.findOne({ email });
     assert.equal(user.tokenVersion, 1);
-    assert.equal((await request(app).post("/api/auth/login").send({ email, password: OLD })).status, 401);
+    assert.equal((await request(app).post("/api/v1/auth/login").send({ email, password: OLD })).status, 401);
     await loginAs(email, NEW);
   });
 }

@@ -60,7 +60,7 @@ export interface NewStaff {
   role: StaffRole;
 }
 
-/** GET /api/manager/analytics (server/src/services/managerAnalytics.js). Money is piastres, days are Cairo days. */
+/** GET /api/v1/manager/analytics (server/src/services/managerAnalytics.js). Money is piastres, days are Cairo days. */
 export interface ManagerAnalytics {
   day: string;
   todayRevenuePiastres: number;
@@ -83,7 +83,7 @@ export type Reply<T> = { ok: true; data: T } | { ok: false; message: string };
 export const LOAD_ERROR = 'Could not load this page. Check your connection and try again.';
 export const SAVE_ERROR = 'Could not save. Check your connection and try again.';
 const TIMEOUT_MS = 15_000;
-const API = '/api/manager';
+const API = '/api/v1/manager';
 
 export const jsonBody = (method: string, body: unknown): RequestInit => ({
   method,

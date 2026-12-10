@@ -26,8 +26,8 @@ Content-Type: application/json
 | `items` | order lines: `name` (≤ 50 chars), `amount` (unit piastres), `quantity`, `description`. They must add up to `amount`. |
 | `billing_data` | Guests don't log in, so we send placeholders: `"NA"` fields, `country: "EG"`, `email: "guest@example.com"`. **Paymob rejects `"NA"` as an email** (tested: 400 "Enter a valid email address"). |
 | `special_reference` | `<orderId>-<attemptNumber>`, e.g. `6b0c…f93e8-2`. It comes back in the callback as `obj.order.merchant_order_id`. |
-| `notification_url` | `${PUBLIC_API_URL}/api/payments/paymob/callback` (server-to-server POST) |
-| `redirection_url` | `${PUBLIC_API_URL}/api/payments/paymob/return`. The guest is redirected there with transaction query params (card and wallet only). |
+| `notification_url` | `${PUBLIC_API_URL}/api/v1/payments/paymob/callback` (server-to-server POST) |
+| `redirection_url` | `${PUBLIC_API_URL}/api/v1/payments/paymob/return`. The guest is redirected there with transaction query params (card and wallet only). |
 
 The response fields we use: `client_secret` (`egy_csk_test_…`), `intention_order_id` (the Paymob order id we
 save as `paymobOrderId`) and `id` (`pi_test_…`).
@@ -54,10 +54,15 @@ The public key is meant to be in this URL. The secret key and the HMAC secret mu
 
 URLs for the Paymob dashboard (Developers → Payment Integrations → the card integration):
 
-- Transaction processed callback: `${PUBLIC_API_URL}/api/payments/paymob/callback`
-- Transaction response callback: `${PUBLIC_API_URL}/api/payments/paymob/return`
+- Transaction processed callback: `${PUBLIC_API_URL}/api/v1/payments/paymob/callback`
+- Transaction response callback: `${PUBLIC_API_URL}/api/v1/payments/paymob/return`
 
 Both are also sent with every intention, so the dashboard values are a fallback.
+
+**Moved to `/api/v1` (December 2026).** The old addresses `/api/payments/paymob/callback` and
+`/api/payments/paymob/return` still work for one release: they are served directly, not redirected, because
+Paymob's dashboard and intentions created before the move still hold them and a server-to-server callback
+may not follow a redirect. Update the two dashboard values to the `/api/v1/...` addresses above.
 
 - **Transaction processed callback**: POST JSON to `notification_url`, shaped `{ "type": "TRANSACTION", "obj": { ... } }`.
   `hmac` comes as a **query parameter** (`?hmac=...`). This is the only callback that may mark an order paid.

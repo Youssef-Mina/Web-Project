@@ -122,7 +122,7 @@ const dayFormat = new Intl.DateTimeFormat('en-GB', {
 });
 export const periodEndLabel = (iso: string) => dayFormat.format(new Date(iso));
 
-const API = '/api/admin';
+const API = '/api/v1/admin';
 const days = (range: DayRange) => new URLSearchParams({ from: range.from, to: range.to }).toString();
 
 @Injectable({ providedIn: 'root' })

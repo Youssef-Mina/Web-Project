@@ -1,5 +1,5 @@
 // npm test  (node:test + supertest + mongodb-memory-server: a throwaway MongoDB, never Atlas)
-// PATCH /api/staff/orders/:id/status: who may move an order to which status, atomically.
+// PATCH /api/v1/staff/orders/:id/status: who may move an order to which status, atomically.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
@@ -42,12 +42,12 @@ async function makeOrder(status, restaurant = nile, table = nileTable) {
 
 async function loginAs(email) {
   const agent = request.agent(app);
-  const res = await agent.post("/api/auth/login").send({ email, password: PASSWORD });
+  const res = await agent.post("/api/v1/auth/login").send({ email, password: PASSWORD });
   assert.equal(res.status, 200, `login failed for ${email}`);
   return agent;
 }
 
-const setStatus = (agent, id, status) => agent.patch(`/api/staff/orders/${id}/status`).send({ status });
+const setStatus = (agent, id, status) => agent.patch(`/api/v1/staff/orders/${id}/status`).send({ status });
 
 before(async () => {
   mongo = await MongoMemoryServer.create();
@@ -155,7 +155,7 @@ test("missing or unknown status -> 400", async () => {
   const id = await makeOrder("paid");
 
   for (const body of [{}, { status: "cooked" }, { status: { $ne: "x" } }]) {
-    const res = await manager.patch(`/api/staff/orders/${id}/status`).send(body);
+    const res = await manager.patch(`/api/v1/staff/orders/${id}/status`).send(body);
     assert.equal(res.status, 400, JSON.stringify(body));
     assert.ok(res.body.error);
   }

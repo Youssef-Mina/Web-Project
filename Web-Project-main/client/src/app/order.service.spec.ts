@@ -36,7 +36,7 @@ describe('OrderService', () => {
     const clientRequestId = cart.clientRequestId();
     const fetchSpy = reply(201, PLACED);
     await orders.placeOrder(TOKEN);
-    expect(fetchSpy.mock.calls[0][0]).toBe('/api/public/orders');
+    expect(fetchSpy.mock.calls[0][0]).toBe('/api/v1/public/orders');
     expect(JSON.parse(fetchSpy.mock.calls[0][1]!.body as string)).toEqual({
       qrToken: TOKEN,
       items: [

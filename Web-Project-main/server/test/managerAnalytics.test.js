@@ -1,4 +1,4 @@
-// npm test — GET /api/manager/analytics: figures, Cairo days, strict query, isolation.
+// npm test — GET /api/v1/manager/analytics: figures, Cairo days, strict query, isolation.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
@@ -30,7 +30,7 @@ const at = (daysAgo, hour) => new Date(cairoDayStart(addDays(today, -daysAgo)).g
 
 async function loginAs(email) {
   const agent = request.agent(app);
-  const res = await agent.post("/api/auth/login").send({ email, password: PASSWORD });
+  const res = await agent.post("/api/v1/auth/login").send({ email, password: PASSWORD });
   assert.equal(res.status, 200, `login failed for ${email}`);
   return agent;
 }
@@ -102,12 +102,12 @@ after(async () => {
 });
 
 test("needs a manager login", async () => {
-  assert.equal((await request(app).get("/api/manager/analytics")).status, 401);
-  assert.equal((await kitchen.get("/api/manager/analytics")).status, 403);
+  assert.equal((await request(app).get("/api/v1/manager/analytics")).status, 401);
+  assert.equal((await kitchen.get("/api/v1/manager/analytics")).status, 403);
 });
 
 test("today's figures count paid statuses only, in piastres", async () => {
-  const res = await nileManager.get("/api/manager/analytics");
+  const res = await nileManager.get("/api/v1/manager/analytics");
   assert.equal(res.status, 200);
   assert.equal(res.body.day, today);
   assert.equal(res.body.todayRevenuePiastres, 18000); // 10000 + 5000 + 3000; pending and refunded excluded
@@ -118,7 +118,7 @@ test("today's figures count paid statuses only, in piastres", async () => {
 });
 
 test("orders per hour: 24 Cairo hours, zero-filled", async () => {
-  const { ordersPerHour } = (await nileManager.get("/api/manager/analytics")).body;
+  const { ordersPerHour } = (await nileManager.get("/api/v1/manager/analytics")).body;
   assert.equal(ordersPerHour.length, 24);
   assert.deepEqual(ordersPerHour.map((h) => h.hour), [...Array(24).keys()]);
   const counts = Object.fromEntries(ordersPerHour.filter((h) => h.orders).map((h) => [h.hour, h.orders]));
@@ -130,7 +130,7 @@ test("orders per hour: 24 Cairo hours, zero-filled", async () => {
 });
 
 test("daily revenue: 7 days oldest first, and % change vs the 7 days before", async () => {
-  const body = (await nileManager.get("/api/manager/analytics")).body;
+  const body = (await nileManager.get("/api/v1/manager/analytics")).body;
   assert.equal(body.last7Days.length, 7);
   assert.equal(body.last7Days[0].day, addDays(today, -6));
   assert.equal(body.last7Days[6].day, today);
@@ -145,8 +145,8 @@ test("daily revenue: 7 days oldest first, and % change vs the 7 days before", as
 });
 
 test("a manager cannot see another restaurant's numbers, even when asking for them", async () => {
-  const mine = (await nileManager.get("/api/manager/analytics")).body;
-  const theirs = (await grillManager.get("/api/manager/analytics")).body;
+  const mine = (await nileManager.get("/api/v1/manager/analytics")).body;
+  const theirs = (await grillManager.get("/api/v1/manager/analytics")).body;
   const grillId = String(grill._id);
   assert.equal(theirs.todayRevenuePiastres, 2400000); // 9000 + 8000 + 7000 EGP
   assert.equal(theirs.paidOrdersToday, 3);
@@ -155,14 +155,14 @@ test("a manager cannot see another restaurant's numbers, even when asking for th
   assert.ok(mine.last7DaysRevenuePiastres < 100000, "Grill's 24,000 EGP must not leak into Nile");
 
   // Passing the other restaurant's id is refused outright, and never switches the restaurant.
-  const attempt = await nileManager.get(`/api/manager/analytics?restaurantId=${grillId}`);
+  const attempt = await nileManager.get(`/api/v1/manager/analytics?restaurantId=${grillId}`);
   assert.equal(attempt.status, 400);
   assert.ok(!JSON.stringify(attempt.body).includes("1700000"));
 });
 
 test("query parameters are validated strictly: none are accepted", async () => {
   for (const q of ["?foo=1", "?day=2026-01-01", "?restaurantId[$ne]=x", "?from=today"]) {
-    const res = await nileManager.get(`/api/manager/analytics${q}`);
+    const res = await nileManager.get(`/api/v1/manager/analytics${q}`);
     assert.equal(res.status, 400, q);
     assert.match(res.body.error, /Unknown query parameter/);
   }
@@ -171,7 +171,7 @@ test("query parameters are validated strictly: none are accepted", async () => {
 test("a restaurant with no orders gets zeros and a null % change", async () => {
   const empty = await makeRestaurant("Empty", "empty");
   await makeUser("manager@empty.test", "manager", empty._id);
-  const body = (await (await loginAs("manager@empty.test")).get("/api/manager/analytics")).body;
+  const body = (await (await loginAs("manager@empty.test")).get("/api/v1/manager/analytics")).body;
   assert.equal(body.todayRevenuePiastres, 0);
   assert.equal(body.averageOrderPiastres, 0);
   assert.equal(body.liveOrders, 0);
@@ -183,6 +183,6 @@ test("% change is null when the week before had no sales but this week did", asy
   const fresh = await makeRestaurant("Fresh", "fresh");
   await makeUser("manager@fresh.test", "manager", fresh._id);
   await order(fresh, "paid", 1000, at(0, 1));
-  const body = (await (await loginAs("manager@fresh.test")).get("/api/manager/analytics")).body;
+  const body = (await (await loginAs("manager@fresh.test")).get("/api/v1/manager/analytics")).body;
   assert.equal(body.changePercent, null);
 });

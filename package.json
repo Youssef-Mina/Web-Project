@@ -10,6 +10,7 @@
     "demo": "npm run build --prefix Web-Project-main/client && node Web-Project-main/server/src/scripts/demo.js start",
     "demo:url": "node Web-Project-main/server/src/scripts/demo.js url",
     "demo:create-admin": "node Web-Project-main/server/src/scripts/demo.js create-admin",
+    "demo:migrate": "node Web-Project-main/server/src/scripts/migrate.js up --demo",
     "demo:repeat-callback": "node Web-Project-main/server/src/scripts/repeatCallback.js"
   }
 }

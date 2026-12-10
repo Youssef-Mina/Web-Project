@@ -1,6 +1,6 @@
 // Order lists with pagination and filters:
-//   GET /api/admin/orders   (platform_admin, every restaurant, optional ?restaurantId)
-//   GET /api/manager/orders (manager, always req.user's restaurant; ?restaurantId is ignored, CLAUDE.md rule 3)
+//   GET /api/v1/admin/orders   (platform_admin, every restaurant, optional ?restaurantId)
+//   GET /api/v1/manager/orders (manager, always req.user's restaurant; ?restaurantId is ignored, CLAUDE.md rule 3)
 // Every query value is checked here and must be a plain string, so nothing the client sends
 // ({ $gt: ... }, arrays, regex text) reaches MongoDB as an operator. Anything else is a 400.
 const mongoose = require("mongoose");

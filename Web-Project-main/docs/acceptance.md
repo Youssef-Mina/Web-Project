@@ -13,7 +13,7 @@ Five checks run on the laptop demo through the Cloudflare tunnel (`docs/demo-day
 
 ## Before you start
 
-- Tunnel running, `npm run demo` running, `https://<tunnel>/api/health` says `"database":"connected"`.
+- Tunnel running, `npm run demo` running, `https://<tunnel>/api/v1/health` says `"database":"connected"`.
 - Restaurant A is set up in the demo database (`docs/demo-day.md`, step 5): a manager and a kitchen
   account, a category with at least two dishes, and a table. Its table card is printed or shown from the
   manager's print page. Cards made from the development database don't work here.
@@ -55,7 +55,7 @@ declined* on Paymob, then *Payment failed* and *Try again* on the order page. Da
 valid HMAC, `success: false`, not simulated; history `pending_payment` → `payment_failed`; never paid.
 Paymob's reason: "Merchant acquirer relationship does not support this Merchant Transaction Frequency".
 2026-12-03: no ticket, checked from data, not by eye on the board. The kitchen board only lists `paid` and
-`preparing` orders (`/api/staff/orders?status=paid,preparing`), and `Y4P5` is `payment_failed` and was never paid.
+`preparing` orders (`/api/v1/staff/orders?status=paid,preparing`), and `Y4P5` is `payment_failed` and was never paid.
 
 ## 2. Repeated payment confirmation
 
@@ -136,16 +136,16 @@ and the right total.
 
 1. Admin: *Restaurants* → *Add restaurant* (a small second one, restaurant B) → *Accounts* → *Add manager*.
 2. Restaurant B's manager: *Staff* → add a **Kitchen** account.
-3. Control: logged in as restaurant A's kitchen, open `https://<tunnel>/api/staff/orders?status=paid,preparing,ready,served`.
+3. Control: logged in as restaurant A's kitchen, open `https://<tunnel>/api/v1/staff/orders?status=paid,preparing,ready,served`.
    Copy one order's `_id` (a **paid** one if there is one) and its `restaurantId`.
-4. Still as A, open `https://<tunnel>/api/staff/orders/<_id>`.
+4. Still as A, open `https://<tunnel>/api/v1/staff/orders/<_id>`.
 5. In a private window, log in as restaurant B's kitchen. Look at the board, then open:
-   - `https://<tunnel>/api/staff/orders/<_id>`
-   - `https://<tunnel>/api/staff/orders`
-   - `https://<tunnel>/api/staff/orders?restaurantId=<A's restaurantId>`
+   - `https://<tunnel>/api/v1/staff/orders/<_id>`
+   - `https://<tunnel>/api/v1/staff/orders`
+   - `https://<tunnel>/api/v1/staff/orders?restaurantId=<A's restaurantId>`
 6. In that private window, open the browser console (F12) and try to change A's order:
    ```js
-   fetch("/api/staff/orders/<_id>/status", { method: "PATCH", headers: { "Content-Type": "application/json" },
+   fetch("/api/v1/staff/orders/<_id>/status", { method: "PATCH", headers: { "Content-Type": "application/json" },
      body: JSON.stringify({ status: "preparing" }) }).then(async (r) => console.log(r.status, await r.json()));
    ```
 
@@ -162,7 +162,7 @@ and the right total.
 address and got the full order (`restaurantId` `6b0e18c4c198bca0b551643d`, asf, served). Edge, restaurant B's
 kitchen ("cafe"), opened the same address and got `{"error":"Order not found"}`, and B's order list was
 `{"orders":[]}`. Also as B in Edge:
-`/api/staff/orders?restaurantId=6b0e18c4c198bca0b551643d&status=paid,preparing,ready,served` (A's
+`/api/v1/staff/orders?restaurantId=6b0e18c4c198bca0b551643d&status=paid,preparing,ready,served` (A's
 `restaurantId`) returned `{"orders":[]}`, so the server ignores a `restaurantId` sent by the client. The step 6
 console PATCH was **not run live**, by decision: changing another restaurant's order status returning 404 with
 the order untouched is covered by the automated test `server/test/statusChanges.test.js` ("another restaurant's

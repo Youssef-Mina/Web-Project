@@ -160,6 +160,6 @@ describe('CartPage payment', () => {
     await click('.pay-btn');
     expect(redirects).toEqual(['https://pay.example.test/y']);
     const urls = spy.mock.calls.map((c) => String(c[0]));
-    expect(urls.filter((u) => u === '/api/public/orders')).toHaveLength(1); // one order only
+    expect(urls.filter((u) => u === '/api/v1/public/orders')).toHaveLength(1); // one order only
   });
 });

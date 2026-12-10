@@ -8,8 +8,8 @@ const INTENTION_URL = "https://accept.paymob.com/v1/intention/";
 const CHECKOUT_URL = "https://eg.checkout.paymob.com/";
 const TIMEOUT_MS = 15000;
 const MAX_ITEM_NAME = 50;
-const CALLBACK_PATH = "/api/payments/paymob/callback";
-const RETURN_PATH = "/api/payments/paymob/return";
+const CALLBACK_PATH = "/api/v1/payments/paymob/callback";
+const RETURN_PATH = "/api/v1/payments/paymob/return";
 
 class PaymobError extends Error {
   constructor(message, details) {

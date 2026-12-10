@@ -20,8 +20,8 @@ const cairoHour = () =>
   Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Cairo' }).format(new Date()));
 
 /**
- * The manager's home. Every figure comes from GET /api/manager/analytics (one aggregation on the server);
- * only the "recent orders" list is a plain orders request (GET /api/manager/orders, newest 6).
+ * The manager's home. Every figure comes from GET /api/v1/manager/analytics (one aggregation on the server);
+ * only the "recent orders" list is a plain orders request (GET /api/v1/manager/orders, newest 6).
  */
 @Component({
   selector: 'app-manager-overview-page',

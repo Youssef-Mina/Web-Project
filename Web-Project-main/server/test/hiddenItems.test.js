@@ -52,10 +52,10 @@ beforeEach(async () => {
   };
 });
 
-const getMenu = () => request(app).get(`/api/public/tables/${table.qrToken}`);
+const getMenu = () => request(app).get(`/api/v1/public/tables/${table.qrToken}`);
 
 function placeOrder(menuItems) {
-  return request(app).post("/api/public/orders").send({
+  return request(app).post("/api/v1/public/orders").send({
     qrToken: table.qrToken,
     clientRequestId: crypto.randomUUID(),
     items: menuItems.map((m) => ({ menuItemId: String(m._id), qty: 1 }))
@@ -67,7 +67,7 @@ async function orderedThenPay(menuItems, hide) {
   assert.equal(placed.status, 201, JSON.stringify(placed.body));
   await hide();
   return request(app)
-    .post(`/api/public/orders/${placed.body.orderId}/pay`)
+    .post(`/api/v1/public/orders/${placed.body.orderId}/pay`)
     .send({ trackingToken: placed.body.trackingToken });
 }
 

@@ -63,7 +63,7 @@ beforeEach(() => {
     const path = url.split('?')[0];
     if (failing.includes(path)) return json({ error: 'Something went wrong' }, 500);
     const zero = (n: number) => (empty ? 0 : n);
-    if (path === '/api/admin/payments/summary') return json({ needsRefund: 3 });
+    if (path === '/api/v1/admin/payments/summary') return json({ needsRefund: 3 });
     if (path.endsWith('/summary')) {
       return json({
         month: { month: '2026-12', ...figures },
@@ -157,7 +157,7 @@ describe('admin dashboard', () => {
   });
 
   it('shows an error with a retry for the part that failed only', async () => {
-    failing = ['/api/admin/analytics/daily-sales'];
+    failing = ['/api/v1/admin/analytics/daily-sales'];
     await open();
     expect(root().querySelectorAll('[role="alert"]').length).toBe(1);
     expect(text()).toContain('Could not load this page');
@@ -177,6 +177,6 @@ describe('admin dashboard', () => {
     select.dispatchEvent(new Event('change'));
     await settle();
     const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
-    expect(urls).toContain(`/api/admin/analytics/summary?month=${select.options[1].value}`);
+    expect(urls).toContain(`/api/v1/admin/analytics/summary?month=${select.options[1].value}`);
   });
 });

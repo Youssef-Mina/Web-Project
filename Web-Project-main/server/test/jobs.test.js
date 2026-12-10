@@ -132,9 +132,9 @@ test("expire-orders: payment_failed follows the same 2-hour rule", async () => {
 
 test("expire-orders: a late success after a failed, expired order is flagged for refund", async () => {
   const order = await makeOrder("pending_payment", NOW);
-  await request(app).post(`/api/public/orders/${order._id}/pay`).send({ trackingToken: order.trackingToken });
+  await request(app).post(`/api/v1/public/orders/${order._id}/pay`).send({ trackingToken: order.trackingToken });
   const attempt = (await Order.findById(order._id)).paymentAttempts.at(-1);
-  const send = (body) => request(app).post("/api/payments/paymob/callback")
+  const send = (body) => request(app).post("/api/v1/payments/paymob/callback")
     .query({ hmac: paymob.sign(paymob.callbackHmacString(body.obj)) }).send(body);
   await send(fakeTransaction({ id: 990010, paymobOrderId: attempt.paymobOrderId, reference: attempt.reference, amountPiastres: 1500, success: false }));
   assert.equal(await statusOf(order), "payment_failed");
@@ -172,25 +172,25 @@ test("expire-orders: a guest sees the expired order and can't pay it", async () 
   const order = await makeOrder("pending_payment", ago(3 * HOUR));
   await expireNow();
 
-  const tracked = await request(app).get(`/api/public/orders/${order._id}`).query({ t: order.trackingToken });
+  const tracked = await request(app).get(`/api/v1/public/orders/${order._id}`).query({ t: order.trackingToken });
   assert.equal(tracked.status, 200);
   assert.equal(tracked.body.status, "expired");
 
-  const pay = await request(app).post(`/api/public/orders/${order._id}/pay`).send({ trackingToken: order.trackingToken });
+  const pay = await request(app).post(`/api/v1/public/orders/${order._id}/pay`).send({ trackingToken: order.trackingToken });
   assert.equal(pay.status, 409);
   assert.deepEqual(pay.body, { error: "This order expired. Please order again." });
 });
 
 test("expire-orders: a late Paymob success is stored and flagged for refund; the order stays expired", async () => {
   const order = await makeOrder("pending_payment", NOW);
-  const pay = await request(app).post(`/api/public/orders/${order._id}/pay`).send({ trackingToken: order.trackingToken });
+  const pay = await request(app).post(`/api/v1/public/orders/${order._id}/pay`).send({ trackingToken: order.trackingToken });
   assert.equal(pay.status, 200);
   const attempt = (await Order.findById(order._id)).paymentAttempts.at(-1);
   await setUpdatedAt(order, ago(3 * HOUR)); // the guest walked away from checkout
   await expireNow();
 
   const body = fakeTransaction({ id: 990001, paymobOrderId: attempt.paymobOrderId, reference: attempt.reference, amountPiastres: 1500 });
-  const res = await request(app).post("/api/payments/paymob/callback")
+  const res = await request(app).post("/api/v1/payments/paymob/callback")
     .query({ hmac: paymob.sign(paymob.callbackHmacString(body.obj)) }).send(body);
   assert.equal(res.status, 200);
 

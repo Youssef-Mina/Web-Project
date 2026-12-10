@@ -1,4 +1,4 @@
-// Shape of GET /api/public/tables/:qrToken (server/src/routes/public.js)
+// Shape of GET /api/v1/public/tables/:qrToken (server/src/routes/public.js)
 export interface MenuItem {
   id: string;
   name: string;
@@ -29,7 +29,7 @@ export async function fetchMenu(qrToken: string, fetchFn: typeof fetch = fetch):
   let body: unknown;
 
   try {
-    response = await fetchFn(`/api/public/tables/${encodeURIComponent(qrToken)}`);
+    response = await fetchFn(`/api/v1/public/tables/${encodeURIComponent(qrToken)}`);
     body = await response.json();
   } catch {
     throw new Error(GENERIC_ERROR); // offline, or the reply wasn't JSON
