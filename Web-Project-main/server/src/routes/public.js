@@ -22,7 +22,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const MAX_NOTE = 200;
 const NOT_ACTIVE = "This QR code isn't active. Please ask staff.";
 
-// GET /api/public/tables/:qrToken
+// GET /api/v1/public/tables/:qrToken
 // -> { restaurant, table, menu: [ { id, name, items: [...] } ] }
 router.get("/tables/:qrToken", async (req, res, next) => {
   try {
@@ -105,7 +105,7 @@ function existingOrderReply(order, table, res) {
   return res.status(200).json(orderReply(order));
 }
 
-// POST /api/public/orders
+// POST /api/v1/public/orders
 // body { qrToken, items: [{ menuItemId, qty }], note, clientRequestId }
 // -> 201 { orderId, shortCode, trackingToken, totalPiastres, status }
 router.post("/orders", guestWriteLimiter, orderLimiter, async (req, res, next) => {
@@ -176,7 +176,7 @@ const ORDER_NOT_FOUND = "Order not found";
 const PAYABLE = ["pending_payment", "payment_failed"];
 const EXPIRED_MESSAGE = "This order expired. Please order again.";
 
-// GET /api/public/orders/:id?t=<trackingToken>
+// GET /api/v1/public/orders/:id?t=<trackingToken>
 // -> { orderId, shortCode, status, table: { number }, items, totalPiastres }
 router.get("/orders/:id", async (req, res, next) => {
   try {
@@ -215,7 +215,7 @@ async function unavailableLines(order) {
   return order.items.filter((line) => !available.has(String(line.menuItemId)));
 }
 
-// POST /api/public/orders/:id/pay
+// POST /api/v1/public/orders/:id/pay
 // body { trackingToken } -> 200 { checkoutUrl }
 // Only starts a Paymob checkout. The order becomes paid only from a verified Paymob callback.
 router.post("/orders/:id/pay", guestWriteLimiter, payLimiter, async (req, res, next) => {

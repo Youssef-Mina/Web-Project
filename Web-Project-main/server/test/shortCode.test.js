@@ -34,7 +34,7 @@ function orderFields(restaurant, table, extra = {}) {
 }
 
 const placeOrder = () =>
-  request(app).post("/api/public/orders").send({
+  request(app).post("/api/v1/public/orders").send({
     qrToken: nileTable.qrToken,
     items: [{ menuItemId: String(tea._id), qty: 1 }],
     clientRequestId: crypto.randomUUID()
@@ -94,7 +94,7 @@ test("the same short code is fine at another restaurant or on another day", asyn
   assert.equal(await Order.countDocuments({ shortCode: "MMMM" }), 3);
 });
 
-test("POST /api/public/orders picks a new code when the first one is taken today", async () => {
+test("POST /api/v1/public/orders picks a new code when the first one is taken today", async () => {
   await Order.create(orderFields(nile, nileTable, { shortCode: "AAAA" }));
   nextCodes("AAAA", "AAAA", "BBBB");
 
@@ -104,7 +104,7 @@ test("POST /api/public/orders picks a new code when the first one is taken today
   assert.equal(await Order.countDocuments({ restaurantId: nile._id, shortCode: "AAAA" }), 1);
 });
 
-test("POST /api/public/orders gives up with 500 if every code is taken", async () => {
+test("POST /api/v1/public/orders gives up with 500 if every code is taken", async () => {
   await Order.create(orderFields(nile, nileTable, { shortCode: "ZZZZ" }));
   nextCodes("ZZZZ");
   const before = await Order.countDocuments();

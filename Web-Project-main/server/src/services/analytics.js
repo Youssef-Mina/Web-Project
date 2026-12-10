@@ -1,4 +1,4 @@
-// Platform analytics for the admin dashboard (GET /api/admin/analytics/...).
+// Platform analytics for the admin dashboard (GET /api/v1/admin/analytics/...).
 // Days and months are Cairo calendar days, summer time included: the date ranges below
 // start at Cairo midnight, and MongoDB groups with the same time zone ($dateToString).
 // Money stays in whole piastres (CLAUDE.md rule 1); only percentages are decimals.

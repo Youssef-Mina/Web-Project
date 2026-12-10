@@ -108,7 +108,7 @@ async function findById(Model, id) {
 
 // ---- restaurants ---------------------------------------------------------------
 
-// GET /api/admin/restaurants -> { restaurants: [{ ..., subscription }] }
+// GET /api/v1/admin/restaurants -> { restaurants: [{ ..., subscription }] }
 router.get("/restaurants", async (req, res, next) => {
   try {
     const [restaurants, subscriptions] = await Promise.all([
@@ -122,7 +122,7 @@ router.get("/restaurants", async (req, res, next) => {
   }
 });
 
-// POST /api/admin/restaurants { name, slug, status? } -> 201 { restaurant } with a trial subscription
+// POST /api/v1/admin/restaurants { name, slug, status? } -> 201 { restaurant } with a trial subscription
 router.post("/restaurants", async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -144,7 +144,7 @@ router.post("/restaurants", async (req, res, next) => {
   }
 });
 
-// PATCH /api/admin/restaurants/:id { name?, slug?, status? } -> { restaurant }
+// PATCH /api/v1/admin/restaurants/:id { name?, slug?, status? } -> { restaurant }
 router.patch("/restaurants/:id", async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -167,7 +167,7 @@ router.patch("/restaurants/:id", async (req, res, next) => {
   }
 });
 
-// POST /api/admin/restaurants/:id/managers { name, email, password } -> 201 { user }
+// POST /api/v1/admin/restaurants/:id/managers { name, email, password } -> 201 { user }
 // The password is temporary: the admin hands it over and the manager changes it later.
 router.post("/restaurants/:id/managers", async (req, res, next) => {
   try {
@@ -191,7 +191,7 @@ router.post("/restaurants/:id/managers", async (req, res, next) => {
   }
 });
 
-// GET /api/admin/restaurants/:id/users -> { users }, so the admin can pick whom to reset
+// GET /api/v1/admin/restaurants/:id/users -> { users }, so the admin can pick whom to reset
 router.get("/restaurants/:id/users", async (req, res, next) => {
   try {
     const restaurant = await findById(Restaurant, req.params.id);
@@ -204,7 +204,7 @@ router.get("/restaurants/:id/users", async (req, res, next) => {
   }
 });
 
-// PATCH /api/admin/users/:id { password?, active? } -> { user }
+// PATCH /api/v1/admin/users/:id { password?, active? } -> { user }
 // Restaurant staff only. Either change logs out every existing session (tokenVersion).
 router.patch("/users/:id", async (req, res, next) => {
   try {
@@ -228,7 +228,7 @@ router.patch("/users/:id", async (req, res, next) => {
 
 // ---- payments and refunds ------------------------------------------------------
 
-// GET /api/admin/payments/summary -> { needsRefund: <number of payments flagged needsRefund> }
+// GET /api/v1/admin/payments/summary -> { needsRefund: <number of payments flagged needsRefund> }
 router.get("/payments/summary", async (req, res, next) => {
   try {
     res.json({ needsRefund: await Payment.countDocuments({ needsRefund: true }) });
@@ -254,7 +254,7 @@ const paymentReply = (p) => ({
   receivedAt: p.receivedAt
 });
 
-// GET /api/admin/payments?needsRefund=true
+// GET /api/v1/admin/payments?needsRefund=true
 //   -> { payments: [paymentReply] }
 // Newest first, at most 200. Without needsRefund=true it lists successful payments too.
 router.get("/payments", async (req, res, next) => {
@@ -274,7 +274,7 @@ router.get("/payments", async (req, res, next) => {
   }
 });
 
-// PATCH /api/admin/payments/:id { needsRefund: false, refundNote } -> { payment }
+// PATCH /api/v1/admin/payments/:id { needsRefund: false, refundNote } -> { payment }
 // "Mark refunded", after refunding in Paymob. Records who and when. One atomic update on
 // needsRefund: true, so it can only be done once (a second try is 409).
 router.patch("/payments/:id", async (req, res, next) => {
@@ -303,7 +303,7 @@ router.patch("/payments/:id", async (req, res, next) => {
 
 // ---- orders --------------------------------------------------------------------
 
-// GET /api/admin/orders?page&limit&restaurantId&status&from&to&minTotal&maxTotal&q&sort
+// GET /api/v1/admin/orders?page&limit&restaurantId&status&from&to&minTotal&maxTotal&q&sort
 // -> { items, page, limit, total, pages } (checks: services/orderList.js)
 router.get("/orders", async (req, res, next) => {
   try {
@@ -315,7 +315,7 @@ router.get("/orders", async (req, res, next) => {
 
 // ---- subscriptions -------------------------------------------------------------
 
-// GET /api/admin/subscriptions -> { subscriptions: [{ ..., restaurant: { name, slug, status } }] }
+// GET /api/v1/admin/subscriptions -> { subscriptions: [{ ..., restaurant: { name, slug, status } }] }
 router.get("/subscriptions", async (req, res, next) => {
   try {
     const subscriptions = await Subscription.find()
@@ -336,7 +336,7 @@ router.get("/subscriptions", async (req, res, next) => {
   }
 });
 
-// PATCH /api/admin/subscriptions/:id { plan?, pricePiastresPerMonth?, status?, currentPeriodEnd? }
+// PATCH /api/v1/admin/subscriptions/:id { plan?, pricePiastresPerMonth?, status?, currentPeriodEnd? }
 router.patch("/subscriptions/:id", async (req, res, next) => {
   try {
     const body = req.body || {};

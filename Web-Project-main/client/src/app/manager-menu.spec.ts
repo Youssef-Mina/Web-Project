@@ -59,15 +59,15 @@ describe('manager menu screens', () => {
       const method = init?.method ?? 'GET';
       const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
       if (method === 'GET') {
-        if (url === '/api/manager/categories') return json({ categories });
-        if (url === '/api/manager/menu-items') return json({ menuItems: dishes });
+        if (url === '/api/v1/manager/categories') return json({ categories });
+        if (url === '/api/v1/manager/menu-items') return json({ menuItems: dishes });
         return json({});
       }
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       sent.push([method, url, body]);
       if (refuse) return json({ error: refuse.error }, refuse.status);
-      const id = url.split('/')[4];
-      if (url.startsWith('/api/manager/categories')) {
+      const id = url.split('/')[5];
+      if (url.startsWith('/api/v1/manager/categories')) {
         const saved = {
           ...(categories.find((c) => c._id === id) ?? category('c3', '', 9)),
           ...body,
@@ -130,8 +130,8 @@ describe('manager menu screens', () => {
     await click('Available: Om Ali');
     await click('On menu: Turkish coffee');
     expect(sent).toEqual([
-      ['PATCH', '/api/manager/menu-items/d2/availability', { isAvailable: false }],
-      ['PATCH', '/api/manager/menu-items/d1', { active: false }],
+      ['PATCH', '/api/v1/manager/menu-items/d2/availability', { isAvailable: false }],
+      ['PATCH', '/api/v1/manager/menu-items/d1', { active: false }],
     ]);
     expect(find('[aria-label="Available: Om Ali"]').getAttribute('aria-checked')).toBe('false');
     expect(find('[aria-label="On menu: Om Ali"]').getAttribute('aria-checked')).toBe('true');
@@ -153,7 +153,7 @@ describe('manager menu screens', () => {
 
     await type('#new-category', '  Juices ');
     await submit('.add-category');
-    expect(sent).toEqual([['POST', '/api/manager/categories', { name: 'Juices', sortOrder: 2 }]]);
+    expect(sent).toEqual([['POST', '/api/v1/manager/categories', { name: 'Juices', sortOrder: 2 }]]);
     expect(find<HTMLInputElement>('#new-category').value).toBe('');
     expect(text()).toContain('Juices');
   });
@@ -163,7 +163,7 @@ describe('manager menu screens', () => {
     await click('Rename Desserts');
     await type('#rename-category', 'Sweets');
     await submit('.rename');
-    expect(sent).toEqual([['PATCH', '/api/manager/categories/c2', { name: 'Sweets' }]]);
+    expect(sent).toEqual([['PATCH', '/api/v1/manager/categories/c2', { name: 'Sweets' }]]);
     expect(text()).toContain('Sweets');
     expect(root().querySelector('.rename')).toBeNull();
   });
@@ -172,8 +172,8 @@ describe('manager menu screens', () => {
     await open('/r/menu');
     await click('Move Desserts up');
     expect(sent).toEqual([
-      ['PATCH', '/api/manager/categories/c2', { sortOrder: 0 }],
-      ['PATCH', '/api/manager/categories/c1', { sortOrder: 1 }],
+      ['PATCH', '/api/v1/manager/categories/c2', { sortOrder: 0 }],
+      ['PATCH', '/api/v1/manager/categories/c1', { sortOrder: 1 }],
     ]);
     const names = [...root().querySelectorAll('.category-name')].map((n) => n.textContent?.trim());
     expect(names).toEqual(['Desserts', 'Hot drinks']);
@@ -182,7 +182,7 @@ describe('manager menu screens', () => {
   it('hides a category from guests', async () => {
     await open('/r/menu');
     await click('Hide Desserts');
-    expect(sent).toEqual([['PATCH', '/api/manager/categories/c2', { active: false }]]);
+    expect(sent).toEqual([['PATCH', '/api/v1/manager/categories/c2', { active: false }]]);
     expect(text()).toContain('Hidden from guests');
     expect(find('[aria-label="Show Desserts"]')).toBeTruthy();
   });
@@ -214,7 +214,7 @@ describe('manager menu screens', () => {
     expect(sent).toEqual([
       [
         'POST',
-        '/api/manager/menu-items',
+        '/api/v1/manager/menu-items',
         { name: 'Mango juice', description: '', categoryId: 'c1', priceEgp: 55.5 },
       ],
     ]);
@@ -231,7 +231,7 @@ describe('manager menu screens', () => {
     expect(sent).toEqual([
       [
         'PATCH',
-        '/api/manager/menu-items/d2',
+        '/api/v1/manager/menu-items/d2',
         { name: 'Om Ali', description: '', categoryId: 'c2', priceEgp: 80 },
       ],
     ]);

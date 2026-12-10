@@ -92,7 +92,7 @@ describe('/account', () => {
     await open('/account');
     await fill('old-password-1', 'new-password-2');
     expect(sent).toEqual([
-      ['PUT', '/api/auth/me/password', { currentPassword: 'old-password-1', newPassword: 'new-password-2' }],
+      ['PUT', '/api/v1/auth/me/password', { currentPassword: 'old-password-1', newPassword: 'new-password-2' }],
     ]);
     expect(text()).toContain('Password changed.');
     expect(input('current').value).toBe('');

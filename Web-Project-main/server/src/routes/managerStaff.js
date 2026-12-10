@@ -60,7 +60,7 @@ function cleanPassword(value) {
   return value;
 }
 
-// GET /api/manager/staff -> { users } of this restaurant (managers included, read-only)
+// GET /api/v1/manager/staff -> { users } of this restaurant (managers included, read-only)
 router.get("/staff", async (req, res, next) => {
   try {
     const users = await User.find({ ...scoped(req) }).select(PUBLIC_FIELDS).sort({ role: 1, name: 1 });
@@ -70,7 +70,7 @@ router.get("/staff", async (req, res, next) => {
   }
 });
 
-// POST /api/manager/staff {name, email, password, role: kitchen|waiter} -> 201 { user }
+// POST /api/v1/manager/staff {name, email, password, role: kitchen|waiter} -> 201 { user }
 router.post("/staff", async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -92,7 +92,7 @@ router.post("/staff", async (req, res, next) => {
   }
 });
 
-// PATCH /api/manager/staff/:id {name?, role?, password?, active?} -> { user }
+// PATCH /api/v1/manager/staff/:id {name?, role?, password?, active?} -> { user }
 router.patch("/staff/:id", async (req, res, next) => {
   try {
     const body = req.body || {};

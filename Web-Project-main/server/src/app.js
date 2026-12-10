@@ -10,6 +10,7 @@ const cookieParser = require("cookie-parser");
 
 const logger = require("./middleware/logger");
 const notFound = require("./middleware/notFound");
+const redirectToV1 = require("./middleware/legacyApi");
 const errorHandler = require("./middleware/errorHandler");
 const { securityHeaders, corsForOwnOrigin, requireOwnOrigin } = require("./middleware/security");
 const healthRoutes = require("./routes/health");
@@ -52,6 +53,10 @@ app.use(securityHeaders());
 app.use(corsForOwnOrigin());
 app.use("/api", requireOwnOrigin);
 // Paymob callbacks come before the 20kb JSON limit: that router parses its own (bigger) body.
+app.use("/api/v1/payments", paymentRoutes);
+// The old Paymob addresses are served as they are, not redirected: they are saved in Paymob's
+// dashboard and in intentions created before the move, and a server-to-server callback might
+// not follow a redirect. Remove together with middleware/legacyApi.js next release.
 app.use("/api/payments", paymentRoutes);
 app.use(express.json({ limit: "20kb" }));
 app.use(cookieParser());
@@ -59,13 +64,19 @@ app.use(express.static(path.join(__dirname, "..", "public")));
 // Angular's JS/CSS; "/" stays the landing page
 app.use(express.static(CLIENT_DIR, { index: false, setHeaders: cacheBuiltFiles }));
 
-// 3. Routes
+// 3. Routes, all under /api/v1 (a future breaking change goes to /api/v2 next to it)
+const v1 = express.Router();
+v1.use("/health", healthRoutes);
+v1.use("/public", publicRoutes);
+v1.use("/auth", authRoutes);
+v1.use("/staff", staffRoutes);
+v1.use("/manager", managerRoutes);
+v1.use("/admin", adminRoutes);
+app.use("/api/v1", v1);
+// Unversioned alias for uptime monitors and Render's health check: kept, never redirected.
 app.use("/api/health", healthRoutes);
-app.use("/api/public", publicRoutes);
-app.use("/api/auth", authRoutes);
-app.use("/api/staff", staffRoutes);
-app.use("/api/manager", managerRoutes);
-app.use("/api/admin", adminRoutes);
+// Any other old /api/... address -> 308 to /api/v1/... (for one release)
+app.use("/api", redirectToV1);
 
 // 4. /api paths no route matched -> JSON 404 (before the fallback, so they never get the app)
 app.use("/api", notFound);
