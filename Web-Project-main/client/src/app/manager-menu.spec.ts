@@ -273,6 +273,7 @@ describe('ManagerShell', () => {
       a.getAttribute('href'),
     ]);
     expect(links).toEqual([
+      ['Overview', '/r/overview'],
       ['Menu', '/r/menu'],
       ['Orders', '/r/orders'],
       ['Tables & QR', '/r/tables'],

@@ -1,0 +1,53 @@
+<header class="head">
+  <div>
+    <h1>{{ greeting }}, {{ firstName() }}</h1>
+    <p class="sub">{{ dateText }}</p>
+  </div>
+  <div class="head-actions">
+    <button ui-button type="button" variant="secondary" disabled title="Coming soon">Pause ordering</button>
+  </div>
+</header>
+
+@if (error()) {
+  <div class="problem" role="alert">
+    <p>{{ error() }}</p>
+    <button ui-button type="button" variant="ghost" (click)="load()">Try again</button>
+  </div>
+} @else {
+  <section class="tiles" aria-label="Today at a glance" [attr.aria-busy]="loading()">
+    @for (tile of tiles(); track tile.label) {
+      <article class="tile" [class.accent]="tile.accent">
+        <p class="t-label">{{ tile.label }}</p>
+        <p class="t-value">{{ loading() ? '…' : tile.value }}</p>
+        <p class="t-note">{{ tile.note }}</p>
+      </article>
+    }
+  </section>
+
+  <div class="grid">
+    <ui-card class="chart">
+      <h2>Sales, last 7 days</h2>
+      <app-line-chart [days]="days()" />
+    </ui-card>
+
+    <ui-card class="recent">
+      <div class="card-head">
+        <h2>Recent orders</h2>
+        <a routerLink="/r/orders">See all</a>
+      </div>
+      @if (recent().length) {
+        <ul>
+          @for (o of recent(); track o._id) {
+            <li>
+              <span class="table" aria-label="Table {{ o.tableNumber }}">T{{ o.tableNumber }}</span>
+              <span class="what"><strong>{{ o.shortCode }}</strong><small>{{ at(o.createdAt) }}@if (itemCount(o)) { · {{ itemCount(o) }} {{ itemCount(o) === 1 ? 'item' : 'items' }} }</small></span>
+              <ui-badge [status]="o.status">{{ labels[o.status] }}</ui-badge>
+            </li>
+          }
+        </ul>
+      } @else if (!loading()) {
+        <p class="empty">No orders yet. They appear here once guests order.</p>
+      }
+    </ui-card>
+  </div>
+}

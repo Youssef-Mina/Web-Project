@@ -57,11 +57,11 @@ const LABEL_WIDTH = 60;
     .y { text-anchor: end; dominant-baseline: middle; }
     .x { text-anchor: middle; }
     .grid { stroke: var(--line); stroke-width: 1; }
-    .line { fill: none; stroke: var(--nile); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-    .cross { stroke: var(--line-strong); stroke-width: 1; }
-    .dot { fill: var(--nile); stroke: #fff; stroke-width: 2; }
+    .line { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+    .cross { stroke: var(--line2); stroke-width: 1; }
+    .dot { fill: var(--mustard); stroke: var(--ink); stroke-width: 2; }
     .tip { position: absolute; top: 0; display: grid; gap: 2px; min-width: 150px; padding: 8px 12px;
-      border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 4px 14px #17211e1f;
+      border: 1px solid var(--line2); border-radius: 14px; background: #fff; box-shadow: 0 4px 14px #1e1b161f;
       font-size: 0.9rem; font-variant-numeric: tabular-nums; pointer-events: none; transform: translateX(12px); }
     .tip.flip { transform: translateX(calc(-100% - 12px)); }
   `,
