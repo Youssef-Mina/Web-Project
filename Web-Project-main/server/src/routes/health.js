@@ -3,7 +3,7 @@ const mongoose = require("mongoose");
 
 const router = express.Router();
 
-// GET /api/health — quick check that the server and database are up.
+// GET /api/v1/health — quick check that the server and database are up.
 router.get("/", (req, res) => {
   const dbConnected = mongoose.connection.readyState === 1;
   res.json({

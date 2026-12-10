@@ -1,4 +1,4 @@
-// npm test — /api/admin/analytics: summary, daily sales, sales by restaurant, orders by status.
+// npm test — /api/v1/admin/analytics: summary, daily sales, sales by restaurant, orders by status.
 // Months and days are Cairo's (UTC+2 in winter, UTC+3 in summer), so the boundary orders
 // below sit a few minutes either side of Cairo midnight.
 const { test, before, after } = require("node:test");
@@ -28,7 +28,7 @@ let n = 0;
 
 async function loginAs(email) {
   const agent = request.agent(app);
-  const res = await agent.post("/api/auth/login").send({ email, password: PASSWORD });
+  const res = await agent.post("/api/v1/auth/login").send({ email, password: PASSWORD });
   assert.equal(res.status, 200, `login failed for ${email}`);
   return agent;
 }
@@ -78,7 +78,7 @@ async function subscription(restaurant, status, pricePiastresPerMonth, createdAt
   await Subscription.collection.updateOne({ _id: sub._id }, { $set: { createdAt: new Date(createdAt) } });
 }
 
-const get = (path) => admin.get(`/api/admin/analytics${path}`);
+const get = (path) => admin.get(`/api/v1/admin/analytics${path}`);
 
 before(async () => {
   mongo = await MongoMemoryServer.create();
@@ -128,8 +128,8 @@ after(async () => {
 test("analytics needs a platform_admin login", async () => {
   for (const path of ["/summary?month=2026-03", "/daily-sales?from=2026-03-01&to=2026-03-31",
     "/sales-by-restaurant?from=2026-03-01&to=2026-03-31", "/orders-by-status?from=2026-03-01&to=2026-03-31"]) {
-    assert.equal((await request(app).get(`/api/admin/analytics${path}`)).status, 401, path);
-    assert.equal((await manager.get(`/api/admin/analytics${path}`)).status, 403, path);
+    assert.equal((await request(app).get(`/api/v1/admin/analytics${path}`)).status, 401, path);
+    assert.equal((await manager.get(`/api/v1/admin/analytics${path}`)).status, 403, path);
   }
 });
 

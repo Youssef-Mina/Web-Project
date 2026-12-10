@@ -14,7 +14,7 @@ router.use(auth, requireRole("manager", "kitchen", "waiter"));
 const HIDDEN_FIELDS = "-trackingToken -clientRequestId -__v";
 const NOT_FOUND = "Order not found";
 
-// GET /api/staff/orders?status=paid,preparing -> { orders: [...] } newest first
+// GET /api/v1/staff/orders?status=paid,preparing -> { orders: [...] } newest first
 router.get("/orders", async (req, res, next) => {
   try {
     const filter = {};
@@ -39,7 +39,7 @@ router.get("/orders", async (req, res, next) => {
   }
 });
 
-// GET /api/staff/orders/:id -> { order }; another restaurant's order is a 404
+// GET /api/v1/staff/orders/:id -> { order }; another restaurant's order is a 404
 router.get("/orders/:id", async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -64,7 +64,7 @@ const TRANSITIONS = {
   served: { from: "ready", roles: ["waiter", "manager"] }
 };
 
-// PATCH /api/staff/orders/:id/status {status} -> { order }
+// PATCH /api/v1/staff/orders/:id/status {status} -> { order }
 // One atomic findOneAndUpdate filtered on the expected current status, so when two staff
 // tap at once only one matches; the other gets 409.
 router.patch("/orders/:id/status", async (req, res, next) => {

@@ -3,7 +3,7 @@ const helmet = require("helmet");
 const cors = require("cors");
 
 // Paymob's checkout. The guest goes there with window.location (not limited by CSP)
-// and comes back through GET /api/payments/paymob/return (our own origin).
+// and comes back through GET /api/v1/payments/paymob/return (our own origin).
 // Listed in form-action in case a form ever posts to it.
 const PAYMOB_ORIGINS = ["https://accept.paymob.com", "https://eg.checkout.paymob.com"];
 

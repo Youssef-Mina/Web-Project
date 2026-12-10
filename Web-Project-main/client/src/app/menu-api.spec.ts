@@ -19,7 +19,7 @@ describe('fetchMenu', () => {
     await expect(fetchMenu('abcdefghijklmnop', respond(200, sample))).resolves.toEqual(sample);
   });
 
-  it('requests /api/public/tables/<token> with the token URL-encoded', async () => {
+  it('requests /api/v1/public/tables/<token> with the token URL-encoded', async () => {
     let url = '';
     const spy = (async (input: RequestInfo | URL) => {
       url = String(input);
@@ -28,7 +28,7 @@ describe('fetchMenu', () => {
 
     await fetchMenu('a/b c', spy);
 
-    expect(url).toBe('/api/public/tables/a%2Fb%20c');
+    expect(url).toBe('/api/v1/public/tables/a%2Fb%20c');
   });
 
   it("rejects with the server's error message on 404", async () => {

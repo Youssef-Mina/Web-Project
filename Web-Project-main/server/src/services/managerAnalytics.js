@@ -1,4 +1,4 @@
-// GET /api/manager/analytics: the manager's overview figures for ONE restaurant, in one aggregation.
+// GET /api/v1/manager/analytics: the manager's overview figures for ONE restaurant, in one aggregation.
 // The restaurant always comes from req.user (CLAUDE.md rule 3). Days are Cairo calendar days and MongoDB
 // groups with the same time zone. Money is whole piastres (rule 1); only percentages are decimals.
 //   revenue / averageOrder / daily revenue: SOLD_STATUSES, by paidAt (as the admin analytics do)

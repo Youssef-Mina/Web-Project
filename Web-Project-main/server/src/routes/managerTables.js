@@ -36,7 +36,7 @@ async function findOwnTable(req) {
   return Table.findOne({ _id: req.params.id, ...scoped(req) });
 }
 
-// GET /api/manager/tables -> { tables } including inactive ones
+// GET /api/v1/manager/tables -> { tables } including inactive ones
 router.get("/tables", async (req, res, next) => {
   try {
     const tables = await Table.find({ ...scoped(req) }).collation({ locale: "en", numericOrdering: true })
@@ -47,7 +47,7 @@ router.get("/tables", async (req, res, next) => {
   }
 });
 
-// POST /api/manager/tables {number, active?} -> 201 { table }
+// POST /api/v1/manager/tables {number, active?} -> 201 { table }
 router.post("/tables", async (req, res, next) => {
   const fields = {};
   try {
@@ -62,7 +62,7 @@ router.post("/tables", async (req, res, next) => {
   }
 });
 
-// PATCH /api/manager/tables/:id {number?, active?} -> { table }. The QR token stays the same.
+// PATCH /api/v1/manager/tables/:id {number?, active?} -> { table }. The QR token stays the same.
 router.patch("/tables/:id", async (req, res, next) => {
   const fields = {};
   try {
@@ -85,7 +85,7 @@ router.patch("/tables/:id", async (req, res, next) => {
   }
 });
 
-// POST /api/manager/tables/:id/rotate-token -> { table } with a new qrToken.
+// POST /api/v1/manager/tables/:id/rotate-token -> { table } with a new qrToken.
 // The old printed QR stops working at once; print the new one.
 router.post("/tables/:id/rotate-token", async (req, res, next) => {
   try {
@@ -104,7 +104,7 @@ router.post("/tables/:id/rotate-token", async (req, res, next) => {
   }
 });
 
-// GET /api/manager/tables/:id/qr.png -> PNG of PUBLIC_BASE_URL/t/<qrToken>
+// GET /api/v1/manager/tables/:id/qr.png -> PNG of PUBLIC_BASE_URL/t/<qrToken>
 router.get("/tables/:id/qr.png", async (req, res, next) => {
   try {
     const table = await findOwnTable(req);

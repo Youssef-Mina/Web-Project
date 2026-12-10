@@ -21,7 +21,7 @@ const SUBSCRIPTION_EVENT = "subscription:updated";
 // Statuses the boards and the guest page react to
 const LIVE_STATUSES = ["paid", "preparing", "ready", "served", "payment_failed", "refunded", "expired"];
 const STAFF_ROLES = ["manager", "kitchen", "waiter"];
-// Same shape as tracking tokens checked by GET /api/public/orders/:id
+// Same shape as tracking tokens checked by GET /api/v1/public/orders/:id
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 const ORDER_NOT_FOUND = "Order not found";
 

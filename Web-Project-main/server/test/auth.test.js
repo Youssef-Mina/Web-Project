@@ -59,19 +59,19 @@ test("short password is rejected", async () => {
   await assert.rejects(u.validate(), /password must be/);
 });
 
-test("GET /api/auth/me without a cookie -> 401", async () => {
-  const res = await fetch(`${base}/api/auth/me`);
+test("GET /api/v1/auth/me without a cookie -> 401", async () => {
+  const res = await fetch(`${base}/api/v1/auth/me`);
   assert.equal(res.status, 401);
   assert.ok((await res.json()).error);
 });
 
-test("GET /api/auth/me with a forged cookie -> 401", async () => {
-  const res = await fetch(`${base}/api/auth/me`, { headers: { cookie: "token=not.a.jwt" } });
+test("GET /api/v1/auth/me with a forged cookie -> 401", async () => {
+  const res = await fetch(`${base}/api/v1/auth/me`, { headers: { cookie: "token=not.a.jwt" } });
   assert.equal(res.status, 401);
 });
 
-test("POST /api/auth/login without fields -> 400", async () => {
-  const res = await fetch(`${base}/api/auth/login`, {
+test("POST /api/v1/auth/login without fields -> 400", async () => {
+  const res = await fetch(`${base}/api/v1/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: "{}"
@@ -79,8 +79,8 @@ test("POST /api/auth/login without fields -> 400", async () => {
   assert.equal(res.status, 400);
 });
 
-test("POST /api/auth/login is rate-limited after 10 failed attempts -> 429", async () => {
-  const tryLogin = () => fetch(`${base}/api/auth/login`, {
+test("POST /api/v1/auth/login is rate-limited after 10 failed attempts -> 429", async () => {
+  const tryLogin = () => fetch(`${base}/api/v1/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: "{}"
@@ -92,8 +92,8 @@ test("POST /api/auth/login is rate-limited after 10 failed attempts -> 429", asy
   assert.match((await res.json()).error, /Too many login attempts/);
 });
 
-test("POST /api/auth/logout clears the cookie", async () => {
-  const res = await fetch(`${base}/api/auth/logout`, { method: "POST" });
+test("POST /api/v1/auth/logout clears the cookie", async () => {
+  const res = await fetch(`${base}/api/v1/auth/logout`, { method: "POST" });
   assert.equal(res.status, 200);
   assert.match(res.headers.get("set-cookie"), /token=;.*HttpOnly.*SameSite=Lax/i);
 });

@@ -1,4 +1,4 @@
-// /api/manager: the manager's own restaurant. This file checks the login once for every
+// /api/v1/manager: the manager's own restaurant. This file checks the login once for every
 // manager route, holds the menu routes (categories, menu items), and mounts tables and staff.
 // Every query goes through scoped(req): restaurantId comes from req.user only, so another
 // restaurant's record is a 404 (CLAUDE.md rule 3). Nothing is hard-deleted:
@@ -79,7 +79,7 @@ function pickMenuItemFields(body) {
 
 // ---- orders ----
 
-// GET /api/manager/orders?page&limit&status&from&to&minTotal&maxTotal&q&sort
+// GET /api/v1/manager/orders?page&limit&status&from&to&minTotal&maxTotal&q&sort
 // -> { items, page, limit, total, pages }. Always this manager's restaurant; ?restaurantId is ignored.
 router.get("/orders", async (req, res, next) => {
   try {
@@ -89,7 +89,7 @@ router.get("/orders", async (req, res, next) => {
   }
 });
 
-// GET /api/manager/analytics -> today's figures, orders per hour, last 7 days vs the 7 before.
+// GET /api/v1/manager/analytics -> today's figures, orders per hour, last 7 days vs the 7 before.
 // No query parameters; the restaurant is always req.user's.
 router.get("/analytics", async (req, res, next) => {
   try {
@@ -102,7 +102,7 @@ router.get("/analytics", async (req, res, next) => {
 
 // ---- categories ----
 
-// GET /api/manager/categories -> { categories } including inactive ones
+// GET /api/v1/manager/categories -> { categories } including inactive ones
 router.get("/categories", async (req, res, next) => {
   try {
     const categories = await Category.find({ ...scoped(req) }).sort({ sortOrder: 1, name: 1 });
@@ -112,7 +112,7 @@ router.get("/categories", async (req, res, next) => {
   }
 });
 
-// POST /api/manager/categories {name, sortOrder?, active?} -> 201 { category }
+// POST /api/v1/manager/categories {name, sortOrder?, active?} -> 201 { category }
 router.post("/categories", async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -127,7 +127,7 @@ router.post("/categories", async (req, res, next) => {
   }
 });
 
-// PATCH /api/manager/categories/:id {name?, sortOrder?, active?} -> { category }
+// PATCH /api/v1/manager/categories/:id {name?, sortOrder?, active?} -> { category }
 router.patch("/categories/:id", async (req, res, next) => {
   try {
     const fields = pickCategoryFields(req.body || {});
@@ -154,7 +154,7 @@ router.patch("/categories/:id", async (req, res, next) => {
 
 // ---- menu items ----
 
-// GET /api/manager/menu-items?categoryId=... -> { menuItems } including sold-out ones
+// GET /api/v1/manager/menu-items?categoryId=... -> { menuItems } including sold-out ones
 router.get("/menu-items", async (req, res, next) => {
   try {
     const filter = {};
@@ -173,7 +173,7 @@ router.get("/menu-items", async (req, res, next) => {
   }
 });
 
-// POST /api/manager/menu-items {name, description?, categoryId, priceEgp, sortOrder?} -> 201 { menuItem }
+// POST /api/v1/manager/menu-items {name, description?, categoryId, priceEgp, sortOrder?} -> 201 { menuItem }
 router.post("/menu-items", async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -200,7 +200,7 @@ router.post("/menu-items", async (req, res, next) => {
   }
 });
 
-// PATCH /api/manager/menu-items/:id {name?, description?, categoryId?, priceEgp?, sortOrder?, active?} -> { menuItem }
+// PATCH /api/v1/manager/menu-items/:id {name?, description?, categoryId?, priceEgp?, sortOrder?, active?} -> { menuItem }
 router.patch("/menu-items/:id", async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -234,7 +234,7 @@ router.patch("/menu-items/:id", async (req, res, next) => {
   }
 });
 
-// PATCH /api/manager/menu-items/:id/availability {isAvailable} -> { menuItem }
+// PATCH /api/v1/manager/menu-items/:id/availability {isAvailable} -> { menuItem }
 router.patch("/menu-items/:id/availability", async (req, res, next) => {
   try {
     const isAvailable = cleanBoolean((req.body || {}).isAvailable, "isAvailable");
@@ -286,7 +286,7 @@ async function removeFromCloud(publicId) {
   }
 }
 
-// POST /api/manager/menu-items/:id/photo  multipart field "photo" (jpg, png or webp, max 2 MB)
+// POST /api/v1/manager/menu-items/:id/photo  multipart field "photo" (jpg, png or webp, max 2 MB)
 // -> { menuItem }. Replaces the old photo if there is one.
 router.post("/menu-items/:id/photo", async (req, res, next) => {
   // The item first, so a stranger's id is a 404 before anything is read or uploaded.
@@ -325,7 +325,7 @@ router.post("/menu-items/:id/photo", async (req, res, next) => {
   }
 });
 
-// DELETE /api/manager/menu-items/:id/photo -> { menuItem } without a photo
+// DELETE /api/v1/manager/menu-items/:id/photo -> { menuItem } without a photo
 router.delete("/menu-items/:id/photo", async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {

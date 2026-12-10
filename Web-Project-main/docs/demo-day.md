@@ -57,7 +57,7 @@ npm run demo
 ```
 
 It builds the client, then serves on port 3000. Wait for `Connected to MongoDB` and
-`API on http://localhost:3000`. Open `https://xxxx.trycloudflare.com/api/health`: it must say
+`API on http://localhost:3000`. Open `https://xxxx.trycloudflare.com/api/v1/health`: it must say
 `"database":"connected"`.
 
 Always open the app through the **tunnel address**, on the laptop too. The server runs in production mode,
@@ -110,13 +110,13 @@ Every payment sends Paymob the callback and return addresses built from `PUBLIC_
 `npm run demo:url` and a restart nothing else is needed. The addresses saved in the Paymob dashboard are only
 a fallback; to keep them current, set them under Developers → Payment Integrations → the card integration:
 
-- Transaction processed callback: `https://xxxx.trycloudflare.com/api/payments/paymob/callback`
-- Transaction response callback: `https://xxxx.trycloudflare.com/api/payments/paymob/return`
+- Transaction processed callback: `https://xxxx.trycloudflare.com/api/v1/payments/paymob/callback`
+- Transaction response callback: `https://xxxx.trycloudflare.com/api/v1/payments/paymob/return`
 
 An order whose payment was started before the address changed still points to the old one. Make a new order.
 
 If an order stays unpaid after a successful payment, look in terminal 2 for
-`POST /api/payments/paymob/callback`. No line means the callback didn't arrive (tunnel or address). A `401`
+`POST /api/v1/payments/paymob/callback`. No line means the callback didn't arrive (tunnel or address). A `401`
 means `PAYMOB_HMAC_SECRET` is wrong.
 
 ### After the demo
@@ -127,7 +127,7 @@ Ctrl+C in both terminals. The public address stops working.
 
 ### The tunnel stopped, or the address no longer opens
 
-1. Check `http://localhost:3000/api/health` on the laptop. If that fails, restart `npm run demo`.
+1. Check `http://localhost:3000/api/v1/health` on the laptop. If that fails, restart `npm run demo`.
 2. Otherwise start the tunnel again (step 1), then `npm run demo:url -- <new address>`, stop the server
    (Ctrl+C) and `npm run demo`.
 3. Log in again on every device, and print or show the new QR codes.
@@ -137,7 +137,7 @@ Ctrl+C in both terminals. The public address stops working.
 1. Connect the laptop to your **phone hotspot**.
 2. Atlas must allow this network (step 4 of "Once, before demo day"). If the server can't reach the
    database, this is the first thing to check.
-3. Open the tunnel address's `/api/health`. The tunnel often reconnects by itself with the same address;
+3. Open the tunnel address's `/api/v1/health`. The tunnel often reconnects by itself with the same address;
    if it doesn't within a minute, follow "The tunnel stopped".
 
 Use a second phone for the guest if possible, so the guest isn't on the hotspot's own phone.

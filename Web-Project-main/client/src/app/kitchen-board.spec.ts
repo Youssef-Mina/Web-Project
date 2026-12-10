@@ -44,7 +44,7 @@ describe('KitchenBoard', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
       if (init?.method !== 'PATCH') return json({ orders });
       if (patchStatus !== 200) return json({ error: 'Order is preparing' }, patchStatus);
-      const id = String(url).split('/')[4];
+      const id = String(url).split('/')[5];
       const { status } = JSON.parse(String(init.body));
       orders = orders.map((o) => (o._id === id ? { ...o, status } : o));
       return json({ order: orders.find((o) => o._id === id) });
@@ -72,7 +72,7 @@ describe('KitchenBoard', () => {
     const fetchSpy = server();
     orders = [order('3', 'paid', 2), order('2', 'preparing', 9), order('1', 'paid', 6)];
     await render();
-    expect(fetchSpy.mock.calls[0][0]).toBe('/api/staff/orders?status=paid,preparing,ready');
+    expect(fetchSpy.mock.calls[0][0]).toBe('/api/v1/staff/orders?status=paid,preparing,ready');
     expect(tables(0)).toEqual(['1', '3']);
     expect(tables(1)).toEqual(['2']);
     const text = columns()[0].textContent!.replace(/\s+/g, ' ');
@@ -173,7 +173,7 @@ describe('KitchenBoard', () => {
     await wait(0);
     expect(tables(1)).toEqual(['1']);
     const [url, init] = fetchSpy.mock.calls.find(([, i]) => i?.method === 'PATCH')!;
-    expect(url).toBe('/api/staff/orders/1/status');
+    expect(url).toBe('/api/v1/staff/orders/1/status');
     expect(init!.body).toBe('{"status":"preparing"}');
 
     button('Mark ready').click();

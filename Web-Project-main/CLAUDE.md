@@ -29,7 +29,7 @@ The git repo root holds one project folder, `Web-Project-main/`. The app lives t
 ## How code is written here (follows the CSC3101 lectures, weeks 6–9)
 
 - `server.js`: `require("dotenv").config(...)` first → `mongoose.connect` → then `app.listen`. Exit loudly on failure.
-- `app.js` order: middleware → routes (`express.Router()` per area) → `/api` 404 → central error handler LAST.
+- `app.js` order: middleware → routes (`express.Router()` per area, all under `/api/v1`) → `/api` 404 → central error handler LAST.
 - Async route handlers use `try { ... } catch (err) { next(err); }` (Express 4).
 - Every error response is `{ "error": "clear message" }`. Status codes: 200, 201, 400, 401, 403, 404, 409, 500.
 - REST: nouns in paths, method says the action. Validate input first; never trust `req.body`.
@@ -72,7 +72,7 @@ Full plan: the "QR Restaurant Ordering SaaS — Work Plan" doc.
   frontend-design (or a UI skill) for Angular screens.
 - Use Context7 for current Angular, Express, Mongoose and Paymob docs instead of memory.
 - MongoDB MCP is connected **read-only**: use it to inspect data and indexes, never to write.
-  Data changes go through the app or the seed script.
+  Data changes go through the app, the seed script or a migration (`server/migrations`, safe to run twice).
 - Commit after each working slice: `git add .` then `git commit -m "<what now works>"`.
 
 ## Useful commands
@@ -85,6 +85,7 @@ npm run dev     # API on http://localhost:3000 (nodemon)
 npm run seed    # sample restaurants: Nile Café + Cairo Grill, each with Table 7
 npm run qr      # QR images + server/qr-codes/print.html
 npm run job -- expire-orders   # background jobs by hand (also: subscriptions)
+npm run migrate:status         # database migrations (server/migrations); also migrate:up, migrate:down
 npm test
 ```
 

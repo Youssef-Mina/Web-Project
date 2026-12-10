@@ -54,19 +54,19 @@ beforeEach(() => {
     const method = init?.method ?? 'GET';
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
     if (method === 'GET') {
-      if (url === '/api/auth/me') {
+      if (url === '/api/v1/auth/me') {
         return json({ user: users[1], restaurant: { name: 'Nile Café' } });
       }
-      if (url === '/api/manager/tables') return json({ tables });
-      if (url === '/api/manager/staff') return json({ users });
+      if (url === '/api/v1/manager/tables') return json({ tables });
+      if (url === '/api/v1/manager/staff') return json({ users });
       return json({});
     }
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     sent.push([method, url, body]);
     if (refuse) return json({ error: refuse.error }, refuse.status);
-    const id = url.split('/')[4];
+    const id = url.split('/')[5];
     const status = method === 'POST' && !url.endsWith('rotate-token') ? 201 : 200;
-    if (url.startsWith('/api/manager/tables')) {
+    if (url.startsWith('/api/v1/manager/tables')) {
       const saved = { ...(tables.find((t) => t._id === id) ?? table('new', '')), ...body };
       return json({ table: saved }, status);
     }
@@ -134,7 +134,7 @@ describe('tables screen', () => {
 
     await type('#new-table', ' 4 ');
     await submit('.add-table');
-    expect(sent).toEqual([['POST', '/api/manager/tables', { number: '4' }]]);
+    expect(sent).toEqual([['POST', '/api/v1/manager/tables', { number: '4' }]]);
     expect(texts('.row-name')).toEqual([
       'Table 2',
       'Table 3',
@@ -155,7 +155,7 @@ describe('tables screen', () => {
     refuse = null;
     await type('#rename-table', '1');
     await submit('.rename');
-    expect(sent.at(-1)).toEqual(['PATCH', '/api/manager/tables/t2', { number: '1' }]);
+    expect(sent.at(-1)).toEqual(['PATCH', '/api/v1/manager/tables/t2', { number: '1' }]);
     expect(texts('.row-name')[0]).toBe('Table 1');
   });
 
@@ -164,8 +164,8 @@ describe('tables screen', () => {
     await click('Deactivate Table 2');
     await click('Reactivate Table 3');
     expect(sent).toEqual([
-      ['PATCH', '/api/manager/tables/t2', { active: false }],
-      ['PATCH', '/api/manager/tables/t3', { active: true }],
+      ['PATCH', '/api/v1/manager/tables/t2', { active: false }],
+      ['PATCH', '/api/v1/manager/tables/t3', { active: true }],
     ]);
   });
 
@@ -184,7 +184,7 @@ describe('tables screen', () => {
     await click('New QR code for Table 2');
     find<HTMLButtonElement>('.confirm .primary').click();
     await settle();
-    expect(sent).toEqual([['POST', '/api/manager/tables/t2/rotate-token', {}]]);
+    expect(sent).toEqual([['POST', '/api/v1/manager/tables/t2/rotate-token', {}]]);
     expect(text()).toContain('Table 2 has a new QR code.');
   });
 });
@@ -199,7 +199,7 @@ describe('table cards print page', () => {
     expect(cards[0].textContent).toContain('Table 2');
     expect(cards[0].textContent).toContain('Scan to order and pay');
     expect(cards[0].querySelector('img')!.getAttribute('src')).toBe(
-      '/api/manager/tables/t2/qr.png?v=2026-11-29T10%3A00%3A00.000Z',
+      '/api/v1/manager/tables/t2/qr.png?v=2026-11-29T10%3A00%3A00.000Z',
     );
   });
 
@@ -264,7 +264,7 @@ describe('staff screen', () => {
     expect(sent).toEqual([
       [
         'POST',
-        '/api/manager/staff',
+        '/api/v1/manager/staff',
         { name: 'Salma', email: 'salma@cafe.test', password: 'secret-pass', role: 'waiter' },
       ],
     ]);
@@ -290,8 +290,8 @@ describe('staff screen', () => {
     await click('Make waiter: Karim');
     await click('Make kitchen: Karim');
     expect(sent).toEqual([
-      ['PATCH', '/api/manager/staff/k', { role: 'waiter' }],
-      ['PATCH', '/api/manager/staff/k', { role: 'kitchen' }],
+      ['PATCH', '/api/v1/manager/staff/k', { role: 'waiter' }],
+      ['PATCH', '/api/v1/manager/staff/k', { role: 'kitchen' }],
     ]);
   });
 
@@ -305,7 +305,7 @@ describe('staff screen', () => {
 
     await type('#new-password', 'new-secret-pass');
     await submit('.reset');
-    expect(sent).toEqual([['PATCH', '/api/manager/staff/k', { password: 'new-secret-pass' }]]);
+    expect(sent).toEqual([['PATCH', '/api/v1/manager/staff/k', { password: 'new-secret-pass' }]]);
     expect(root().querySelector('.reset')).toBeNull();
     expect(text()).toContain('Password changed for Karim.');
   });
@@ -316,8 +316,8 @@ describe('staff screen', () => {
     expect(text()).toContain('Deactivated');
     await click('Reactivate Karim');
     expect(sent).toEqual([
-      ['PATCH', '/api/manager/staff/k', { active: false }],
-      ['PATCH', '/api/manager/staff/k', { active: true }],
+      ['PATCH', '/api/v1/manager/staff/k', { active: false }],
+      ['PATCH', '/api/v1/manager/staff/k', { active: true }],
     ]);
   });
 });

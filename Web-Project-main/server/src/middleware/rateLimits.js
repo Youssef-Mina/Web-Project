@@ -23,14 +23,14 @@ const TOO_MANY = "Too many requests. Please wait a few minutes and try again";
 // Every guest write from one address (a whole café).
 const guestWriteLimiter = limiter({ limit: 300, message: TOO_MANY });
 
-// POST /api/public/orders: per address and table.
+// POST /api/v1/public/orders: per address and table.
 const orderLimiter = limiter({
   limit: 20,
   message: TOO_MANY,
   key: (req) => String(req.body?.qrToken ?? "").slice(0, 64)
 });
 
-// POST /api/public/orders/:id/pay: each new attempt creates a Paymob payment.
+// POST /api/v1/public/orders/:id/pay: each new attempt creates a Paymob payment.
 const payLimiter = limiter({
   limit: 10,
   message: TOO_MANY,

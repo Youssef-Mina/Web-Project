@@ -1,4 +1,4 @@
-// npm test — /api/manager/staff: a manager runs their own kitchen and waiter accounts.
+// npm test — /api/v1/manager/staff: a manager runs their own kitchen and waiter accounts.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
@@ -24,19 +24,19 @@ async function makeUser(email, role, restaurantId) {
 }
 
 function login(email, password = PASSWORD) {
-  return request(app).post("/api/auth/login").send({ email, password });
+  return request(app).post("/api/v1/auth/login").send({ email, password });
 }
 
 async function loginAs(email) {
   const agent = request.agent(app);
-  const res = await agent.post("/api/auth/login").send({ email, password: PASSWORD });
+  const res = await agent.post("/api/v1/auth/login").send({ email, password: PASSWORD });
   assert.equal(res.status, 200, `login failed for ${email}`);
   return agent;
 }
 
 async function newStaff(role = "waiter") {
   n += 1;
-  const res = await manager.post("/api/manager/staff").send({
+  const res = await manager.post("/api/v1/manager/staff").send({
     name: `Staff ${n}`, email: `staff${n}@nile.test`, password: PASSWORD, role
   });
   assert.equal(res.status, 201, JSON.stringify(res.body));
@@ -67,7 +67,7 @@ after(async () => {
 });
 
 test("create kitchen and waiter accounts; they can log in; no password hash returned", async () => {
-  const res = await manager.post("/api/manager/staff").send({
+  const res = await manager.post("/api/v1/manager/staff").send({
     name: "Mona", email: "Mona@Nile.test", password: "kitchen-pass-1", role: "kitchen",
     restaurantId: String(grillWaiter.restaurantId)
   });
@@ -88,7 +88,7 @@ test("create kitchen and waiter accounts; they can log in; no password hash retu
 
 test("list: this restaurant's staff only, never a password hash", async () => {
   await newStaff();
-  const res = await manager.get("/api/manager/staff");
+  const res = await manager.get("/api/v1/manager/staff");
   assert.equal(res.status, 200);
   assert.ok(res.body.users.length >= 3);
   assert.ok(res.body.users.every((u) => u.restaurantId === String(nile._id)));
@@ -99,7 +99,7 @@ test("list: this restaurant's staff only, never a password hash", async () => {
 
 test("manager can't create a manager or platform_admin -> 403, nothing saved", async () => {
   for (const role of ["manager", "platform_admin"]) {
-    const res = await manager.post("/api/manager/staff").send({
+    const res = await manager.post("/api/v1/manager/staff").send({
       name: "Boss", email: `boss-${role}@nile.test`, password: PASSWORD, role
     });
     assert.equal(res.status, 403, role);
@@ -121,67 +121,67 @@ test("create: bad input -> 400, duplicate email -> 409", async () => {
     { ...good, role: undefined }
   ];
   for (const body of cases) {
-    const res = await manager.post("/api/manager/staff").send(body);
+    const res = await manager.post("/api/v1/manager/staff").send(body);
     assert.equal(res.status, 400, `accepted ${JSON.stringify(body)}`);
   }
 
-  assert.equal((await manager.post("/api/manager/staff").send(good)).status, 201);
-  const dup = await manager.post("/api/manager/staff").send({ ...good, email: "SARA@nile.test" });
+  assert.equal((await manager.post("/api/v1/manager/staff").send(good)).status, 201);
+  const dup = await manager.post("/api/v1/manager/staff").send({ ...good, email: "SARA@nile.test" });
   assert.equal(dup.status, 409);
 });
 
 test("reset a password: the old one stops working, the new one works", async () => {
   const staff = await newStaff();
-  const res = await manager.patch(`/api/manager/staff/${staff._id}`).send({ password: "brand-new-pass" });
+  const res = await manager.patch(`/api/v1/manager/staff/${staff._id}`).send({ password: "brand-new-pass" });
   assert.equal(res.status, 200);
   assertNoSecrets(res.body.user);
   assert.equal((await login(staff.email)).status, 401);
   assert.equal((await login(staff.email, "brand-new-pass")).status, 200);
 
-  const short = await manager.patch(`/api/manager/staff/${staff._id}`).send({ password: "short" });
+  const short = await manager.patch(`/api/v1/manager/staff/${staff._id}`).send({ password: "short" });
   assert.equal(short.status, 400);
 });
 
 test("deactivate: login and existing session stop working; reactivate works", async () => {
   const staff = await newStaff("kitchen");
   const session = await loginAs(staff.email);
-  assert.equal((await session.get("/api/staff/orders")).status, 200);
+  assert.equal((await session.get("/api/v1/staff/orders")).status, 200);
 
-  const off = await manager.patch(`/api/manager/staff/${staff._id}`).send({ active: false });
+  const off = await manager.patch(`/api/v1/manager/staff/${staff._id}`).send({ active: false });
   assert.equal(off.status, 200);
   assert.equal(off.body.user.active, false);
-  assert.equal((await session.get("/api/staff/orders")).status, 401);
+  assert.equal((await session.get("/api/v1/staff/orders")).status, 401);
   assert.equal((await login(staff.email)).status, 401);
 
-  const on = await manager.patch(`/api/manager/staff/${staff._id}`).send({ active: true });
+  const on = await manager.patch(`/api/v1/manager/staff/${staff._id}`).send({ active: true });
   assert.equal(on.body.user.active, true);
   assert.equal((await login(staff.email)).status, 200);
 });
 
 test("switch kitchen <-> waiter and rename; never to manager or platform_admin", async () => {
   const staff = await newStaff("waiter");
-  const res = await manager.patch(`/api/manager/staff/${staff._id}`).send({ role: "kitchen", name: "New name" });
+  const res = await manager.patch(`/api/v1/manager/staff/${staff._id}`).send({ role: "kitchen", name: "New name" });
   assert.equal(res.status, 200);
   assert.equal(res.body.user.role, "kitchen");
   assert.equal(res.body.user.name, "New name");
 
   for (const role of ["manager", "platform_admin"]) {
-    const up = await manager.patch(`/api/manager/staff/${staff._id}`).send({ role });
+    const up = await manager.patch(`/api/v1/manager/staff/${staff._id}`).send({ role });
     assert.equal(up.status, 403, role);
   }
   assert.equal((await User.findById(staff._id)).role, "kitchen");
 
-  assert.equal((await manager.patch(`/api/manager/staff/${staff._id}`).send({ role: "chef" })).status, 400);
-  assert.equal((await manager.patch(`/api/manager/staff/${staff._id}`).send({})).status, 400);
+  assert.equal((await manager.patch(`/api/v1/manager/staff/${staff._id}`).send({ role: "chef" })).status, 400);
+  assert.equal((await manager.patch(`/api/v1/manager/staff/${staff._id}`).send({})).status, 400);
 });
 
 test("can't deactivate yourself or change another manager -> 403", async () => {
-  const self = await manager.patch(`/api/manager/staff/${me._id}`).send({ active: false });
+  const self = await manager.patch(`/api/v1/manager/staff/${me._id}`).send({ active: false });
   assert.equal(self.status, 403);
   assert.equal((await User.findById(me._id)).active, true);
 
   for (const body of [{ active: false }, { password: "taken-over-pass" }, { role: "waiter" }]) {
-    const res = await manager.patch(`/api/manager/staff/${otherManager._id}`).send(body);
+    const res = await manager.patch(`/api/v1/manager/staff/${otherManager._id}`).send(body);
     assert.equal(res.status, 403, JSON.stringify(body));
   }
   const saved = await User.findById(otherManager._id);
@@ -192,7 +192,7 @@ test("can't deactivate yourself or change another manager -> 403", async () => {
 
 test("another restaurant's user -> 404, untouched; bad id -> 404", async () => {
   for (const body of [{ active: false }, { password: "taken-over-pass" }, { name: "Hacked" }]) {
-    const res = await manager.patch(`/api/manager/staff/${grillWaiter._id}`).send(body);
+    const res = await manager.patch(`/api/v1/manager/staff/${grillWaiter._id}`).send(body);
     assert.equal(res.status, 404, JSON.stringify(body));
   }
   const saved = await User.findById(grillWaiter._id);
@@ -200,15 +200,15 @@ test("another restaurant's user -> 404, untouched; bad id -> 404", async () => {
   assert.equal(saved.name, "Test waiter");
   assert.equal((await login("waiter@grill.test")).status, 200);
 
-  assert.equal((await manager.patch("/api/manager/staff/not-an-id").send({ name: "X" })).status, 404);
+  assert.equal((await manager.patch("/api/v1/manager/staff/not-an-id").send({ name: "X" })).status, 404);
 });
 
 test("kitchen and waiter -> 403; no cookie -> 401", async () => {
   const staff = await newStaff("waiter");
   const calls = [
-    (a) => a.get("/api/manager/staff"),
-    (a) => a.post("/api/manager/staff").send({ name: "Xx", email: "x@nile.test", password: PASSWORD, role: "waiter" }),
-    (a) => a.patch(`/api/manager/staff/${staff._id}`).send({ active: false })
+    (a) => a.get("/api/v1/manager/staff"),
+    (a) => a.post("/api/v1/manager/staff").send({ name: "Xx", email: "x@nile.test", password: PASSWORD, role: "waiter" }),
+    (a) => a.patch(`/api/v1/manager/staff/${staff._id}`).send({ active: false })
   ];
   const kitchen = await loginAs("kitchen@nile.test");
   const waiter = await loginAs(staff.email);

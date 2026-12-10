@@ -28,7 +28,7 @@ export class ManagerShell implements OnInit {
 
   ngOnInit(): void {
     // The session may have ended since it was last checked: a 401 here shows the login page.
-    this.auth.apiFetch('/api/auth/me').catch(() => {});
+    this.auth.apiFetch('/api/v1/auth/me').catch(() => {});
   }
 
   protected async logout(): Promise<void> {

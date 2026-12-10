@@ -22,7 +22,7 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   expired: 'Expired',
 };
 
-// Reply of GET /api/public/orders/:id?t= (server/src/routes/public.js)
+// Reply of GET /api/v1/public/orders/:id?t= (server/src/routes/public.js)
 export interface TrackedOrder {
   orderId: string;
   shortCode: string;
@@ -43,7 +43,7 @@ const TIMEOUT_MS = 10_000;
 export async function fetchOrder(orderId: string, trackingToken: string): Promise<TrackResult> {
   try {
     const response = await fetch(
-      `/api/public/orders/${encodeURIComponent(orderId)}?t=${encodeURIComponent(trackingToken)}`,
+      `/api/v1/public/orders/${encodeURIComponent(orderId)}?t=${encodeURIComponent(trackingToken)}`,
       { signal: AbortSignal.timeout(TIMEOUT_MS) },
     );
     if (response.status === 404) return { kind: 'not-found' };

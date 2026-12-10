@@ -105,7 +105,7 @@ export class WaiterBoard implements OnInit, OnDestroy {
   private async poll(run: number): Promise<void> {
     let orders: StaffOrder[] | null = null;
     try {
-      const response = await this.auth.apiFetch('/api/staff/orders?status=ready,served', {
+      const response = await this.auth.apiFetch('/api/v1/staff/orders?status=ready,served', {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (response.ok) orders = ((await response.json()) as { orders: StaffOrder[] }).orders;
@@ -127,7 +127,7 @@ export class WaiterBoard implements OnInit, OnDestroy {
     this.say('');
 
     try {
-      const response = await this.auth.apiFetch(`/api/staff/orders/${order._id}/status`, {
+      const response = await this.auth.apiFetch(`/api/v1/staff/orders/${order._id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'served' }),
