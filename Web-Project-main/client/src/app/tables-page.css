@@ -1,7 +1,34 @@
-.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.rows { margin-top: 20px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+.outline { border-color: var(--ink); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; margin-top: 14px; }
+.tiles > li { display: block; padding: 0; border: 0; }
+.tiles > li + li { border: 0; }
+.tile { display: grid; grid-template: "num mark" auto "badge badge" auto / 1fr auto; gap: 10px 4px; width: 100%;
+  min-height: 100px; padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--white);
+  text-align: left; align-items: start; }
+.tile:hover { background: var(--cream); }
+.tile .row-name { grid-area: num; font-size: 1.15rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.qr-mark { grid-area: mark; }
+.tile ui-badge { grid-area: badge; justify-self: stretch; text-align: center; font-size: 0.75rem; padding: 3px 8px; }
+.tile.on { border: 3px solid var(--ink); background: var(--mustard); }
+
+.detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.card-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 14px;
+  border-radius: 18px; background: var(--mustard); text-align: center; }
+.card-preview.off { opacity: 0.5; }
+.venue { font-size: 0.85rem; font-weight: 700; }
+.call { font-size: 1.4rem; font-weight: 800; line-height: 1.15; }
+.qr { width: min(200px, 100%); height: auto; padding: 10px; border-radius: 16px; background: var(--white); }
+.num { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+.ar { font-weight: 700; }
+.detail .tag { display: inline-block; margin-top: 10px; }
+.detail .actions { margin-top: 14px; }
+.detail .actions [ui-button], .detail .actions .button { min-height: 44px; }
+.rename { margin-top: 14px; }
 .toggle { min-width: 108px; }
-.confirm { display: grid; gap: 10px; padding: 14px; border: 2px solid var(--sold-out); border-radius: 10px;
-  background: var(--sand); }
-.confirm-title { color: var(--sold-out); font-weight: 700; }
-.add-table { margin-top: 16px; }
+.confirm { display: grid; gap: 10px; margin-top: 14px; padding: 14px; border: 2px solid var(--bad-fg);
+  border-radius: 16px; background: var(--bad-bg); }
+.confirm-title { color: var(--bad-fg); font-weight: 800; }
+.add-table { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }

@@ -12,7 +12,7 @@ import { Title } from '@angular/platform-browser';
 import { EMAIL_PATTERN, passwordError } from './account-rules';
 import { ManagerApi, StaffMember, StaffRole } from './manager-api';
 import { SaveState } from './save-state';
-
+import { UiBadge, UiCard } from './ui';
 const ROLE_LABELS: Record<StaffMember['role'], string> = {
   manager: 'Manager',
   kitchen: 'Kitchen',
@@ -27,6 +27,7 @@ const EMPTY = { name: '', email: '', password: '', role: '' };
 
 @Component({
   selector: 'app-staff-manage-page',
+  imports: [UiBadge, UiCard],
   templateUrl: './staff-manage-page.html',
   styleUrls: ['./manager-forms.css', './manager-list.css', './staff-manage-page.css'],
 })

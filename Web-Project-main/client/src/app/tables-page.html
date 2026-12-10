@@ -1,9 +1,12 @@
-<div class="page-head">
-  <h1>Tables &amp; QR</h1>
+<header class="page-head">
+  <div>
+    <h1>Tables and QR codes</h1>
+    <p class="sub">Each table has its own code. Guests who scan it order straight to that table.</p>
+  </div>
   @if (tables()?.length) {
-    <a class="button primary" routerLink="/r/tables/print">Print table cards</a>
+    <a ui-button variant="ghost" class="outline" routerLink="/r/tables/print">Print all cards</a>
   }
-</div>
+</header>
 
 <div class="alerts" aria-live="polite">
   @if (changes.error()) {
@@ -22,80 +25,115 @@
 }
 
 @if (tables(); as list) {
-  @if (list.length) {
-    <ul class="rows" aria-label="Tables">
-      @for (table of list; track table._id) {
-        <li>
-          @if (renamingId() === table._id) {
-            <form class="rename wide" novalidate (submit)="rename($event, table, renameInput.value)"
-              (keydown.escape)="renamingId.set('')">
-              <label for="rename-table">New number for {{ label(table.number) }}</label>
-              <div class="inline">
-                <input #renameInput id="rename-table" [value]="table.number" autocomplete="off"
-                  [attr.aria-invalid]="!!renameError()"
-                  [attr.aria-describedby]="renameError() ? 'rename-error' : null" />
-                <button type="submit" class="primary">Save</button>
-                <button type="button" (click)="renamingId.set('')">Cancel</button>
-              </div>
-              @if (renameError()) {
-                <p class="field-error" id="rename-error" role="alert">{{ renameError() }}</p>
-              }
-            </form>
-          } @else {
-            <div class="label">
-              <span class="row-name">{{ label(table.number) }}</span>
-              @if (!table.active) {
-                <span class="tag">Deactivated: QR code is off</span>
-              }
-            </div>
-            <div class="actions">
-              <button type="button" [attr.aria-label]="'Rename ' + label(table.number)"
-                (click)="startRename(table)">Rename</button>
-              <button #newQr type="button" [attr.aria-label]="'New QR code for ' + label(table.number)"
-                (click)="askForNewQr(table)">New QR code</button>
-              <button type="button" class="toggle"
-                [attr.aria-label]="(table.active ? 'Deactivate ' : 'Reactivate ') + label(table.number)"
-                [attr.aria-disabled]="changes.saving().has(table._id)"
-                (click)="toggleActive(table)">{{ table.active ? 'Deactivate' : 'Reactivate' }}</button>
-            </div>
-            @if (confirmingId() === table._id) {
-              <div class="confirm wide" role="alertdialog" aria-labelledby="confirm-title"
-                aria-describedby="confirm-text" (keydown.escape)="closeConfirm(newQr)">
-                <p class="confirm-title" id="confirm-title">Make a new QR code?</p>
-                <p id="confirm-text">
-                  Printed codes for {{ label(table.number) }} will stop working at once. You will need to
-                  print the new card and replace the old one.
-                </p>
-                <div class="actions">
-                  <button type="button" class="primary"
-                    [attr.aria-disabled]="changes.saving().has(table._id)"
-                    (click)="makeNewQr(table)">Make new QR code</button>
-                  <button #cancelNewQr type="button" class="cancel"
-                    (click)="closeConfirm(newQr)">Cancel</button>
-                </div>
-              </div>
-            }
-          }
-        </li>
-      }
-    </ul>
-  } @else {
-    <p class="empty">No tables yet. Add your first table, then print its card.</p>
-  }
+  <div class="layout">
+    <ui-card class="grid-card">
+      <h2>{{ list.length === 1 ? '1 table' : list.length + ' tables' }}</h2>
 
-  <form class="add-table" novalidate (submit)="add($event, newTable)">
-    <label for="new-table">New table number</label>
-    <div class="inline">
-      <input #newTable id="new-table" autocomplete="off" [attr.aria-invalid]="!!addError()"
-        [attr.aria-describedby]="addError() ? 'add-error' : null" />
-      <button type="submit" class="primary" [attr.aria-disabled]="changes.saving().has('add')">
-        Add table
-      </button>
-    </div>
-    @if (addError()) {
-      <p class="field-error" id="add-error" role="alert">{{ addError() }}</p>
+      @if (list.length) {
+        <ul class="rows tiles" aria-label="Tables">
+          @for (table of list; track table._id) {
+            <li>
+              <button type="button" class="tile" [class.on]="table._id === selected()?._id"
+                [attr.aria-pressed]="table._id === selected()?._id"
+                [attr.aria-label]="'Select ' + label(table.number)" (click)="select(table)">
+                <span class="row-name">{{ label(table.number) }}</span>
+                <svg class="qr-mark" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+                  stroke-width="2" aria-hidden="true">
+                  <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z" />
+                </svg>
+                <ui-badge [tone]="table.active ? 'ok' : 'bad'">{{ table.active ? 'Active' : 'Not active' }}</ui-badge>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty">No tables yet. Add your first table, then print its card.</p>
+      }
+
+      <form class="add-table" novalidate (submit)="add($event, newTable)">
+        <label for="new-table">New table number</label>
+        <div class="inline">
+          <input #newTable id="new-table" autocomplete="off" [attr.aria-invalid]="!!addError()"
+            [attr.aria-describedby]="addError() ? 'add-error' : null" />
+          <button type="submit" class="primary" [attr.aria-disabled]="changes.saving().has('add')">
+            + Add table
+          </button>
+        </div>
+        @if (addError()) {
+          <p class="field-error" id="add-error" role="alert">{{ addError() }}</p>
+        }
+      </form>
+    </ui-card>
+
+    @if (selected(); as table) {
+      <ui-card class="detail">
+        <div class="detail-head">
+          <h2>{{ label(table.number) }}</h2>
+          <ui-badge [tone]="table.active ? 'ok' : 'bad'">{{ table.active ? 'Active' : 'Not active' }}</ui-badge>
+        </div>
+
+        <div class="card-preview" [class.off]="!table.active">
+          <p class="venue">{{ auth.restaurantName() }}</p>
+          <p class="call">Scan to order<br />and pay</p>
+          <img class="qr" [src]="qrUrl(table)" [alt]="'QR code for ' + label(table.number)" width="200"
+            height="200" />
+          <p class="num">{{ label(table.number) }}</p>
+          <p class="ar" lang="ar" dir="rtl">امسح الكود واطلب من مكانك</p>
+        </div>
+        @if (!table.active) {
+          <p class="tag">Deactivated: this QR code is off</p>
+        }
+
+        @if (renamingId() === table._id) {
+          <form class="rename" novalidate (submit)="rename($event, table, renameInput.value)"
+            (keydown.escape)="renamingId.set('')">
+            <label for="rename-table">New number for {{ label(table.number) }}</label>
+            <div class="inline">
+              <input #renameInput id="rename-table" [value]="table.number" autocomplete="off"
+                [attr.aria-invalid]="!!renameError()"
+                [attr.aria-describedby]="renameError() ? 'rename-error' : null" />
+              <button type="submit" class="primary">Save</button>
+              <button type="button" (click)="renamingId.set('')">Cancel</button>
+            </div>
+            @if (renameError()) {
+              <p class="field-error" id="rename-error" role="alert">{{ renameError() }}</p>
+            }
+          </form>
+        }
+
+        <div class="actions">
+          <a ui-button routerLink="/r/tables/print">Print table card</a>
+          <a class="button" [href]="qrUrl(table)" [attr.download]="'table-' + table.number + '.png'">Download PNG</a>
+          <button #newQr type="button" [attr.aria-label]="'New QR code for ' + label(table.number)"
+            (click)="askForNewQr(table)">Replace code</button>
+          <button type="button" [attr.aria-label]="'Rename ' + label(table.number)"
+            (click)="startRename(table)">Rename</button>
+          <button type="button" class="toggle"
+            [attr.aria-label]="(table.active ? 'Deactivate ' : 'Reactivate ') + label(table.number)"
+            [attr.aria-disabled]="changes.saving().has(table._id)"
+            (click)="toggleActive(table)">{{ table.active ? 'Deactivate' : 'Reactivate' }}</button>
+        </div>
+
+        @if (confirmingId() === table._id) {
+          <div class="confirm" role="alertdialog" aria-labelledby="confirm-title"
+            aria-describedby="confirm-text" (keydown.escape)="closeConfirm(newQr)">
+            <p class="confirm-title" id="confirm-title">Make a new QR code?</p>
+            <p id="confirm-text">
+              Printed codes for {{ label(table.number) }} will stop working at once. You will need to
+              print the new card and replace the old one.
+            </p>
+            <div class="actions">
+              <button type="button" class="primary"
+                [attr.aria-disabled]="changes.saving().has(table._id)"
+                (click)="makeNewQr(table)">Make new QR code</button>
+              <button #cancelNewQr type="button" class="cancel"
+                (click)="closeConfirm(newQr)">Cancel</button>
+            </div>
+          </div>
+        }
+      </ui-card>
     }
-  </form>
+  </div>
 } @else if (!loadError()) {
   <p class="empty" role="status">Loading tables…</p>
 }
