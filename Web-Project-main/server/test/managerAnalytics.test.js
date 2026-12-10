@@ -112,7 +112,7 @@ test("today's figures count paid statuses only, in piastres", async () => {
   assert.equal(res.body.day, today);
   assert.equal(res.body.todayRevenuePiastres, 18000); // 10000 + 5000 + 3000; pending and refunded excluded
   assert.equal(res.body.paidOrdersToday, 3);
-  assert.equal(res.body.ordersToday, 5); // every status placed today
+  assert.equal(res.body.ordersToday, 3); // paid statuses placed today; pending and refunded excluded
   assert.equal(res.body.averageOrderPiastres, 6000);
   assert.equal(res.body.liveOrders, 3); // paid, preparing, and yesterday's ready
 });
@@ -124,8 +124,9 @@ test("orders per hour: 24 Cairo hours, zero-filled", async () => {
   const counts = Object.fromEntries(ordersPerHour.filter((h) => h.orders).map((h) => [h.hour, h.orders]));
   // Hours are Cairo hours: the 1h/2h/3h offsets from Cairo midnight (the DST-start day skips hour 0).
   const first = Number(Object.keys(counts)[0]);
-  assert.deepEqual(Object.values(counts), [2, 2, 1]);
-  assert.equal(Object.keys(counts).length, 3);
+  // paid + served @1h, preparing @2h; the pending (@2h) and refunded (@3h) orders are not counted.
+  assert.deepEqual(Object.values(counts), [2, 1]);
+  assert.equal(Object.keys(counts).length, 2);
   assert.ok(first >= 1 && first <= 2);
 });
 

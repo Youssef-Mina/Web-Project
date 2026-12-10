@@ -2,7 +2,7 @@
 // The restaurant always comes from req.user (CLAUDE.md rule 3). Days are Cairo calendar days and MongoDB
 // groups with the same time zone. Money is whole piastres (rule 1); only percentages are decimals.
 //   revenue / averageOrder / daily revenue: SOLD_STATUSES, by paidAt (as the admin analytics do)
-//   orders today / orders per hour:         every order PLACED today (createdAt), any status
+//   orders today / orders per hour:         orders PLACED today (createdAt) in a paid status (SOLD_STATUSES)
 //   live orders:                            paid, preparing or ready right now, whatever day they were placed
 const mongoose = require("mongoose");
 const Order = require("../models/Order");
@@ -47,7 +47,7 @@ async function managerAnalytics(restaurantId, now = new Date()) {
           { $group: { _id: null, revenuePiastres: { $sum: "$totalPiastres" }, paidOrders: { $sum: 1 } } }
         ],
         placed: [
-          { $match: { createdAt: { $gte: todayStart, $lt: tomorrowStart } } },
+          { $match: { ...sold, createdAt: { $gte: todayStart, $lt: tomorrowStart } } },
           { $group: { _id: { $hour: { date: "$createdAt", timezone: TIME_ZONE } }, orders: { $sum: 1 } } }
         ],
         live: [{ $match: { status: { $in: LIVE_STATUSES } } }, { $count: "orders" }],
