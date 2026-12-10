@@ -1,19 +1,27 @@
-/* Headings, buttons, fields and messages shared by the manager pages. */
+/* Headings, buttons, fields and messages shared by the manager pages (Mustard design). */
 :host { display: block; }
 h1, h2, p { margin: 0; }
-h1 { font-family: var(--serif); font-size: 1.8rem; line-height: 1.2; }
-h2 { font-family: var(--serif); font-size: 1.3rem; line-height: 1.2; }
+h1 { font-size: 2.2rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+h2 { font-size: 1.2rem; font-weight: 800; line-height: 1.2; }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px;
+  margin-bottom: 22px; }
+.sub { margin-top: 4px; color: var(--muted); }
 button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
-  padding: 0 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: #fff; color: var(--ink);
-  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; touch-action: manipulation; }
-button.primary, .button.primary { border-color: var(--nile); background: var(--nile); color: #fff; }
+  padding: 0 18px; border: 2px solid var(--ink); border-radius: 999px; background: var(--white); color: var(--ink);
+  font: inherit; font-size: 0.95rem; font-weight: 600; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+button:hover, .button:hover { background: var(--mustard-light); }
+button.primary, .button.primary { background: var(--ink); color: var(--mustard); }
+button.primary:hover, .button.primary:hover { background: var(--ink); filter: brightness(1.25); }
 button:disabled, button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
-label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.95rem; }
-input, select, textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line-input);
-  border-radius: 10px; background: #fff; color: var(--ink); font: inherit; }
+[ui-button] { min-height: 48px; padding: 0 22px; font-size: 0.95rem; }
+label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; }
+input, select, textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 2px solid var(--line2);
+  border-radius: 16px; background: var(--white); color: var(--ink); font: inherit; }
 textarea { resize: vertical; }
-[aria-invalid="true"] { border-color: var(--sold-out); border-width: 2px; }
-.field-error { margin-top: 6px; color: var(--sold-out); font-weight: 600; font-size: 0.9rem; }
-.alert { padding: 12px 16px; border-radius: 10px; background: var(--sand); color: var(--sold-out);
-  font-weight: 600; }
-.quiet { color: var(--quiet); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--ink); outline: 3px solid var(--ink);
+  outline-offset: 2px; }
+[aria-invalid="true"] { border-color: var(--bad-fg); }
+.field-error { margin-top: 6px; color: var(--bad-fg); font-weight: 600; font-size: 0.9rem; }
+.alert { padding: 12px 16px; border-radius: 14px; background: var(--bad-bg); color: var(--bad-fg); font-weight: 600; }
+.quiet { color: var(--muted); }
+:focus-visible { outline-color: var(--ink); }

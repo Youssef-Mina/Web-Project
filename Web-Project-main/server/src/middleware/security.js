@@ -18,10 +18,12 @@ function securityHeaders() {
         scriptSrc: ["'self'"],
         scriptSrcAttr: ["'none'"],
         // Angular adds component styles as <style> tags at runtime.
-        styleSrc: ["'self'", "'unsafe-inline'"],
+        // fonts.googleapis.com: the Bricolage Grotesque stylesheet
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         // res.cloudinary.com: dish photos
         imgSrc: ["'self'", "data:", "https://res.cloudinary.com"],
-        fontSrc: ["'self'"],
+        // fonts.gstatic.com: the Bricolage Grotesque font files
+        fontSrc: ["'self'", "https://fonts.gstatic.com"],
         connectSrc: ["'self'"],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],

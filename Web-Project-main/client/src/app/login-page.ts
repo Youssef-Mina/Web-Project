@@ -1,10 +1,12 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
+import { UiButton } from './ui';
 import { AuthService, HOME } from './auth.service';
 
 @Component({
   selector: 'app-login-page',
+  imports: [UiButton],
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',
 })

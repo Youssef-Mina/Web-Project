@@ -1,5 +1,8 @@
 <header class="side">
-  <p class="venue">{{ auth.restaurantName() ?? fallbackName }}</p>
+  <div class="brand">
+    <span class="avatar" aria-hidden="true">{{ (auth.restaurantName() ?? fallbackName).charAt(0) }}</span>
+    <p class="venue">{{ auth.restaurantName() ?? fallbackName }}</p>
+  </div>
   <nav [attr.aria-label]="menuLabel">
     @for (page of pages; track page.path) {
       <a [routerLink]="page.path" routerLinkActive="current" ariaCurrentWhenActive="page">{{ page.label }}
@@ -10,7 +13,11 @@
     }
     <a routerLink="/account" routerLinkActive="current" ariaCurrentWhenActive="page">My account</a>
   </nav>
-  <button type="button" class="logout" [disabled]="leaving()" (click)="logout()">Logout</button>
+  <div class="who">
+    <span class="avatar small" aria-hidden="true">{{ (auth.user()?.name ?? '?').charAt(0) }}</span>
+    <span class="who-text"><strong>{{ auth.user()?.name }}</strong><small>{{ (auth.user()?.role ?? '').replace('_', ' ') }}</small></span>
+    <button type="button" class="logout" [disabled]="leaving()" (click)="logout()">Logout</button>
+  </div>
 </header>
 
 <main>

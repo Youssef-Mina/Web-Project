@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { DishIcon } from './dish-icon';
+import { UiBadge } from './ui';
 import { CartLine, CartService, MAX_QTY } from './cart.service';
 import { EgpPipe } from './egp.pipe';
 import { MENU_LOADER } from './menu-page';
@@ -20,7 +22,7 @@ import { tableLabel } from './table-label';
 
 @Component({
   selector: 'app-cart-page',
-  imports: [EgpPipe, RouterLink],
+  imports: [EgpPipe, RouterLink, DishIcon, UiBadge],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.css',
   // Coming back from checkout with the browser's Back button can restore this page as it was left.
@@ -91,8 +93,13 @@ export class CartPage implements OnInit {
 
     this.sent = { lines: this.cart.lines(), note: this.cart.orderNote() };
     const result = await this.orders.placeOrder(this.qrToken());
-    if (result.kind === 'placed') this.placed.set(result.order);
-    else if (result.kind === 'sold-out') this.soldOut.set(result.names);
+    if (result.kind === 'placed') {
+      // Created: go straight to Paymob. If that fails, the failed screen retries on this same order.
+      this.placed.set(result.order);
+      this.sending.set(false);
+      await this.pay(result.order);
+      return;
+    } else if (result.kind === 'sold-out') this.soldOut.set(result.names);
     else this.error.set(result.message);
     this.sending.set(false);
   }

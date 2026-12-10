@@ -1,9 +1,11 @@
-import { Component, ElementRef, OnInit, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { AuthService } from './auth.service';
 import { ManagerApi, ManagerTable } from './manager-api';
 import { SaveState } from './save-state';
 import { tableLabel } from './table-label';
+import { UiBadge, UiButton, UiCard } from './ui';
 
 const NUMBER_MAX = 10; // the server's limit
 
@@ -18,12 +20,13 @@ export const byNumber = (a: ManagerTable, b: ManagerTable) =>
 
 @Component({
   selector: 'app-tables-page',
-  imports: [RouterLink],
+  imports: [RouterLink, UiBadge, UiButton, UiCard],
   templateUrl: './tables-page.html',
   styleUrls: ['./manager-forms.css', './manager-list.css', './tables-page.css'],
 })
 export class TablesPage implements OnInit {
   private readonly api = inject(ManagerApi);
+  protected readonly auth = inject(AuthService);
   private readonly title = inject(Title);
   protected readonly label = tableLabel;
 
@@ -31,6 +34,19 @@ export class TablesPage implements OnInit {
   protected readonly tables = signal<ManagerTable[] | null>(null);
   protected readonly loadError = signal('');
   protected readonly changes = new SaveState();
+  /** The table whose QR card is shown on the right; the first one until another is picked. */
+  private readonly pickedId = signal('');
+  protected readonly selected = computed(() => {
+    const all = this.tables() ?? [];
+    return all.find((t) => t._id === this.pickedId()) ?? all[0] ?? null;
+  });
+  protected readonly qrUrl = (table: ManagerTable) => this.api.qrImageUrl(table);
+
+  protected select(table: ManagerTable): void {
+    this.pickedId.set(table._id);
+    this.renamingId.set('');
+    this.confirmingId.set('');
+  }
   /** What was just done that the manager should know about. */
   protected readonly done = signal('');
 

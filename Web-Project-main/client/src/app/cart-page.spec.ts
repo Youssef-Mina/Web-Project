@@ -56,7 +56,7 @@ describe('CartPage header after a refresh', () => {
 
   it('shows them above an empty cart too', async () => {
     const page = await openCartPage(() => Promise.resolve(MENU));
-    expect(page.text()).toContain('Your cart is empty.');
+    expect(page.text()).toContain('Nothing here yet');
     expect(page.restaurant()).toBe('Nile Café');
     expect(page.table()).toBe('Table 7');
   });
@@ -78,7 +78,7 @@ describe('CartPage header after a refresh', () => {
     const page = await openCartPage(() => Promise.reject(new Error('offline')), saveOneDish);
     expect(page.restaurant()).toBeUndefined();
     expect(page.text()).toContain('Turkish coffee');
-    expect(page.text()).toContain('Place order');
+    expect(page.text().replace(/\s+/g, ' ')).toContain('Pay EGP 45.50');
   });
 });
 
@@ -132,18 +132,15 @@ describe('CartPage payment', () => {
     expect(focused()?.textContent?.trim()).toBe('Back to menu');
   });
 
-  it('offers to pay the placed order and goes to checkout', async () => {
+  it('creates the order and goes straight to checkout', async () => {
     replies([201, PLACED], [200, { checkoutUrl: 'https://pay.example.test/x' }]);
     await click('.place-order-btn');
-    expect(text()).toContain('Pay EGP 116.00 by card');
-    await click('.pay-btn');
     expect(redirects).toEqual(['https://pay.example.test/x']);
   });
 
   it('on sold out, returns the other dishes and the note to the cart', async () => {
     replies([201, PLACED], [409, { code: 'ITEMS_UNAVAILABLE', items: [{ id: 'i2', name: 'Om Ali' }] }]);
     await click('.place-order-btn');
-    await click('.pay-btn');
     expect(text()).toContain('Sorry, Om Ali is no longer available. New total: EGP 45.50.');
     const cart = TestBed.inject(CartService);
     expect(cart.lines().map((line) => line.itemId)).toEqual(['i1']);
@@ -152,11 +149,17 @@ describe('CartPage payment', () => {
     expect(redirects).toEqual([]);
   });
 
-  it('shows the error and lets the guest try again', async () => {
-    replies([201, PLACED], [500, { error: 'Card payment is unavailable right now. Please try again.' }]);
+  it('if payment cannot start, shows the failed screen and Try again reuses the same order', async () => {
+    replies([201, PLACED], [500, { error: 'Card payment is unavailable right now. Please try again.' }], [200, { checkoutUrl: 'https://pay.example.test/y' }]);
+    const spy = vi.spyOn(globalThis, 'fetch');
     await click('.place-order-btn');
-    await click('.pay-btn');
+    expect(text()).toContain("Payment didn't go through");
     expect(text()).toContain('Card payment is unavailable right now.');
-    expect(root().querySelector<HTMLButtonElement>('.pay-btn')!.disabled).toBe(false);
+    const btn = root().querySelector<HTMLButtonElement>('.pay-btn')!;
+    expect(btn.textContent?.trim()).toBe('Try again');
+    await click('.pay-btn');
+    expect(redirects).toEqual(['https://pay.example.test/y']);
+    const urls = spy.mock.calls.map((c) => String(c[0]));
+    expect(urls.filter((u) => u === '/api/v1/public/orders')).toHaveLength(1); // one order only
   });
 });

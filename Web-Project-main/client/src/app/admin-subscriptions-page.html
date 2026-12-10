@@ -1,4 +1,26 @@
-<h1>Subscriptions</h1>
+<header class="page-head">
+  <div>
+    <h1>Subscriptions</h1>
+    <p class="sub">Plans and each restaurant’s subscription.</p>
+  </div>
+  <button ui-button type="button" disabled title="Coming later">New plan</button>
+</header>
+
+<section class="plans" aria-labelledby="plans-heading">
+  <h2 id="plans-heading" class="hidden">Plans</h2>
+  @for (plan of samplePlans; track plan.name) {
+    <article class="plan" [class.featured]="plan.featured" aria-disabled="true">
+      <h3>{{ plan.name }}</h3>
+      <p class="price"><strong>{{ plan.price }}</strong> EGP a month</p>
+      <p class="tables">{{ plan.tables }}</p>
+      <ul>
+        @for (perk of plan.perks; track perk) { <li>{{ perk }}</li> }
+      </ul>
+      <button ui-button type="button" disabled title="Plans come later">Edit plan</button>
+    </article>
+  }
+  <p class="plans-note quiet">Plans come later. These are sample values, not what restaurants pay today.</p>
+</section>
 
 <div class="alerts" aria-live="polite">
   @if (changes.error()) {
@@ -18,14 +40,16 @@
 
 @if (rows(); as list) {
   @if (list.length) {
-    <table>
+    <div class="card table-card">
+    <h2>Restaurant subscriptions</h2>
+    <table class="data-table">
       <thead>
         <tr>
           <th scope="col">Restaurant</th>
           <th scope="col">Plan</th>
-          <th scope="col" class="money">Monthly price</th>
+          <th scope="col" class="num">Monthly</th>
           <th scope="col">Status</th>
-          <th scope="col">Period end</th>
+          <th scope="col">Next renewal</th>
           <th scope="col"><span class="hidden">Actions</span></th>
         </tr>
       </thead>
@@ -34,14 +58,14 @@
           <tr>
             <th scope="row">{{ name(row) }}</th>
             <td data-label="Plan">{{ row.plan }}</td>
-            <td data-label="Monthly price" class="money">{{ row.pricePiastresPerMonth | egp }}</td>
+            <td data-label="Monthly" class="num">{{ row.pricePiastresPerMonth | egp }}</td>
             <td data-label="Status">
-              <span class="status" [attr.data-status]="row.status">{{ labels[row.status] }}</span>
+              <ui-badge [tone]="tones[row.status]">{{ labels[row.status] }}</ui-badge>
             </td>
-            <td data-label="Period end">{{ day(row.currentPeriodEnd) }}</td>
+            <td data-label="Next renewal">{{ day(row.currentPeriodEnd) }}</td>
             <td class="act">
-              <button #editButton type="button" [attr.aria-label]="'Edit subscription of ' + name(row)"
-                [attr.aria-expanded]="editingId() === row._id" (click)="edit(row)">Edit</button>
+              <button #editButton type="button" class="manage" [attr.aria-label]="'Edit subscription of ' + name(row)"
+                [attr.aria-expanded]="editingId() === row._id" (click)="edit(row)">Manage</button>
             </td>
           </tr>
           @if (editingId() === row._id) {
@@ -104,6 +128,7 @@
         }
       </tbody>
     </table>
+    </div>
   } @else {
     <p class="empty">No subscriptions yet. Each new restaurant gets one.</p>
   }

@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { UiButton } from './ui';
 import { passwordError } from './account-rules';
 import { AuthService, HOME, Role } from './auth.service';
 
@@ -14,7 +15,7 @@ const ROLE_LABEL: Record<Role, string> = {
 /** /account — any logged-in staff member sees who they are and changes their own password. */
 @Component({
   selector: 'app-account-page',
-  imports: [RouterLink],
+  imports: [RouterLink, UiButton],
   templateUrl: './account-page.html',
   styleUrl: './account-page.css',
 })

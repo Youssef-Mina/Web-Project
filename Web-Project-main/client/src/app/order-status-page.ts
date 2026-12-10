@@ -23,7 +23,7 @@ const FINAL: OrderStatus[] = ['served', 'refunded', 'expired'];
   selector: 'app-order-status-page',
   imports: [EgpPipe, RouterLink, LiveBadge],
   templateUrl: './order-status-page.html',
-  styleUrl: './order-status-page.css',
+  styleUrls: ['./guest-screen.css', './order-status-page.css'],
   host: {
     '(window:pagehide)': 'stop()',
     // Back button after checkout: the page can come back exactly as it was left.
@@ -56,6 +56,10 @@ export class OrderStatusPage implements OnInit, OnDestroy {
   });
 
   /** The step's state in words, so it doesn't depend on the bar's colour. */
+  protected statusWord(status: OrderStatus): string {
+    return STATUS_LABELS[status];
+  }
+
   protected stepState(index: number): 'Done' | 'Now' | 'Not yet' {
     const current = this.stepIndex();
     if (index > current) return 'Not yet';

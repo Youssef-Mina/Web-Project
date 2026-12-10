@@ -120,7 +120,16 @@ describe('tables screen', () => {
   it('lists tables in number order and marks the deactivated one', async () => {
     await open('/r/tables');
     expect(texts('.row-name')).toEqual(['Table 2', 'Table 3', 'Table 10', 'Terrace 10']);
-    expect(text()).toContain('Deactivated');
+    expect(text()).toContain('Not active');
+  });
+
+  it('shows the QR card of the picked table, the first one until then', async () => {
+    await open('/r/tables');
+    expect(find('.detail h2').textContent).toBe('Table 2');
+    await click('Select Terrace 10');
+    expect(find('.detail h2').textContent).toBe('Terrace 10');
+    expect(find('.detail img').getAttribute('src')).toContain('/manager/tables/');
+    expect(find('.detail a[download]')).toBeTruthy();
   });
 
   it('adds a table, and asks for a number', async () => {
@@ -162,6 +171,7 @@ describe('tables screen', () => {
   it('deactivates and reactivates a table', async () => {
     await open('/r/tables');
     await click('Deactivate Table 2');
+    await click('Select Table 3');
     await click('Reactivate Table 3');
     expect(sent).toEqual([
       ['PATCH', '/api/v1/manager/tables/t2', { active: false }],
@@ -194,10 +204,10 @@ describe('table cards print page', () => {
     await open('/r/tables/print');
     const cards = [...root().querySelectorAll('.card')];
     expect(cards.length).toBe(3);
-    expect(texts('.card h2')).toEqual(['Table 2', 'Table 10', 'Terrace 10']);
-    expect(cards[0].textContent).toContain('Nile Café');
+    expect(texts('.card .bar')).toEqual(['Table 2', 'Table 10', 'Terrace 10']);
+    expect(cards[0].textContent).toContain('Qflip');
     expect(cards[0].textContent).toContain('Table 2');
-    expect(cards[0].textContent).toContain('Scan to order and pay');
+    expect(cards[0].textContent).toContain('Order and pay from your seat');
     expect(cards[0].querySelector('img')!.getAttribute('src')).toBe(
       '/api/v1/manager/tables/t2/qr.png?v=2026-11-29T10%3A00%3A00.000Z',
     );

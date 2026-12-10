@@ -23,12 +23,12 @@ const LABELS: Record<LiveState, string> = {
       font-size: 0.8rem;
       font-weight: 600;
       white-space: nowrap;
-      color: #7a4b00;
-      background: #fff3d6;
+      color: var(--warn-fg);
+      background: var(--warn-bg);
     }
     .badge.on {
-      color: #0f5a2c;
-      background: #e1f5e8;
+      color: var(--ok-fg);
+      background: var(--ok-bg);
     }
     .dot {
       width: 8px;

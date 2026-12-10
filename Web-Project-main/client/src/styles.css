@@ -1,18 +1,21 @@
 :root {
-  --mist: #f4f6f5;
-  --mist-deep: #e9eeec;
-  --ink: #17211e;
-  --quiet: #5c6763;
-  --line: #dde3e0;
-  --line-strong: #c3ccc8;
-  --line-input: #77837f; /* edges of fields: 3:1 or better on white and on --mist */
-  --nile: #0e6b5c;
-  --nile-wash: #dcefea;
-  --sand: #fff1d0;
-  --sand-ink: #6a4800;
-  --sold-out: #9a2a1f;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  /* Design system R0 */
+  --mustard: #E9B44C;
+  --mustard-light: #F6D58E;
+  --ink: #1E1B16;
+  --cream: #FFF4DA;
+  --white: #FFFFFF;
+  --muted: #5E5545;
+  --line: #F0DFB8;
+  --line2: #D9C391;
+  --ok-bg: #DDF1E3; --ok-fg: #1F6B3A;
+  --warn-bg: #FCEBC4; --warn-fg: #7A5410;
+  --bad-bg: #FBE0D6; --bad-fg: #9A3412;
+  --new-bg: #F6D58E; --new-fg: #1E1B16;
+  --done-bg: #EFE7D3; --done-fg: #5E5545;
+  --radius-btn: 20px; --radius-card: 22px;
+  --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
 }
 
 * { box-sizing: border-box; }
@@ -21,9 +24,9 @@ html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  background: var(--mist);
+  background: var(--cream);
   color: var(--ink);
-  font-family: var(--sans);
+  font-family: var(--font);
   font-size: 16px;
   line-height: 1.4;
 }
@@ -31,6 +34,10 @@ body {
 /* A date field puts focus on its inner day/month/year parts, so the field itself needs :focus-within. */
 :focus-visible,
 input[type='date']:focus-within {
-  outline: 3px solid var(--nile);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+
+h1, h2, h3 { font-weight: 800; }
+button, input, select, textarea { font-family: inherit; }
+button { font-weight: 600; }

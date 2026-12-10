@@ -6,7 +6,9 @@ import { ManagerApi, ManagerTable } from './manager-api';
 import { tableLabel } from './table-label';
 import { byNumber } from './tables-page';
 
-/** One A4 card per active table. Outside the side menu, so only the cards print. */
+const PER_PAGE = 4;
+
+/** One 70 × 100 mm Qflip sticker per active table, four to an A4 page. Outside the side menu, so only the stickers print. */
 @Component({
   selector: 'app-table-cards-page',
   imports: [RouterLink],
@@ -25,6 +27,14 @@ export class TableCardsPage implements OnInit {
   protected readonly imageFailed = signal(false);
   /** Tables whose QR image has arrived. */
   private readonly loaded = signal<ReadonlySet<string>>(new Set());
+
+  /** The stickers in groups that fill one A4 page each. */
+  protected readonly pages = computed(() => {
+    const tables = this.tables() ?? [];
+    const pages: ManagerTable[][] = [];
+    for (let i = 0; i < tables.length; i += PER_PAGE) pages.push(tables.slice(i, i + PER_PAGE));
+    return pages;
+  });
 
   /** Printing earlier would leave empty squares on paper. */
   protected readonly ready = computed(() => {
