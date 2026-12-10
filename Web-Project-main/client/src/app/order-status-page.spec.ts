@@ -68,7 +68,7 @@ describe('OrderStatusPage', () => {
   it('shows code, table, items and total while checking the payment', async () => {
     const fetchSpy = server('pending_payment');
     await render();
-    expect(fetchSpy.mock.calls[0][0]).toBe('/api/public/orders/o1?t=track');
+    expect(fetchSpy.mock.calls[0][0]).toBe('/api/v1/public/orders/o1?t=track');
     for (const part of ['A7K2', 'Table 7', '2 × Om Ali', 'EGP 141.00', 'Checking your payment…']) {
       expect(text()).toContain(part);
     }
@@ -148,7 +148,7 @@ describe('OrderStatusPage', () => {
     fetchSpy.mockResolvedValueOnce(json({ checkoutUrl: 'https://pay.example.test/x' }));
     button.click();
     await wait(0);
-    expect(fetchSpy.mock.calls.at(-1)![0]).toBe('/api/public/orders/o1/pay');
+    expect(fetchSpy.mock.calls.at(-1)![0]).toBe('/api/v1/public/orders/o1/pay');
     expect(redirects).toEqual(['https://pay.example.test/x']);
   });
 
@@ -222,7 +222,7 @@ describe('OrderStatusPage', () => {
     root().querySelector<HTMLButtonElement>('button.pay-again')!.click();
     await wait(0);
     const [url, init] = fetchSpy.mock.calls.at(-1)!;
-    expect(url).toBe('/api/public/orders/o1/pay');
+    expect(url).toBe('/api/v1/public/orders/o1/pay');
     expect(JSON.parse(init!.body as string)).toEqual({ trackingToken: 'track' });
     expect(redirects).toEqual(['https://pay.example.test/x']);
   });

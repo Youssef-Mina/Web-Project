@@ -51,7 +51,7 @@ describe('AuthService', () => {
     await Promise.all([auth.ready(), auth.ready()]);
     expect(auth.user()).toEqual(KITCHEN.user);
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy.mock.calls[0][0]).toBe('/api/auth/me');
+    expect(spy.mock.calls[0][0]).toBe('/api/v1/auth/me');
   });
 
   it('stays logged out on a 401 from /me without redirecting (guests)', async () => {
@@ -73,7 +73,7 @@ describe('AuthService', () => {
     const spy = reply(200, KITCHEN);
     await auth.ready();
     spy.mockResolvedValue(new Response('{"error":"Please log in"}', { status: 401 }));
-    const response = await auth.apiFetch('/api/staff/orders');
+    const response = await auth.apiFetch('/api/v1/staff/orders');
     expect(response.status).toBe(401);
     expect(auth.user()).toBeNull();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/login');

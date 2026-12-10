@@ -56,7 +56,7 @@ async function makeOrder(status, restaurant = nile, table = nileTable, extra = {
 // -> { agent, cookie } for a staff member
 async function loginAs(email) {
   const agent = request.agent(app);
-  const res = await agent.post("/api/auth/login").send({ email, password: PASSWORD });
+  const res = await agent.post("/api/v1/auth/login").send({ email, password: PASSWORD });
   assert.equal(res.status, 200, `login failed for ${email}`);
   const cookie = res.headers["set-cookie"].map((c) => c.split(";")[0]).join("; ");
   return { agent, cookie };
@@ -109,7 +109,7 @@ function nextUpdate(socket) {
 }
 
 const quiet = () => new Promise((resolve) => setTimeout(resolve, QUIET_MS));
-const setStatus = (agent, id, status) => agent.patch(`/api/staff/orders/${id}/status`).send({ status });
+const setStatus = (agent, id, status) => agent.patch(`/api/v1/staff/orders/${id}/status`).send({ status });
 
 before(async () => {
   mongo = await MongoMemoryServer.create();
@@ -268,7 +268,7 @@ test("a verified Paymob callback emits paid to the restaurant and the guest", as
 
   const body = fakeTransaction({ id: 880001, paymobOrderId: "770001", reference: String(order._id), amountPiastres: 2000 });
   const hmac = paymob.sign(paymob.callbackHmacString(body.obj));
-  const res = await request(app).post("/api/payments/paymob/callback").query({ hmac }).send(body);
+  const res = await request(app).post("/api/v1/payments/paymob/callback").query({ hmac }).send(body);
   assert.equal(res.status, 200);
 
   assert.equal((await toStaff).status, "paid");
@@ -289,7 +289,7 @@ test("a declined Paymob callback emits payment_failed to the guest", async () =>
     id: 880002, paymobOrderId: "770002", reference: String(order._id), amountPiastres: 2000, success: false
   });
   const hmac = paymob.sign(paymob.callbackHmacString(body.obj));
-  await request(app).post("/api/payments/paymob/callback").query({ hmac }).send(body);
+  await request(app).post("/api/v1/payments/paymob/callback").query({ hmac }).send(body);
 
   assert.equal((await toGuest).status, "payment_failed");
 });

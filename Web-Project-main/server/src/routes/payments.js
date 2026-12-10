@@ -27,7 +27,7 @@ function referenceMatches(order, merchantOrderId) {
   return ref === String(order._id) || ref.startsWith(`${order._id}-`);
 }
 
-// POST /api/payments/paymob/callback?hmac=...
+// POST /api/v1/payments/paymob/callback?hmac=...
 // body { type: "TRANSACTION", obj: { ... } }
 router.post("/paymob/callback", callbackLimiter, callbackBody, async (req, res, next) => {
   try {
@@ -119,7 +119,7 @@ router.post("/paymob/callback", callbackLimiter, callbackBody, async (req, res, 
   }
 });
 
-// GET /api/payments/paymob/return?...&hmac=...
+// GET /api/v1/payments/paymob/return?...&hmac=...
 // Where Paymob sends the guest after checkout. It only redirects to the tracking page;
 // it never changes an order. The tracking token is only handed out if the HMAC is valid.
 router.get("/paymob/return", async (req, res, next) => {

@@ -1,5 +1,5 @@
 // npm test — M7.2b: non-GET /api requests from a foreign browser Origin are refused (CSRF defence).
-// No database needed: POST /api/auth/logout touches no data.
+// No database needed: POST /api/v1/auth/logout touches no data.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const request = require("supertest");
@@ -12,7 +12,7 @@ delete process.env.PAYMOB_HMAC_SECRET;
 const app = require("../src/app");
 
 const logout = (origin) => {
-  const req = request(app).post("/api/auth/logout");
+  const req = request(app).post("/api/v1/auth/logout");
   return origin ? req.set("Origin", origin) : req;
 };
 
@@ -28,7 +28,7 @@ test("Origin: null (sandboxed page, privacy redirect) -> 403", async () => {
 
 test("every write method is checked, even on routes that don't exist", async () => {
   for (const method of ["put", "patch", "delete"]) {
-    const res = await request(app)[method]("/api/staff/orders/x/status").set("Origin", "https://evil.example");
+    const res = await request(app)[method]("/api/v1/staff/orders/x/status").set("Origin", "https://evil.example");
     assert.equal(res.status, 403, method);
   }
 });
@@ -49,7 +49,7 @@ test("no Origin header (server-to-server, curl) is allowed", async () => {
 });
 
 test("the page's own origin is allowed (laptop on localhost while PUBLIC_BASE_URL is the LAN address)", async () => {
-  const res = await request(app).post("/api/auth/logout")
+  const res = await request(app).post("/api/v1/auth/logout")
     .set("Host", "localhost:3000").set("Origin", "http://localhost:3000");
   assert.equal(res.status, 200);
 });
@@ -65,15 +65,15 @@ test("the Angular dev server is allowed only outside production", async () => {
 });
 
 test("GET requests are not blocked by Origin", async () => {
-  const res = await request(app).get("/api/health").set("Origin", "https://evil.example");
+  const res = await request(app).get("/api/v1/health").set("Origin", "https://evil.example");
   assert.equal(res.status, 200);
 });
 
 test("Paymob callback: no Origin reaches the HMAC check; a browser from elsewhere is refused", async () => {
-  const paymob = await request(app).post("/api/payments/paymob/callback").query({ hmac: "bad" }).send({ obj: {} });
+  const paymob = await request(app).post("/api/v1/payments/paymob/callback").query({ hmac: "bad" }).send({ obj: {} });
   assert.equal(paymob.status, 401); // got past the origin check to the HMAC check
 
-  const browser = await request(app).post("/api/payments/paymob/callback")
+  const browser = await request(app).post("/api/v1/payments/paymob/callback")
     .set("Origin", "https://evil.example").query({ hmac: "bad" }).send({ obj: {} });
   assert.equal(browser.status, 403);
 });

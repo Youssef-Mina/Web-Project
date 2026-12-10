@@ -1,4 +1,4 @@
-// Order shape of GET /api/staff/orders (server/src/routes/staff.js), as far as the boards use it.
+// Order shape of GET /api/v1/staff/orders (server/src/routes/staff.js), as far as the boards use it.
 import { OrderStatus } from './order-api';
 
 export interface StaffOrder {

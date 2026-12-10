@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { CartService } from './cart.service';
 import { saveOrder } from './order-api';
 
-// Reply of POST /api/public/orders (server/src/routes/public.js)
+// Reply of POST /api/v1/public/orders (server/src/routes/public.js)
 export interface PlacedOrder {
   orderId: string;
   shortCode: string;
@@ -49,7 +49,7 @@ export class OrderService {
     let response: Response;
     let body: unknown;
     try {
-      response = await fetch('/api/public/orders', {
+      response = await fetch('/api/v1/public/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request),
@@ -84,7 +84,7 @@ export class OrderService {
     let response: Response;
     let body: unknown;
     try {
-      response = await fetch(`/api/public/orders/${encodeURIComponent(orderId)}/pay`, {
+      response = await fetch(`/api/v1/public/orders/${encodeURIComponent(orderId)}/pay`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ trackingToken }),

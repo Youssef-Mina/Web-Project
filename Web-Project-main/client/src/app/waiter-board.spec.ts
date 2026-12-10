@@ -41,7 +41,7 @@ describe('WaiterBoard', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
       if (init?.method !== 'PATCH') return json({ orders });
       if (patchStatus !== 200) return json({ error: 'Order is served' }, patchStatus);
-      const id = String(url).split('/')[4];
+      const id = String(url).split('/')[5];
       orders = orders.filter((o) => o._id !== id);
       return json({ order: {} });
     });
@@ -67,7 +67,7 @@ describe('WaiterBoard', () => {
     const fetchSpy = server();
     orders = [order('3', '4', 2), order('2', '7', 5), order('1', '4', 9)];
     await render();
-    expect(fetchSpy.mock.calls[0][0]).toBe('/api/staff/orders?status=ready');
+    expect(fetchSpy.mock.calls[0][0]).toBe('/api/v1/staff/orders?status=ready');
     expect(tables()).toEqual(['4', '7']);
     expect(codes()).toEqual(['A1K2', 'A3K2', 'A2K2']);
     const text = root().textContent!.replace(/\s+/g, ' ');
@@ -124,7 +124,7 @@ describe('WaiterBoard', () => {
     served()[0].click();
     await wait(0);
     const [url, init] = fetchSpy.mock.calls.find(([, i]) => i?.method === 'PATCH')!;
-    expect(url).toBe('/api/staff/orders/1/status');
+    expect(url).toBe('/api/v1/staff/orders/1/status');
     expect(init!.body).toBe('{"status":"served"}');
     expect(tables()).toEqual(['7']);
   });

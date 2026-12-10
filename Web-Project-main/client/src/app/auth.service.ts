@@ -10,7 +10,7 @@ export interface StaffUser {
   role: Role;
 }
 
-// Reply of POST /api/auth/login and GET /api/auth/me (server/src/routes/auth.js)
+// Reply of POST /api/v1/auth/login and GET /api/v1/auth/me (server/src/routes/auth.js)
 interface Session {
   user: StaffUser;
   restaurant: { name: string } | null;
@@ -50,7 +50,7 @@ export class AuthService {
   /** Who is logged in? A 401 here just means "nobody": guests are not redirected. */
   async me(): Promise<StaffUser | null> {
     try {
-      const response = await fetch('/api/auth/me', { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      const response = await fetch('/api/v1/auth/me', { signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (response.ok) this.session.set((await response.json()) as Session);
       else if (response.status === 401) this.session.set(null);
       else this.restoring = null; // server trouble: ask again next time
@@ -65,7 +65,7 @@ export class AuthService {
     await this.ready(); // a slow session check must not overwrite the new login
 
     try {
-      const response = await fetch('/api/auth/login', {
+      const response = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -90,7 +90,7 @@ export class AuthService {
   /** False if the server could not be told: the cookie is then still valid. */
   async logout(): Promise<boolean> {
     try {
-      const response = await fetch('/api/auth/logout', {
+      const response = await fetch('/api/v1/auth/logout', {
         method: 'POST',
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
@@ -108,7 +108,7 @@ export class AuthService {
    */
   async changePassword(currentPassword: string, newPassword: string): Promise<PasswordResult> {
     try {
-      const response = await this.apiFetch('/api/auth/me/password', {
+      const response = await this.apiFetch('/api/v1/auth/me/password', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ currentPassword, newPassword }),

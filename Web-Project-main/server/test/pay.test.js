@@ -1,4 +1,4 @@
-// npm test — POST /api/public/orders/:id/pay with Paymob stubbed out (no network).
+// npm test — POST /api/v1/public/orders/:id/pay with Paymob stubbed out (no network).
 const { test, before, after, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
@@ -37,7 +37,7 @@ async function makeOrder(status = "pending_payment") {
 }
 
 function pay(order, trackingToken = order.trackingToken) {
-  return request(app).post(`/api/public/orders/${order._id}/pay`).send({ trackingToken });
+  return request(app).post(`/api/v1/public/orders/${order._id}/pay`).send({ trackingToken });
 }
 
 before(async () => {
@@ -97,17 +97,17 @@ test("wrong token or unknown id -> 404", async () => {
   const wrong = await pay(order, "x".repeat(32));
   assert.equal(wrong.status, 404);
   const unknown = await request(app)
-    .post(`/api/public/orders/${new mongoose.Types.ObjectId()}/pay`)
+    .post(`/api/v1/public/orders/${new mongoose.Types.ObjectId()}/pay`)
     .send({ trackingToken: order.trackingToken });
   assert.equal(unknown.status, 404);
-  const badId = await request(app).post("/api/public/orders/nope/pay").send({ trackingToken: order.trackingToken });
+  const badId = await request(app).post("/api/v1/public/orders/nope/pay").send({ trackingToken: order.trackingToken });
   assert.equal(badId.status, 404);
   assert.equal(calls.length, 0);
 });
 
 test("missing token -> 400", async () => {
   const order = await makeOrder();
-  const res = await request(app).post(`/api/public/orders/${order._id}/pay`).send({});
+  const res = await request(app).post(`/api/v1/public/orders/${order._id}/pay`).send({});
   assert.equal(res.status, 400);
   assert.ok(res.body.error);
 });
@@ -147,8 +147,8 @@ test("intention body: DB total in piastres, EGP, per-attempt reference, callback
   assert.deepEqual(body.payment_methods, [123]);
   assert.equal(body.special_reference, `${order._id}-2`);
   assert.equal(body.items.reduce((sum, i) => sum + i.amount * i.quantity, 0), body.amount);
-  assert.equal(body.notification_url, "https://api.example.test/api/payments/paymob/callback");
-  assert.equal(body.redirection_url, "https://api.example.test/api/payments/paymob/return");
+  assert.equal(body.notification_url, "https://api.example.test/api/v1/payments/paymob/callback");
+  assert.equal(body.redirection_url, "https://api.example.test/api/v1/payments/paymob/return");
 });
 
 test("payment_failed -> pay again starts attempt 2 and sets pending_payment", async () => {
@@ -168,7 +168,7 @@ test("payment_failed -> pay again starts attempt 2 and sets pending_payment", as
 
 test("GET /orders/:id?t= -> tracking info; wrong or missing token -> 404", async () => {
   const order = await makeOrder();
-  const ok = await request(app).get(`/api/public/orders/${order._id}`).query({ t: order.trackingToken });
+  const ok = await request(app).get(`/api/v1/public/orders/${order._id}`).query({ t: order.trackingToken });
   assert.equal(ok.status, 200);
   assert.equal(ok.body.shortCode, order.shortCode);
   assert.equal(ok.body.status, "pending_payment");
@@ -177,8 +177,8 @@ test("GET /orders/:id?t= -> tracking info; wrong or missing token -> 404", async
   assert.deepEqual(ok.body.items, [{ name: "Tea", qty: 3, unitPricePiastres: 1500, lineTotalPiastres: 4500 }]);
   assert.equal(ok.body.trackingToken, undefined);
 
-  const wrong = await request(app).get(`/api/public/orders/${order._id}`).query({ t: "y".repeat(32) });
+  const wrong = await request(app).get(`/api/v1/public/orders/${order._id}`).query({ t: "y".repeat(32) });
   assert.equal(wrong.status, 404);
-  const missing = await request(app).get(`/api/public/orders/${order._id}`);
+  const missing = await request(app).get(`/api/v1/public/orders/${order._id}`);
   assert.equal(missing.status, 404);
 });

@@ -25,6 +25,7 @@ Web-Project-main/
       routes/               health, public (guest) routes
       services/             pricing.js
       scripts/              seed.js, makeQr.js
+    migrations/             database migrations (npm run migrate:up / down / status)
     public/                 landing page at /
     test/                   node:test tests
     .env                    secrets (not in git)
@@ -62,6 +63,25 @@ then open `http://localhost:4200/t/<qrToken>`.
 
 Run `npm test` in `server` and in `client`.
 
+## Database migrations
+
+Changes to existing data and indexes are migrations ([migrate-mongo](https://github.com/seppevs/migrate-mongo)),
+one file each in `server/migrations`, applied oldest first and recorded in the `changelog` collection.
+Every migration is safe to run twice. In `server`:
+
+```
+npm run migrate:status          # which ran on this database, which are PENDING
+npm run migrate:up              # run the PENDING ones
+npm run migrate:down            # undo the LAST one only
+npm run migrate:up -- --demo    # the same on server/.env.demo (qr_ordering_demo); from the repo root: npm run demo:migrate
+```
+
+They use the database in `MONGO_URI` (`server/.env`). Run `migrate:up` after pulling code that adds a
+migration, and against production before (or right after) deploying it. A new one:
+`npx migrate-mongo create <what-it-does>` in `server`, then write `up` (safe to run twice) and `down`.
+`down` undoes what can be undone safely: the index migration drops the performance indexes but keeps the
+unique ones; the data backfills are not undone (the app reads both shapes).
+
 ## Production build
 
 From the repo root:
@@ -90,7 +110,7 @@ and `npm run demo:create-admin`. Follow `docs/demo-day.md`.
 | Root directory | repo root (leave empty) |
 | Build command | `npm ci --prefix Web-Project-main/server --omit=dev && npm run build` |
 | Start command | `npm start` |
-| Health check path | `/api/health` |
+| Health check path | `/api/health` (unversioned alias of `/api/v1/health`) |
 | Node version | `26.13.1` (`NODE_VERSION`) |
 
 ### Environment variables
@@ -120,12 +140,15 @@ With `NODE_ENV=production` the server refuses to start unless both public URLs a
    `PUBLIC_API_URL` and redeploy.
 4. Atlas → Network Access: allow the service's outbound IP addresses (shown on the service's Connect menu).
 5. Paymob dashboard → the card integration: set the two callback URLs listed in `docs/paymob.md`.
-6. Check `TRUST_PROXY`: send `POST /api/payments/paymob/callback?hmac=bad` a few times from your Wi-Fi,
+6. Check `TRUST_PROXY`: send `POST /api/v1/payments/paymob/callback?hmac=bad` a few times from your Wi-Fi,
    then once from mobile data, and read the `RateLimit` response header. The remaining count (`r=`) must
    go down by one per call on the same network and start fresh on the other. If not, the number of
    proxies is wrong.
 7. QR codes: on your laptop set `PUBLIC_BASE_URL` in `server/.env` to the Render address, run
    `npm run qr`, and print the new cards.
+
+Run `npm run migrate:up` against the production database (your laptop with `MONGO_URI` set to it) when a
+deploy brings new migrations.
 
 `npm run seed` refuses to run in production. If the database is new, seed it and run
 `npm run create-admin` from your laptop before using the deployed app (the seed's demo logins share one
@@ -133,20 +156,29 @@ public password, so change them). A free service sleeps when idle; open it a few
 
 ## API so far
 
+Every route is under **`/api/v1`**. A breaking change would go to `/api/v2` next to it.
+
+- `/api/health` stays as an alias of `/api/v1/health` for uptime monitors and Render's health check.
+- Old addresses (`/api/public/...`, `/api/auth/...`, ...) answer **308 Permanent Redirect** to the same
+  address under `/api/v1` for one release (308 keeps the method and body). Printed QR codes are not
+  affected: they open `/t/<qrToken>`, a page, not an API address.
+- Paymob's old callback and return addresses (`/api/payments/paymob/...`) are served as they are, not
+  redirected (see `docs/paymob.md`).
+
 | Method | Path | Does | Status |
 | --- | --- | --- | --- |
-| GET | `/api/health` | server + database status | 200 |
-| GET | `/api/public/tables/:qrToken` | restaurant, table number and menu for a QR code | 200 / 404 |
-| POST | `/api/public/orders` | creates an order priced by the server | 201 / 200 (repeat) / 400 / 403 / 404 / 409 |
+| GET | `/api/v1/health` | server + database status | 200 |
+| GET | `/api/v1/public/tables/:qrToken` | restaurant, table number and menu for a QR code | 200 / 404 |
+| POST | `/api/v1/public/orders` | creates an order priced by the server | 201 / 200 (repeat) / 400 / 403 / 404 / 409 |
 
 Admin analytics (platform_admin only, Cairo days and months, money in piastres):
 
 | Method | Path | Does |
 | --- | --- | --- |
-| GET | `/api/admin/analytics/summary?month=YYYY-MM` | sales, paid orders, average order, active restaurants, subscription income for the month and the month before, with % change |
-| GET | `/api/admin/analytics/daily-sales?from=YYYY-MM-DD&to=YYYY-MM-DD` | sales and paid orders per day (empty days are 0) |
-| GET | `/api/admin/analytics/sales-by-restaurant?from&to` | sales per restaurant, biggest first |
-| GET | `/api/admin/analytics/orders-by-status?from&to` | orders placed in the range, per status |
+| GET | `/api/v1/admin/analytics/summary?month=YYYY-MM` | sales, paid orders, average order, active restaurants, subscription income for the month and the month before, with % change |
+| GET | `/api/v1/admin/analytics/daily-sales?from=YYYY-MM-DD&to=YYYY-MM-DD` | sales and paid orders per day (empty days are 0) |
+| GET | `/api/v1/admin/analytics/sales-by-restaurant?from&to` | sales per restaurant, biggest first |
+| GET | `/api/v1/admin/analytics/orders-by-status?from&to` | orders placed in the range, per status |
 
 Ranges include both days and are at most 366 days. Sales are orders that reached `paid`
 (`paid`, `preparing`, `ready`, `served`), counted on the day they were paid.

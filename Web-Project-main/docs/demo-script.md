@@ -24,7 +24,7 @@ Plug the laptop in. Nothing else on port 3000. Two terminals, both stay open.
 2. [ ] **Tunnel** (terminal 1): `cf tunnels quick-start http://localhost:3000`. Copy the `https://….trycloudflare.com` address.
 3. [ ] **Address** (terminal 2): `npm run demo:url -- https://xxxx.trycloudflare.com`
 4. [ ] **Start** (terminal 2): `npm run demo`. Wait for `Connected to MongoDB` and `API on http://localhost:3000`.
-5. [ ] **Wake-up check.** Open `https://xxxx.trycloudflare.com/api/health` from the **guest phone on mobile data**, not only the laptop. It must say `"database":"connected"`. Open the menu page once on every device so nothing is cold when the audience watches.
+5. [ ] **Wake-up check.** Open `https://xxxx.trycloudflare.com/api/v1/health` from the **guest phone on mobile data**, not only the laptop. It must say `"database":"connected"`. Open the menu page once on every device so nothing is cold when the audience watches.
 6. [ ] **Log in** on each device (sessions are lost if the tunnel address changed): kitchen (Chrome), waiter (Edge), admin (Brave). On the kitchen board tap **Enable sound**.
 7. [ ] **Reprint the QR.** The codes contain the tunnel address, so every new address makes old cards useless. Manager → Tables & QR → *Print table cards* → *Print* (100%). Or leave the print page open on the laptop and scan it from the screen. Scan one card with the guest phone to confirm it opens restaurant A and the right table.
 8. [ ] **Clean state.** Dish to be sold out in step 4 is *Available*. Two dishes in the cart plan: dish A and dish B. Note one **unpaid** order code for step 5 (create it in the rehearsal, or just before the demo; see step 5).
@@ -84,11 +84,11 @@ Be honest if asked: "This is a simulated callback. It tests our server, not Paym
 
 ### 5:45 – 6:30 · Check 5, isolation between restaurants (Edge, restaurant B)
 
-1. **Control (Chrome, restaurant A's kitchen):** open `https://<tunnel>/api/staff/orders/<id>` for a known order. **Expected:** the order (HTTP 200).
+1. **Control (Chrome, restaurant A's kitchen):** open `https://<tunnel>/api/v1/staff/orders/<id>` for a known order. **Expected:** the order (HTTP 200).
 2. **Edge, restaurant B's kitchen** (log in beforehand): open the same address. **Expected:** `{"error":"Order not found"}`, 404. B's board is empty.
 3. **Say:** "A different restaurant is told the order doesn't exist, not 'forbidden'. They can't even tell it's there."
 
-Also try `https://<tunnel>/api/staff/orders?restaurantId=<A's restaurantId>&status=paid,preparing,ready,served` as B: still `{"orders":[]}`. **Say:** "Even if B names restaurant A in the address, the server uses the restaurant from B's login, not from the request." Changing another restaurant's order status is covered by an automated test, not shown live; say so if asked.
+Also try `https://<tunnel>/api/v1/staff/orders?restaurantId=<A's restaurantId>&status=paid,preparing,ready,served` as B: still `{"orders":[]}`. **Say:** "Even if B names restaurant A in the address, the server uses the restaurant from B's login, not from the request." Changing another restaurant's order status is covered by an automated test, not shown live; say so if asked.
 
 ### 6:30 – 7:00 · Wrap-up
 
@@ -109,7 +109,7 @@ Also try `https://<tunnel>/api/staff/orders?restaurantId=<A's restaurantId>&stat
 ### Cloudflare or the Wi-Fi goes down
 
 1. Say nothing dramatic: "Live demos love the internet. We'll switch."
-2. Switch the laptop to the **phone hotspot** (it is already allowed in Atlas). Check `https://<tunnel>/api/health`. The tunnel usually reconnects by itself with the same address within a minute.
+2. Switch the laptop to the **phone hotspot** (it is already allowed in Atlas). Check `https://<tunnel>/api/v1/health`. The tunnel usually reconnects by itself with the same address within a minute.
 3. If the address changed: restart the tunnel, `npm run demo:url -- <new address>`, Ctrl+C the server, `npm run demo`. Log in again on all devices and scan the **new** QR from the print page on the laptop.
 4. Still stuck after ~1 minute: **play the screen recording** and narrate over it (use the same script below). Don't spend more than a minute debugging in front of the audience.
 
