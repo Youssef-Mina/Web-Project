@@ -3,77 +3,66 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { DailySale } from './admin-api';
 import { AuthService } from './auth.service';
-import { cairoToday, countText } from './dashboard-math';
+import { cairoToday, changeOf, countText } from './dashboard-math';
 import { egpText } from './egp.pipe';
+import { HourBars } from './hour-bars';
 import { LineChart } from './line-chart';
+import { ManagerAnalytics, ManagerApi } from './manager-api';
 import { STATUS_LABELS } from './order-api';
 import { OrderRow, listOrders } from './orders-api';
 import { UiBadge, UiButton, UiCard } from './ui';
 
-const DAYS = 7;
-const PAGE = 50; // the most the API returns at once
-const MOST_PAGES = 10;
-/** Orders that count as sales: paid by the guest and verified by Paymob. */
-const SOLD = ['paid', 'preparing', 'ready', 'served'];
-const LIVE = ['paid', 'preparing', 'ready'];
+const RECENT = 6;
 
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' });
-const cairoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' });
 const dateLine = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'Africa/Cairo' });
+const cairoHour = () =>
+  Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Cairo' }).format(new Date()));
 
-function addDays(day: string, n: number): string {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
-/** The manager's home: today's figures and the last week, built from this restaurant's own orders (GET /api/manager/orders). */
+/**
+ * The manager's home. Every figure comes from GET /api/manager/analytics (one aggregation on the server);
+ * only the "recent orders" list is a plain orders request (GET /api/manager/orders, newest 6).
+ */
 @Component({
   selector: 'app-manager-overview-page',
-  imports: [LineChart, RouterLink, UiBadge, UiButton, UiCard],
+  imports: [HourBars, LineChart, RouterLink, UiBadge, UiButton, UiCard],
   templateUrl: './manager-overview-page.html',
   styleUrl: './manager-overview-page.css',
 })
 export class ManagerOverviewPage implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly api = inject(ManagerApi);
   private readonly title = inject(Title);
 
   protected readonly today = cairoToday();
   protected readonly dateText = dateLine.format(new Date());
-  protected readonly greeting = (() => {
-    const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Africa/Cairo' }).format(new Date()));
-    return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  })();
+  protected readonly nowHour = cairoHour();
+  protected readonly greeting = this.nowHour < 12 ? 'Good morning' : this.nowHour < 18 ? 'Good afternoon' : 'Good evening';
   protected readonly labels = STATUS_LABELS;
   protected readonly firstName = computed(() => this.auth.user()?.name.split(' ')[0] ?? '');
   protected readonly loading = signal(true);
   protected readonly error = signal('');
-  private readonly orders = signal<OrderRow[]>([]);
-
-  private readonly todays = computed(() => this.orders().filter((o) => cairoDay.format(new Date(o.createdAt)) === this.today));
-  private readonly sold = computed(() => this.todays().filter((o) => SOLD.includes(o.status)));
-  protected readonly live = computed(() => this.todays().filter((o) => LIVE.includes(o.status)));
-  protected readonly recent = computed(() => this.orders().slice(0, 6));
+  protected readonly stats = signal<ManagerAnalytics | null>(null);
+  protected readonly recent = signal<OrderRow[]>([]);
 
   protected readonly tiles = computed(() => {
-    const sold = this.sold();
-    const sales = sold.reduce((sum, o) => sum + o.totalPiastres, 0);
+    const a = this.stats();
     return [
-      { label: "Today's revenue", value: egpText(sales), note: `${countText(sold.length)} paid`, accent: true },
-      { label: 'Orders today', value: countText(this.todays().length), note: 'All statuses', accent: false },
-      { label: 'Average order', value: sold.length ? egpText(Math.round(sales / sold.length)) : '–', note: 'Paid orders only', accent: false },
-      { label: 'Live orders', value: countText(this.live().length), note: 'Paid, not yet served', accent: false },
+      { label: "Today's revenue", value: a ? egpText(a.todayRevenuePiastres) : '', note: `${countText(a?.paidOrdersToday ?? 0)} paid`, accent: true },
+      { label: 'Orders today', value: countText(a?.ordersToday ?? 0), note: 'All statuses', accent: false },
+      { label: 'Average order', value: a?.paidOrdersToday ? egpText(a.averageOrderPiastres) : '–', note: 'Paid orders only', accent: false },
+      { label: 'Live orders', value: countText(a?.liveOrders ?? 0), note: 'Paid, not yet served', accent: false },
     ];
   });
 
-  protected readonly days = computed<DailySale[]>(() => {
-    const out: DailySale[] = [];
-    for (let i = DAYS - 1; i >= 0; i--) {
-      const day = addDays(this.today, -i);
-      const rows = this.orders().filter((o) => SOLD.includes(o.status) && cairoDay.format(new Date(o.createdAt)) === day);
-      out.push({ day, salesPiastres: rows.reduce((s, o) => s + o.totalPiastres, 0), paidOrders: rows.length });
-    }
-    return out;
+  protected readonly days = computed<DailySale[]>(() =>
+    (this.stats()?.last7Days ?? []).map((d) => ({ day: d.day, salesPiastres: d.revenuePiastres, paidOrders: d.paidOrders })),
+  );
+
+  /** "+12.5% vs the 7 days before", or a dash when there is nothing to compare with. */
+  protected readonly change = computed(() => {
+    const c = changeOf(this.stats()?.changePercent ?? null);
+    return { ...c, text: c.text.replace('last month', 'the 7 days before'), spoken: c.spoken.replace('last month', 'the 7 days before') };
   });
 
   ngOnInit(): void {
@@ -84,20 +73,17 @@ export class ManagerOverviewPage implements OnInit {
   protected async load(): Promise<void> {
     this.loading.set(true);
     this.error.set('');
-    const filters = { from: addDays(this.today, -(DAYS - 1)), to: this.today };
-    const first = await listOrders(this.auth, false, filters, PAGE);
-    if (!first.ok) {
-      this.error.set(first.message);
-      this.loading.set(false);
-      return;
+    const [analytics, orders] = await Promise.all([
+      this.api.analytics(),
+      listOrders(this.auth, false, {}, RECENT),
+    ]);
+    if (!analytics.ok) {
+      this.error.set(analytics.message);
+    } else {
+      this.stats.set(analytics.data);
+      // The recent list is a nice-to-have: if only it fails, the figures still show.
+      this.recent.set(orders.ok ? orders.data.items : []);
     }
-    let items = first.data.items;
-    const last = Math.min(first.data.pages, MOST_PAGES);
-    const rest = await Promise.all(
-      Array.from({ length: Math.max(0, last - 1) }, (_, i) => listOrders(this.auth, false, { ...filters, page: String(i + 2) }, PAGE)),
-    );
-    for (const r of rest) if (r.ok) items = items.concat(r.data.items);
-    this.orders.set(items);
     this.loading.set(false);
   }
 

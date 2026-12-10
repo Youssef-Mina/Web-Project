@@ -17,8 +17,12 @@ h2 { font-size: 1.2rem; }
 .accent .t-note { color: var(--ink); }
 
 .grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; margin-top: 14px; }
-.chart h2 { margin-bottom: 12px; }
-.chart app-line-chart { margin-top: 8px; }
+.chart h2, .week h2 { margin-bottom: 12px; }
+.pill { padding: 4px 12px; border-radius: 999px; background: var(--mustard); font-size: 0.8rem; font-weight: 700; }
+.week { grid-column: 1 / -1; }
+.week app-line-chart { margin-top: 8px; }
+.change { font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.change[data-direction='down'] { color: var(--bad-fg); }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
 .card-head a { color: var(--ink); font-weight: 700; font-size: 0.9rem; }
 ul { margin: 0; padding: 0; list-style: none; }

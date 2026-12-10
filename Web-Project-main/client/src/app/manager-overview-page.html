@@ -26,7 +26,18 @@
 
   <div class="grid">
     <ui-card class="chart">
-      <h2>Sales, last 7 days</h2>
+      <div class="card-head">
+        <h2>Orders per hour</h2>
+        <span class="pill">Now: {{ nowHour }}:00</span>
+      </div>
+      <app-hour-bars [hours]="stats()?.ordersPerHour ?? []" [nowHour]="nowHour" />
+    </ui-card>
+
+    <ui-card class="week">
+      <div class="card-head">
+        <h2>Revenue, last 7 days</h2>
+        <span class="change" [attr.data-direction]="change().direction" [attr.aria-label]="change().spoken">{{ change().text }}</span>
+      </div>
       <app-line-chart [days]="days()" />
     </ui-card>
 

@@ -14,6 +14,7 @@ const { InputError, cleanText, cleanBoolean } = require("../services/input");
 const cloudinary = require("../services/cloudinary");
 const { detectImageType } = require("../services/imageType");
 const { listOrders } = require("../services/orderList");
+const { managerAnalytics, checkNoQuery } = require("../services/managerAnalytics");
 const tableRoutes = require("./managerTables");
 const staffRoutes = require("./managerStaff");
 
@@ -83,6 +84,17 @@ function pickMenuItemFields(body) {
 router.get("/orders", async (req, res, next) => {
   try {
     res.json(await listOrders(req.query, scoped(req)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/manager/analytics -> today's figures, orders per hour, last 7 days vs the 7 before.
+// No query parameters; the restaurant is always req.user's.
+router.get("/analytics", async (req, res, next) => {
+  try {
+    checkNoQuery(req.query);
+    res.json(await managerAnalytics(scoped(req).restaurantId));
   } catch (err) {
     next(err);
   }
