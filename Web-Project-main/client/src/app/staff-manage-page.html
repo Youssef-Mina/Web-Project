@@ -1,4 +1,9 @@
-<h1>Staff</h1>
+<header class="page-head">
+  <div>
+    <h1>Staff</h1>
+    <p class="sub">Add people and give them a role. Their role decides which screens they see.</p>
+  </div>
+</header>
 
 <div class="alerts" aria-live="polite">
   @if (changes.error()) {
@@ -17,21 +22,22 @@
 }
 
 @if (users(); as list) {
-  <section aria-labelledby="accounts-heading">
-    <h2 id="accounts-heading">Accounts</h2>
+  <div class="layout">
+  <ui-card class="team" aria-labelledby="accounts-heading">
+    <h2 id="accounts-heading">Team, {{ list.length === 1 ? '1 person' : list.length + ' people' }}</h2>
+    <div class="cols" aria-hidden="true"><span>Name</span><span>Role</span><span>Status</span></div>
     <ul class="rows">
       @for (user of list; track user._id) {
         <li>
           <div class="who">
-            <div class="label">
+            <span class="avatar" aria-hidden="true">{{ user.name.charAt(0) }}</span>
+            <div class="person">
               <span class="row-name">{{ user.name }}</span>
-              <span class="role">{{ roleLabels[user.role] }}</span>
-              @if (!user.active) {
-                <span class="tag">Deactivated</span>
-              }
+              <span class="email">{{ user.email }}</span>
             </div>
-            <span class="email">{{ user.email }}</span>
           </div>
+          <span class="role" [attr.data-role]="user.role">{{ roleLabels[user.role] }}</span>
+          <ui-badge [tone]="user.active ? 'ok' : 'done'">{{ user.active ? 'Active' : 'Deactivated' }}</ui-badge>
 
           @if (user.role !== 'manager') {
             <div class="actions">
@@ -75,9 +81,10 @@
         </li>
       }
     </ul>
-  </section>
+  </ui-card>
 
-  <section aria-labelledby="add-heading">
+  <div class="side">
+  <ui-card class="add" aria-labelledby="add-heading">
     <h2 id="add-heading">Add kitchen or waiter</h2>
     <form class="add-staff" novalidate (submit)="add($event)">
       <div>
@@ -132,7 +139,21 @@
         Add account
       </button>
     </form>
-  </section>
+  </ui-card>
+
+  <ui-card class="roles-card" aria-labelledby="roles-heading">
+    <h2 id="roles-heading">What each role can do</h2>
+    <dl class="roles">
+      <dt class="role" data-role="manager">Manager</dt>
+      <dd>Everything: menu, tables, staff, sales and settings.</dd>
+      <dt class="role" data-role="kitchen">Kitchen</dt>
+      <dd>Sees paid orders, marks them preparing and ready.</dd>
+      <dt class="role" data-role="waiter">Waiter</dt>
+      <dd>Sees tables, picks up ready orders, marks them served.</dd>
+    </dl>
+  </ui-card>
+  </div>
+  </div>
 } @else if (!loadError()) {
   <p class="empty" role="status">Loading staff…</p>
 }
