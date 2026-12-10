@@ -1,23 +1,24 @@
-.account { max-width: 440px; margin: 0 auto; padding: 24px 24px calc(32px + env(safe-area-inset-bottom)); }
-.back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; color: var(--nile);
-  font-weight: 600; text-decoration: none; }
-h1 { margin: 0 0 20px; font-family: var(--serif); font-size: 1.8rem; line-height: 1.2; }
-h2 { margin: 28px 0 14px; font-size: 1.1rem; }
+.account { max-width: 480px; margin: 0 auto; padding: 24px 24px calc(32px + env(safe-area-inset-bottom)); }
+.back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; color: var(--ink);
+  font-weight: 700; text-decoration: none; }
+.back:hover { text-decoration: underline; }
+h1 { margin: 0 0 20px; font-size: 2rem; line-height: 1.1; letter-spacing: -0.02em; }
+h2 { margin: 28px 0 14px; font-size: 1.2rem; }
 
-.who { display: grid; gap: 10px; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px;
-  background: #fff; }
+.who { display: grid; gap: 10px; margin: 0; padding: 16px 20px; border: 2px solid var(--line); border-radius: var(--radius-card);
+  background: var(--white); }
 .who div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
-dt { color: var(--quiet); font-size: 0.9rem; }
-dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+dt { color: var(--muted); font-size: 0.9rem; }
+dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 
 form { display: flex; flex-direction: column; }
-label { margin-bottom: 6px; font-weight: 600; font-size: 0.95rem; }
-input { min-height: 48px; margin-bottom: 16px; padding: 10px 14px; border: 1px solid var(--line-input);
-  border-radius: 10px; background: #fff; color: var(--ink); font: 16px var(--sans); }
-.hint { margin: -10px 0 16px; color: var(--quiet); font-size: 0.9rem; }
-.error, .done { margin: 0 0 16px; padding: 12px 16px; border-radius: 10px; font-weight: 500; }
-.error { background: var(--sand); color: var(--sold-out); }
-.done { background: var(--nile-wash); color: var(--nile); }
-button { min-height: 52px; border: 0; border-radius: 999px; background: var(--nile); color: #fff; font: inherit;
-  font-weight: 600; cursor: pointer; }
+label { margin-bottom: 6px; font-weight: 700; font-size: 0.9rem; }
+input { min-height: 54px; margin-bottom: 16px; padding: 0 16px; border: 2px solid var(--line2); border-radius: 16px;
+  background: var(--white); color: var(--ink); font: inherit; }
+input:focus-visible { border-color: var(--ink); }
+.hint { margin: -10px 0 16px; color: var(--muted); font-size: 0.9rem; }
+.error, .done { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; font-weight: 600; }
+.error { background: var(--bad-bg); color: var(--bad-fg); }
+.done { background: var(--ok-bg); color: var(--ok-fg); }
+button { min-height: 60px; border-radius: 999px; }
 button:disabled { opacity: 0.7; cursor: wait; }

@@ -94,7 +94,7 @@ type State = { kind: 'loading' } | { kind: 'ready'; data: TableMenu; item: MenuI
     .sold .ico { width: 90px; height: 90px; opacity: 0.55; }
     .stamp { position: absolute; padding: 6px 14px; border-radius: 6px; background: var(--ink); color: var(--mustard); font-weight: 800;
       transform: rotate(-8deg); white-space: nowrap; }
-    .dim { color: #7a5410; margin-top: 12px; }
+    .dim { color: var(--warn-fg); margin-top: 12px; }
     .try { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0; padding: 12px 16px;
       border-radius: 18px; background: var(--mustard-light); color: var(--ink); text-decoration: none; }
     .try > span:first-child { display: flex; flex-direction: column; font-size: 0.78rem; } .try b { font-size: 0.95rem; }
