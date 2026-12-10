@@ -1,11 +1,7 @@
-<header>
-  <h1>{{ auth.restaurantName() ?? 'Waiter' }}</h1>
+<div class="bar">
+  <h1>Ready to serve</h1>
   <app-live-badge [state]="live()?.state() ?? 'connecting'" />
-  <div class="actions">
-    <a class="account" routerLink="/account">Account</a>
-    <button type="button" class="logout" [disabled]="leaving()" (click)="logout()">Logout</button>
-  </div>
-</header>
+</div>
 
 <div class="alerts" aria-live="polite">
   @if (offline()) {
@@ -16,8 +12,8 @@
   }
 </div>
 
-<main>
-  @if (orders()) {
+@if (orders()) {
+  <div class="groups">
     @for (table of tables(); track table.number) {
       <section>
         <h2 class="table" [class.named]="!isTableNumber(table.number)">{{ isTableNumber(table.number) ? 'Table ' : '' }}<b>{{ table.number }}</b></h2>
@@ -26,27 +22,41 @@
             <li>
               <p class="meta">
                 <span class="code">{{ order.shortCode }}</span>
-                <span>Ready {{ minutes(order) }} min ago</span>
+                <ui-badge status="ready">Ready {{ minutes(order) }} min ago</ui-badge>
               </p>
               <ul class="items">
                 @for (item of order.items; track $index) {
-                  <li><b>{{ item.qty }} ×</b> {{ item.name }}</li>
+                  <li><b>{{ item.qty }}×</b> {{ item.name }}</li>
                 }
               </ul>
               @if (order.note) {
                 <p class="note">Note: {{ order.note }}</p>
               }
-              <button type="button" class="act" [disabled]="saving().has(order._id)" (click)="serve(order)">
-                {{ saving().has(order._id) ? 'Saving…' : 'Served' }}
+              <button type="button" ui-button class="act" [disabled]="saving().has(order._id)" (click)="serve(order)">
+                {{ saving().has(order._id) ? 'Saving…' : 'Mark served' }}
               </button>
             </li>
           }
         </ul>
       </section>
     } @empty {
-      <p class="empty">Nothing to serve. Ready orders appear here.</p>
+      <ui-empty-state class="none" title="Nothing to serve" text="Nothing to serve. Ready orders appear here." />
     }
-  } @else if (!offline()) {
-    <p class="empty">Loading orders…</p>
+  </div>
+
+  @if (recent().length) {
+    <h2 class="recent-title">Recently served</h2>
+    <ul class="recent">
+      @for (order of recent(); track order._id) {
+        <li>
+          <span class="where">{{ isTableNumber(order.tableNumber) ? 'Table ' + order.tableNumber : order.tableNumber }}</span>
+          <span class="code">{{ order.shortCode }}</span>
+          <span class="what">{{ order.items.length }} {{ order.items.length === 1 ? 'item' : 'items' }}</span>
+          <ui-badge status="served">Served {{ servedMinutes(order) }} min ago</ui-badge>
+        </li>
+      }
+    </ul>
   }
-</main>
+} @else if (!offline()) {
+  <p class="empty">Loading orders…</p>
+}

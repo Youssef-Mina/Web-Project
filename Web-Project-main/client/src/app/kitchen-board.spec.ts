@@ -72,13 +72,23 @@ describe('KitchenBoard', () => {
     const fetchSpy = server();
     orders = [order('3', 'paid', 2), order('2', 'preparing', 9), order('1', 'paid', 6)];
     await render();
-    expect(fetchSpy.mock.calls[0][0]).toBe('/api/staff/orders?status=paid,preparing');
+    expect(fetchSpy.mock.calls[0][0]).toBe('/api/staff/orders?status=paid,preparing,ready');
     expect(tables(0)).toEqual(['1', '3']);
     expect(tables(1)).toEqual(['2']);
     const text = columns()[0].textContent!.replace(/\s+/g, ' ');
-    for (const part of ['New · paid', 'A1K2', '2 × Om Ali', 'no nuts', '6 min']) {
+    for (const part of ['New', 'A1K2', '2× Om Ali', 'no nuts', '6 min']) {
       expect(text).toContain(part);
     }
+  });
+
+  it('shows ready tickets in a third column and marks late ones', async () => {
+    server();
+    orders = [order('1', 'ready', 4), order('2', 'preparing', 20)];
+    await render();
+    expect(tables(2)).toEqual(['1']);
+    expect(columns()[2].textContent).toContain('Waiting for waiter');
+    expect(columns()[1].textContent).toContain('Late');
+    expect(columns()[2].textContent).not.toContain('Late');
   });
 
   it('without a live connection, polls every 30 seconds and stops when the page is left', async () => {
