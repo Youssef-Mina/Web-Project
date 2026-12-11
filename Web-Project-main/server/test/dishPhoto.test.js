@@ -3,7 +3,7 @@ const { test, before, after, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 
@@ -22,7 +22,7 @@ const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a
 const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64)]);
 const WEBP = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WEBP"), Buffer.alloc(32)]);
 
-let mongo, nile, grill, manager, kitchen, item, grillItem;
+let nile, grill, manager, kitchen, item, grillItem;
 let uploads, destroyed, counter;
 const real = { isConfigured: cloudinary.isConfigured, upload: cloudinary.upload, destroy: cloudinary.destroy };
 
@@ -40,8 +40,7 @@ async function makeUser(email, role, restaurantId) {
 }
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   nile = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
   grill = await Restaurant.create({ name: "Cairo Grill", slug: "cairo-grill" });
   const cat = await Category.create({ restaurantId: nile._id, name: "Drinks" });
@@ -71,8 +70,7 @@ beforeEach(async () => {
 
 after(async () => {
   Object.assign(cloudinary, real);
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 const photoUrl = (id = item._id) => `/api/v1/manager/menu-items/${id}/photo`;

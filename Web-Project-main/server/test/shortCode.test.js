@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 
@@ -16,7 +16,6 @@ const MenuItem = require("../src/models/MenuItem");
 const Order = require("../src/models/Order");
 
 const realNewShortCode = Order.newShortCode;
-let mongo;
 let nile, grill, nileTable, grillTable, tea;
 let n = 0;
 
@@ -46,8 +45,7 @@ function nextCodes(...codes) {
 }
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   await Order.init(); // unique indexes ready
 
   nile = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
@@ -63,8 +61,7 @@ afterEach(() => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("orderDay is the calendar day in Cairo, not UTC", () => {

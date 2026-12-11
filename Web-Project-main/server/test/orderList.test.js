@@ -3,7 +3,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 
@@ -17,7 +17,7 @@ const Order = require("../src/models/Order");
 const User = require("../src/models/User");
 
 const PASSWORD = "test-pass-123";
-let mongo, admin, manager, nile, grill;
+let admin, manager, nile, grill;
 const tables = new Map();
 const dishes = new Map();
 const ids = {};
@@ -77,8 +77,7 @@ const codes = (res) => res.body.items.map((o) => o.shortCode);
 const idSet = (res) => new Set(res.body.items.map((o) => o._id));
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
 
   nile = await makeRestaurant("Nile CafÃ©", "nile-cafe");
   grill = await makeRestaurant("Cairo Grill", "cairo-grill");
@@ -110,8 +109,7 @@ before(async () => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 // ---- access --------------------------------------------------------------------

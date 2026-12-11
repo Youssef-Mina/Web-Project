@@ -17,7 +17,7 @@
     "migrate:up": "node src/scripts/migrate.js up",
     "migrate:down": "node src/scripts/migrate.js down",
     "migrate:status": "node src/scripts/migrate.js status",
-    "test": "node --test test/"
+    "test": "node --test --test-global-setup=test/support/globalSetup.js \"test/*.test.js\""
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

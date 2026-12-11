@@ -2,7 +2,7 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 const { refuseReason, seedHistory, removeHistory } = require("../src/scripts/seedHistory");
 const analytics = require("../src/services/analytics");
@@ -13,11 +13,10 @@ const MenuItem = require("../src/models/MenuItem");
 const Order = require("../src/models/Order");
 
 const NOW = new Date("2026-03-15T10:00:00Z");
-let mongo, nile, closed, realOrderId, result;
+let nile, closed, realOrderId, result;
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   await Order.init(); // unique (restaurant, day, shortCode) index in place
 
   nile = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
@@ -40,8 +39,7 @@ before(async () => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("refuses production databases, except the demo one", () => {

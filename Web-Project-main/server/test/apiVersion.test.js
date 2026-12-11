@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 process.env.PAYMOB_PUBLIC_KEY = "egy_pk_test_fake";
@@ -21,14 +21,12 @@ const Category = require("../src/models/Category");
 const MenuItem = require("../src/models/MenuItem");
 const Order = require("../src/models/Order");
 
-let mongo;
 let restaurant;
 let table;
 let tea;
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   restaurant = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
   table = await Table.create({ restaurantId: restaurant._id, number: "7" });
   const drinks = await Category.create({ restaurantId: restaurant._id, name: "Drinks" });
@@ -36,8 +34,7 @@ before(async () => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("v1 health and the unversioned /api/health alias both answer 200 (no redirect)", async () => {
