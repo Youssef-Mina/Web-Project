@@ -3,7 +3,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 
@@ -13,7 +13,6 @@ const User = require("../src/models/User");
 
 const OLD = "old-password-1";
 const NEW = "new-password-2";
-let mongo;
 let nile;
 
 async function makeUser(email, role) {
@@ -33,15 +32,13 @@ const changePassword = (agent, body) => agent.put("/api/v1/auth/me/password").se
 const meWith = (cookie) => request(app).get("/api/v1/auth/me").set("Cookie", cookie);
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   await User.init();
   nile = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("without a session -> 401", async () => {

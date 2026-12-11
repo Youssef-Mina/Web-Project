@@ -3,7 +3,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 
@@ -12,7 +12,6 @@ const Restaurant = require("../src/models/Restaurant");
 const User = require("../src/models/User");
 
 const PASSWORD = "test-pass-123";
-let mongo;
 let nile, me, otherManager, grillWaiter;
 let manager;
 let n = 0;
@@ -49,8 +48,7 @@ function assertNoSecrets(user) {
 }
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   nile = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
   const grill = await Restaurant.create({ name: "Cairo Grill", slug: "cairo-grill" });
 
@@ -62,8 +60,7 @@ before(async () => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("create kitchen and waiter accounts; they can log in; no password hash returned", async () => {

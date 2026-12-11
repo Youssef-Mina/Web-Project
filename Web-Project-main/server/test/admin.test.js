@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 process.env.PAYMOB_PUBLIC_KEY = "egy_pk_test_fake";
@@ -22,7 +22,6 @@ const Payment = require("../src/models/Payment");
 const User = require("../src/models/User");
 
 const PASSWORD = "test-pass-123";
-let mongo;
 let admin, manager;
 let nile, nileTable, tea;
 let n = 0;
@@ -69,8 +68,7 @@ async function assertOrderingOpen(open) {
 }
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   await Promise.all([Restaurant.init(), Subscription.init(), User.init()]); // unique indexes ready
 
   nile = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
@@ -93,8 +91,7 @@ before(async () => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("manager -> 403 on every /api/v1/admin route; no cookie -> 401", async () => {

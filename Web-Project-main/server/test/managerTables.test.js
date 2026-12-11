@@ -3,7 +3,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 process.env.PUBLIC_BASE_URL = "http://guest.example.test/";
@@ -15,7 +15,6 @@ const Table = require("../src/models/Table");
 const User = require("../src/models/User");
 
 const PASSWORD = "test-pass-123";
-let mongo;
 let nile, grillTable;
 let manager;
 
@@ -46,8 +45,7 @@ const binary = (req) => req.buffer(true).parse((res, cb) => {
 });
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   nile = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
   const grill = await Restaurant.create({ name: "Cairo Grill", slug: "cairo-grill" });
   grillTable = await Table.create({ restaurantId: grill._id, number: "7" });
@@ -59,8 +57,7 @@ before(async () => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("create, list, rename, deactivate a table (body restaurantId ignored)", async () => {

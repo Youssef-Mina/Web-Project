@@ -2,7 +2,7 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 process.env.PAYMOB_HMAC_SECRET = "TEST_HMAC_SECRET_0123456789ABCDEF";
@@ -13,22 +13,19 @@ const Order = require("../src/models/Order");
 const Payment = require("../src/models/Payment");
 const { simulatePaid } = require("../src/scripts/simulatePaid");
 
-let mongo;
 let server;
 let baseUrl;
 let n = 0;
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   server = app.listen(0);
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
 
 after(async () => {
   server.close();
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 async function makeOrder(shortCode, { status = "pending_payment", started = true } = {}) {

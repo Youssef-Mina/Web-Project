@@ -5,32 +5,34 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { MongoClient, ObjectId } = require("mongodb");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { testMongoUri, uniqueDbName, stopOwnServer } = require("./support/db");
 
 const { migrate } = require("../src/scripts/migrate");
 const { migrationConfig, MIGRATIONS_DIR } = require("../src/config/migrations");
 
-const DB = "migration_test";
+const DB = uniqueDbName("migration_test");
 const FILES = fs.readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".js")).sort();
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-let mongo;
 let client;
 let db;
 let config;
 const ids = {};
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  config = migrationConfig(mongo.getUri(), DB);
-  client = await MongoClient.connect(mongo.getUri());
+  const uri = await testMongoUri();
+  config = migrationConfig(uri, DB);
+  client = await MongoClient.connect(uri);
   db = client.db(DB);
   await seedOldData();
 });
 
 after(async () => {
-  await client.close();
-  await mongo.stop();
+  if (client) {
+    await client.db(DB).dropDatabase();
+    await client.close();
+  }
+  await stopOwnServer();
 });
 
 // Data shaped like a database from before these fields and indexes existed

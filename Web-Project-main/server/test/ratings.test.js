@@ -4,7 +4,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 
@@ -16,7 +16,7 @@ const Rating = require("../src/models/Rating");
 const User = require("../src/models/User");
 
 const PASSWORD = "test-pass-123";
-let mongo, nile, grill, manager, grillManager, admin, n = 0;
+let nile, grill, manager, grillManager, admin, n = 0;
 const tables = new Map();
 
 const loginAs = async (email) => {
@@ -42,8 +42,7 @@ const rate = (order, body, token = order.trackingToken) =>
   request(app).post(`/api/v1/public/orders/${order._id}/rating`).send({ trackingToken: token, ...body });
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   await Rating.init();
   nile = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
   grill = await Restaurant.create({ name: "Cairo Grill", slug: "cairo-grill" });
@@ -57,8 +56,7 @@ before(async () => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("a guest rates a served order once: 201, then 409; the rating is stored for the order's restaurant", async () => {
