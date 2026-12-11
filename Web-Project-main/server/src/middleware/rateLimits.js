@@ -37,6 +37,13 @@ const payLimiter = limiter({
   key: (req) => String(req.params.id).slice(0, 64)
 });
 
+// POST /api/v1/public/orders/:id/rating: a guest rates once; a few tries are plenty.
+const ratingLimiter = limiter({
+  limit: 10,
+  message: TOO_MANY,
+  key: (req) => String(req.params.id).slice(0, 64)
+});
+
 // Paymob callback: only rejected calls (bad HMAC, bad body) count, so a flood of
 // forgeries is cut off but Paymob's real callbacks are never refused for volume.
 const callbackLimiter = limiter({ limit: 60, message: TOO_MANY, skipSuccessfulRequests: true });
@@ -44,4 +51,4 @@ const callbackLimiter = limiter({ limit: 60, message: TOO_MANY, skipSuccessfulRe
 // CSV exports (staff, after login): each one reads up to 10,000 orders, so they are limited per account.
 const exportLimiter = limiter({ limit: 30, message: TOO_MANY, key: (req) => String(req.user?._id ?? "") });
 
-module.exports = { guestWriteLimiter, orderLimiter, payLimiter, callbackLimiter, exportLimiter };
+module.exports = { guestWriteLimiter, orderLimiter, payLimiter, ratingLimiter, callbackLimiter, exportLimiter };

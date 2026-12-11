@@ -88,6 +88,14 @@ export interface AnalyticsSummary {
   changePercent: Record<SummaryField, number | null>;
 }
 
+export interface RestaurantRating {
+  restaurantId: string;
+  name: string;
+  /** One decimal. */
+  average: number;
+  count: number;
+}
+
 export interface DailySale {
   day: string;
   salesPiastres: number;
@@ -195,6 +203,11 @@ export class AdminApi {
   /** Biggest first; restaurants without sales are left out. */
   salesByRestaurant(range: DayRange) {
     return this.get<RestaurantSales[]>(`/analytics/sales-by-restaurant?${days(range)}`, 'restaurants');
+  }
+
+  /** Average stars per restaurant for ratings given in the range, best first. */
+  ratingsByRestaurant(range: DayRange) {
+    return this.get<RestaurantRating[]>(`/analytics/ratings?${days(range)}`, 'restaurants');
   }
 
   /** Orders placed in the range, every status listed. */

@@ -214,4 +214,36 @@
       }
     }
   </section>
+  <!-- Guest ratings by restaurant -->
+  <section class="card" aria-labelledby="dash-ratings">
+    <h2 id="dash-ratings">Guest ratings</h2>
+    @if (ratings(); as r) {
+      @if (r.state === 'loading') {
+        <p class="empty" role="status">Loading ratings…</p>
+      } @else if (r.state === 'error') {
+        <div class="load-error" role="alert">
+          <p class="alert">{{ r.message }}</p>
+          <button type="button" (click)="loadRatings()">Try again</button>
+        </div>
+      } @else if (!r.data.length) {
+        <p class="empty">No guest rated an order in {{ monthName() }}.</p>
+      } @else {
+        <table>
+          <caption class="hidden">Average rating by restaurant, {{ monthName() }}</caption>
+          <thead>
+            <tr><th scope="col">Restaurant</th><th scope="col" class="num">Average (of 5)</th><th scope="col" class="num">Ratings</th></tr>
+          </thead>
+          <tbody>
+            @for (row of r.data; track row.restaurantId) {
+              <tr>
+                <th scope="row">{{ row.name }}</th>
+                <td class="num">{{ row.average }}</td>
+                <td class="num">{{ row.count }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  </section>
 </div>

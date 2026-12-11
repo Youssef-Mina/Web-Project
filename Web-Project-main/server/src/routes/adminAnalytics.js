@@ -2,6 +2,7 @@
 // after its platform_admin check. All figures are across every restaurant.
 const express = require("express");
 const analytics = require("../services/analytics");
+const { averageByRestaurant } = require("../services/ratings");
 
 const router = express.Router();
 
@@ -36,6 +37,15 @@ router.get("/sales-by-restaurant", async (req, res, next) => {
 router.get("/orders-by-status", async (req, res, next) => {
   try {
     res.json(await analytics.ordersByStatus(analytics.parseDayRange(req.query)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /ratings?from&to -> { from, to, restaurants: [{ restaurantId, name, average, count }] }
+router.get("/ratings", async (req, res, next) => {
+  try {
+    res.json(await averageByRestaurant(analytics.parseDayRange(req.query)));
   } catch (err) {
     next(err);
   }

@@ -1,5 +1,5 @@
 // npm test — database migrations (server/migrations) on an in-memory MongoDB holding "old" data:
-// up applies all five, a second up changes nothing, status lists them, down undoes the last one,
+// up applies all of them, a second up changes nothing, status lists them, down undoes the last one,
 // and after up every index the models declare exists.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -87,10 +87,10 @@ test("before: every migration is PENDING", async () => {
   const { status } = await migrate("status", config);
   assert.deepEqual(status.map((s) => s.fileName), FILES);
   assert.ok(status.every((s) => s.appliedAt === "PENDING"));
-  assert.equal(FILES.length, 5);
+  assert.equal(FILES.length, 6);
 });
 
-test("up applies all five, oldest first", async () => {
+test("up applies all of them, oldest first", async () => {
   const result = await migrate("up", config);
   assert.equal(result.database, DB);
   assert.deepEqual(result.applied, FILES);
@@ -98,6 +98,9 @@ test("up applies all five, oldest first", async () => {
   // indexes
   assert.ok((await indexNames("orders")).includes("status_1_paidAt_1"));
   assert.ok((await indexNames("orders")).includes("restaurantId_1_day_1_shortCode_1"));
+  const ratingIndexes = await db.collection("ratings").indexes();
+  assert.equal(ratingIndexes.find((i) => i.name === "orderId_1").unique, true); // one rating per order
+  assert.ok(ratingIndexes.some((i) => i.name === "restaurantId_1_createdAt_-1"));
   assert.ok((await indexNames("payments")).includes("receivedAt_-1"));
   const subIndex = (await db.collection("subscriptions").indexes()).find((i) => i.name === "restaurantId_1");
   assert.equal(subIndex.unique, true);
@@ -154,7 +157,7 @@ test("down undoes the last migration only; up applies it again", async () => {
   const { reverted } = await migrate("down", config);
   assert.deepEqual(reverted, [FILES.at(-1)]);
   const { status } = await migrate("status", config);
-  assert.deepEqual(status.map((s) => s.appliedAt === "PENDING"), [false, false, false, false, true]);
+  assert.deepEqual(status.map((s) => s.appliedAt === "PENDING"), FILES.map((_, i) => i === FILES.length - 1));
 
   assert.deepEqual((await migrate("up", config)).applied, [FILES.at(-1)]);
 });
@@ -184,7 +187,8 @@ test("after up, every index the Mongoose models declare exists (add a migration 
     users: require("../src/models/User"),
     orders: require("../src/models/Order"),
     payments: require("../src/models/Payment"),
-    subscriptions: require("../src/models/Subscription")
+    subscriptions: require("../src/models/Subscription"),
+    ratings: require("../src/models/Rating")
   };
   for (const [collection, Model] of Object.entries(models)) {
     assert.equal(Model.collection.collectionName, collection);

@@ -87,6 +87,17 @@ export class ManagerOverviewPage implements OnInit {
     this.loading.set(false);
   }
 
+  /** "4.5 average · 6 ratings today", or a note when nobody has rated yet today. */
+  protected readonly ratingText = computed(() => {
+    const r = this.stats()?.ratings;
+    if (!r || r.averageToday === null) return 'No ratings today';
+    return `${r.averageToday} average · ${r.countToday} ${r.countToday === 1 ? 'rating' : 'ratings'} today`;
+  });
+
+  protected starsText(stars: number): string {
+    return '★'.repeat(stars) + '☆'.repeat(5 - stars);
+  }
+
   protected at(iso: string): string {
     return time.format(new Date(iso));
   }

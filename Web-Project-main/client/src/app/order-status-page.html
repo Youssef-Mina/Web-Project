@@ -104,8 +104,36 @@
       </div>
 
       @if (o.status === 'served') {
-        <!-- Space kept for the rating stars. -->
-        <div class="rating-slot"></div>
+        <section class="rating" aria-labelledby="rate-title">
+          @if (rated(); as stars) {
+            <p id="rate-title" class="rate-title">Thanks for rating!</p>
+            <div class="stars" role="img" [attr.aria-label]="stars + ' out of 5 stars'">
+              @for (n of starNumbers; track n) {
+                <span class="star" [class.on]="n <= stars" aria-hidden="true">&#9733;</span>
+              }
+            </div>
+          } @else {
+            <p id="rate-title" class="rate-title">How was everything? <span>(optional)</span></p>
+            <div class="stars" role="group" aria-label="Your rating">
+              @for (n of starNumbers; track n) {
+                <button type="button" class="star" [class.on]="n <= picked()" [attr.aria-pressed]="n === picked()"
+                  [attr.aria-label]="n + (n === 1 ? ' star' : ' stars')" (click)="picked.set(n)">&#9733;</button>
+              }
+            </div>
+            @if (picked() > 0) {
+              <label class="visually-hidden" for="rate-comment">Comment (optional)</label>
+              <textarea id="rate-comment" rows="3" [attr.maxlength]="maxComment" placeholder="Anything to add? (optional)"
+                [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
+              <small class="count">{{ comment().length }}/{{ maxComment }}</small>
+              @if (ratingError()) {
+                <p class="rate-error" role="alert">{{ ratingError() }}</p>
+              }
+              <button type="button" class="solid rate-send" [disabled]="sendingRating()" (click)="sendRating()">
+                {{ sendingRating() ? 'Sending…' : 'Send rating' }}
+              </button>
+            }
+          }
+        </section>
       }
 
       <div class="spacer"></div>

@@ -91,6 +91,9 @@ beforeEach(() => {
         restaurants: empty ? [] : [{ ...row, salesPiastres: 1_250_000, averageOrderPiastres: 25_000 }],
       });
     }
+    if (path.endsWith('/analytics/ratings')) {
+      return json({ restaurants: empty ? [] : [{ restaurantId: 'r1', name: 'Nile Café', average: 4.5, count: 12 }] });
+    }
     if (path.endsWith('/orders-by-status')) {
       return json({
         statuses: [
@@ -168,6 +171,15 @@ describe('admin dashboard', () => {
     await settle();
     expect(root().querySelector('[role="alert"]')).toBeNull();
     expect(text()).toContain('Best day');
+  });
+
+  it('shows the average rating per restaurant', async () => {
+    await open();
+    expect(text()).toContain('Guest ratings');
+    const row = [...root().querySelectorAll('#dash-ratings ~ table tbody tr')].map((tr) =>
+      [...tr.children].map((c) => c.textContent?.trim()),
+    );
+    expect(row).toEqual([['Nile Café', '4.5', '12']]);
   });
 
   it('loads the picked month', async () => {
