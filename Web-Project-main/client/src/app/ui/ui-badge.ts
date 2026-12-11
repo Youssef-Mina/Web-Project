@@ -2,7 +2,7 @@ import { Component, computed, input } from '@angular/core';
 
 export type BadgeTone = 'ok' | 'warn' | 'bad' | 'new' | 'done';
 
-/** Order/payment status → tone, per the design: Paid/Ready/Live green; Preparing/Past due amber; Late/Failed red; New mustard; Served/Paused grey. */
+/** Order/payment status → tone, per the design: Paid/Ready/Live green; Preparing/Past due amber; Late/Failed red; New mustard; Served grey. */
 export function badgeTone(status: string): BadgeTone {
   const s = status.toLowerCase().replace(/[\s_-]+/g, '');
   if (['paid', 'ready', 'live', 'active'].includes(s)) return 'ok';

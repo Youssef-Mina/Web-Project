@@ -5,7 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { AdminPayment, AdminRestaurant, AdminSubscription, AdminUser, Plan } from './admin-api';
 import { AdminRefundsPage } from './admin-refunds-page';
 import { AdminShell } from './admin-shell';
-import { AdminRestaurantsPage } from './admin-restaurants-page';
+import { AdminRestaurantsPage, FILTERS, shownStatus } from './admin-restaurants-page';
 import { AdminSubscriptionsPage, toPiastres } from './admin-subscriptions-page';
 import { AuthService } from './auth.service';
 
@@ -169,6 +169,23 @@ async function submit(selector: string) {
   find<HTMLFormElement>(selector).dispatchEvent(new Event('submit', { cancelable: true }));
   await settle();
 }
+
+describe('restaurant status', () => {
+  const withSub = (status: AdminRestaurant['status'], sub: AdminSubscription['status']): AdminRestaurant => ({
+    ...restaurant,
+    status,
+    subscription: { ...subscription, status: sub },
+  });
+
+  it('is Suspended, Past due or Live, and never "Paused"', () => {
+    expect(shownStatus(withSub('active', 'suspended'))).toBe('Suspended');
+    expect(shownStatus(withSub('suspended', 'active'))).toBe('Suspended');
+    expect(shownStatus(withSub('active', 'past_due'))).toBe('Past due');
+    expect(shownStatus(withSub('active', 'active'))).toBe('Live');
+    expect(shownStatus({ ...restaurant, subscription: null })).toBe('Live');
+    expect(FILTERS).toEqual(['all', 'Live', 'Past due', 'Suspended']);
+  });
+});
 
 describe('admin restaurants', () => {
   beforeEach(() => open('/admin/restaurants'));

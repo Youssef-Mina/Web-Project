@@ -23,18 +23,17 @@ const byName = (a: AdminRestaurant, b: AdminRestaurant) => a.name.localeCompare(
 
 const EMPTY = { name: '', slug: '' };
 
-export type ShownStatus = 'Live' | 'Past due' | 'Paused' | 'Suspended';
+export type ShownStatus = 'Live' | 'Past due' | 'Suspended';
 type Filter = 'all' | ShownStatus;
-export const FILTERS: Filter[] = ['all', 'Live', 'Past due', 'Paused', 'Suspended'];
+export const FILTERS: Filter[] = ['all', 'Live', 'Past due', 'Suspended'];
 
-/** What the list shows: the platform's suspension first, then the subscription. */
+/** What the list shows: a suspended restaurant or subscription is Suspended, past due is Past due, otherwise Live. */
 export function shownStatus(r: AdminRestaurant): ShownStatus {
-  if (r.status === 'suspended') return 'Suspended';
-  if (r.subscription?.status === 'suspended') return 'Paused';
+  if (r.status === 'suspended' || r.subscription?.status === 'suspended') return 'Suspended';
   if (r.subscription?.status === 'past_due') return 'Past due';
   return 'Live';
 }
-const TONES: Record<ShownStatus, BadgeTone> = { Live: 'ok', 'Past due': 'warn', Paused: 'done', Suspended: 'bad' };
+const TONES: Record<ShownStatus, BadgeTone> = { Live: 'ok', 'Past due': 'warn', Suspended: 'bad' };
 
 @Component({
   selector: 'app-admin-restaurants-page',
@@ -76,7 +75,7 @@ export class AdminRestaurantsPage implements OnInit {
     r.subscription ? periodEndLabel(r.subscription.currentPeriodEnd) : '—';
 
   protected readonly counts = computed(() => {
-    const counts: Record<Filter, number> = { all: 0, Live: 0, 'Past due': 0, Paused: 0, Suspended: 0 };
+    const counts: Record<Filter, number> = { all: 0, Live: 0, 'Past due': 0, Suspended: 0 };
     for (const r of this.restaurants() ?? []) {
       counts.all++;
       counts[shownStatus(r)]++;
