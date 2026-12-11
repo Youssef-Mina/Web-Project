@@ -3,23 +3,73 @@
     <h1>Subscriptions</h1>
     <p class="sub">Plans and each restaurant’s subscription.</p>
   </div>
-  <button ui-button type="button" disabled title="Coming later">New plan</button>
+  <button ui-button type="button" (click)="newPlan()">+ New plan</button>
 </header>
+
+@if (planEditing(); as editing) {
+  <form id="plan-form" class="plan-form card" novalidate [attr.aria-label]="editing === 'new' ? 'New plan' : 'Edit plan'"
+    (submit)="savePlan($event)" (keydown.escape)="closePlan()">
+    <h2>{{ editing === 'new' ? 'New plan' : 'Edit plan' }}</h2>
+    <div>
+      <label for="plan-name">Name</label>
+      <input id="plan-name" autocomplete="off" [value]="planForm().name" (input)="setPlanField('name', $event)"
+        [attr.aria-invalid]="!!planErrors().name" [attr.aria-describedby]="planErrors().name ? 'plan-name-error' : null" />
+      @if (planErrors().name) { <p class="field-error" id="plan-name-error">{{ planErrors().name }}</p> }
+    </div>
+    <div>
+      <label for="plan-price">Price a month (EGP)</label>
+      <input id="plan-price" inputmode="decimal" autocomplete="off" [value]="planForm().price" (input)="setPlanField('price', $event)"
+        [attr.aria-invalid]="!!planErrors().price" [attr.aria-describedby]="planErrors().price ? 'plan-price-error' : null" />
+      @if (planErrors().price) { <p class="field-error" id="plan-price-error">{{ planErrors().price }}</p> }
+    </div>
+    <div>
+      <label for="plan-maxTables">Most tables</label>
+      <input id="plan-maxTables" inputmode="numeric" autocomplete="off" placeholder="Unlimited" [value]="planForm().maxTables"
+        (input)="setPlanField('maxTables', $event)" [attr.aria-invalid]="!!planErrors().maxTables"
+        [attr.aria-describedby]="planErrors().maxTables ? 'plan-maxTables-error' : null" />
+      @if (planErrors().maxTables) { <p class="field-error" id="plan-maxTables-error">{{ planErrors().maxTables }}</p> }
+    </div>
+    <div>
+      <label for="plan-maxManagers">Most manager accounts</label>
+      <input id="plan-maxManagers" inputmode="numeric" autocomplete="off" placeholder="Unlimited" [value]="planForm().maxManagers"
+        (input)="setPlanField('maxManagers', $event)" [attr.aria-invalid]="!!planErrors().maxManagers"
+        [attr.aria-describedby]="planErrors().maxManagers ? 'plan-maxManagers-error' : null" />
+      @if (planErrors().maxManagers) { <p class="field-error" id="plan-maxManagers-error">{{ planErrors().maxManagers }}</p> }
+    </div>
+    <div class="wide">
+      <label for="plan-features">What it includes (one line each, up to {{ maxFeatures }})</label>
+      <textarea id="plan-features" rows="4" [value]="planForm().features" (input)="setPlanField('features', $event)"
+        [attr.aria-invalid]="!!planErrors().features" [attr.aria-describedby]="planErrors().features ? 'plan-features-error' : null"></textarea>
+      @if (planErrors().features) { <p class="field-error" id="plan-features-error">{{ planErrors().features }}</p> }
+    </div>
+    <div class="actions">
+      <button type="submit" class="primary" [attr.aria-disabled]="changes.saving().has('plan')">Save plan</button>
+      <button type="button" (click)="closePlan()">Cancel</button>
+    </div>
+  </form>
+}
 
 <section class="plans" aria-labelledby="plans-heading">
   <h2 id="plans-heading" class="hidden">Plans</h2>
-  @for (plan of samplePlans; track plan.name) {
-    <article class="plan" [class.featured]="plan.featured" aria-disabled="true">
-      <h3>{{ plan.name }}</h3>
-      <p class="price"><strong>{{ plan.price }}</strong> EGP a month</p>
-      <p class="tables">{{ plan.tables }}</p>
+  @for (plan of plans(); track plan._id) {
+    <article class="plan" [class.featured]="plan._id === featuredId()">
+      <div class="plan-top">
+        <h3>{{ plan.name }}</h3>
+        <span class="count">{{ plan.restaurantCount }} {{ plan.restaurantCount === 1 ? 'restaurant' : 'restaurants' }}</span>
+      </div>
+      <p class="price"><strong>{{ priceText(plan.pricePiastresPerMonth) }}</strong> EGP a month</p>
+      <p class="tables">{{ tablesText(plan) }}</p>
       <ul>
-        @for (perk of plan.perks; track perk) { <li>{{ perk }}</li> }
+        <li>{{ managersText(plan) }}</li>
+        @for (perk of plan.features; track $index) { <li>{{ perk }}</li> }
       </ul>
-      <button ui-button type="button" disabled title="Plans come later">Edit plan</button>
+      <button ui-button type="button" [attr.aria-label]="'Edit plan ' + plan.name" (click)="editPlan(plan)">Edit plan</button>
     </article>
+  } @empty {
+    @if (plans() !== null) {
+      <p class="empty">No plans yet. Add one with New plan.</p>
+    }
   }
-  <p class="plans-note quiet">Plans come later. These are sample values, not what restaurants pay today.</p>
 </section>
 
 <div class="alerts" aria-live="polite">
@@ -75,9 +125,13 @@
                   (submit)="save($event, row, editButton)" (keydown.escape)="close(editButton)">
                   <div>
                     <label for="sub-plan">Plan</label>
-                    <input #planInput id="sub-plan" autocomplete="off" [value]="form().plan"
-                      (input)="setField('plan', $event)" [attr.aria-invalid]="!!errors().plan"
-                      [attr.aria-describedby]="errors().plan ? 'sub-plan-error' : null" />
+                    <select #planInput id="sub-plan" (change)="pickPlan($event)" [attr.aria-invalid]="!!errors().plan"
+                      [attr.aria-describedby]="errors().plan ? 'sub-plan-error' : null">
+                      @if (!form().plan) { <option value="" selected>No plan yet</option> }
+                      @for (plan of plans(); track plan._id) {
+                        <option [value]="plan._id" [selected]="form().plan === plan._id">{{ plan.name }}</option>
+                      }
+                    </select>
                     @if (errors().plan) {
                       <p class="field-error" id="sub-plan-error">{{ errors().plan }}</p>
                     }

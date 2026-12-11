@@ -39,7 +39,8 @@ function errorHandler(err, req, res, next) {
     return res.status(status).json({ error: status >= 500 ? "Server error" : "Bad request" });
   }
 
-  res.status(status).json({ error: err.message });
+  // A plan limit also says so in a machine-readable way, so a page can offer "change plan"
+  res.status(status).json({ error: err.message, ...(err.code === "PLAN_LIMIT" && { code: err.code }) });
 }
 
 module.exports = errorHandler;

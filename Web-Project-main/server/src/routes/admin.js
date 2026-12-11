@@ -8,6 +8,8 @@ const Subscription = require("../models/Subscription"); // also used by populate
 const User = require("../models/User");
 const Order = require("../models/Order"); // used by populate() below
 const Payment = require("../models/Payment");
+const Plan = require("../models/Plan");
+const { assertWithinPlan, overLimitMessage } = require("../services/planLimits");
 const { auth, requireRole } = require("../middleware/auth");
 const { InputError, cleanText, cleanBoolean } = require("../services/input");
 const { listOrders } = require("../services/orderList");
@@ -77,6 +79,7 @@ const SLUG_TAKEN = "That slug is already used by another restaurant";
 const subscriptionReply = (s) => s && ({
   _id: s._id,
   restaurantId: s.restaurantId,
+  planId: s.planId || null,
   plan: s.plan,
   pricePiastresPerMonth: s.pricePiastresPerMonth,
   status: s.status,
@@ -224,6 +227,8 @@ router.post("/restaurants/:id/managers", async (req, res, next) => {
     const restaurant = await findById(Restaurant, req.params.id);
     if (!restaurant) return res.status(404).json({ error: "Restaurant not found" });
 
+    await assertWithinPlan(restaurant._id, "managers"); // 409 when the plan's manager limit is reached
+
     const user = new User({ name, email, role: "manager", restaurantId: restaurant._id });
     user.password = password; // hashed in pre("save")
     await user.save();
@@ -262,6 +267,10 @@ router.patch("/users/:id", async (req, res, next) => {
     const user = await findById(User, req.params.id);
     if (!user || user.role === "platform_admin") return res.status(404).json({ error: "User not found" });
 
+    // Switching a manager back on must fit the plan too
+    if (changes.active === true && !user.active && user.role === "manager") {
+      await assertWithinPlan(user.restaurantId, "managers");
+    }
     if (changes.active !== undefined) user.active = changes.active;
     if (changes.password !== undefined) user.password = changes.password;
     await user.save();
@@ -391,24 +400,137 @@ router.get("/subscriptions", async (req, res, next) => {
   }
 });
 
-// PATCH /api/v1/admin/subscriptions/:id { plan?, pricePiastresPerMonth?, status?, currentPeriodEnd? }
+// PATCH /api/v1/admin/subscriptions/:id { planId?, pricePiastresPerMonth?, status?, currentPeriodEnd? }
+// Changing planId also copies the plan's name; the price becomes the plan's unless one is sent too.
+// A plan the restaurant already outgrows (more active tables or managers than it allows) is a 409.
 router.patch("/subscriptions/:id", async (req, res, next) => {
   try {
     const body = req.body || {};
+    if (body.plan !== undefined) throw new InputError("Change the plan with planId; its name comes from the plan");
     const changes = {};
-    if (body.plan !== undefined) changes.plan = cleanText(body.plan, "plan", 40);
     if (body.pricePiastresPerMonth !== undefined) changes.pricePiastresPerMonth = cleanPrice(body.pricePiastresPerMonth);
     if (body.status !== undefined) changes.status = cleanChoice(body.status, "status", Subscription.STATUSES);
     if (body.currentPeriodEnd !== undefined) changes.currentPeriodEnd = cleanDate(body.currentPeriodEnd, "currentPeriodEnd");
-    requireChanges(changes, "plan, pricePiastresPerMonth, status, currentPeriodEnd");
+    requireChanges({ ...changes, ...(body.planId !== undefined && { planId: 1 }) }, "planId, pricePiastresPerMonth, status, currentPeriodEnd");
 
     const subscription = await findById(Subscription, req.params.id);
     if (!subscription) return res.status(404).json({ error: "Subscription not found" });
+
+    if (body.planId !== undefined) {
+      const plan = typeof body.planId === "string" ? await findById(Plan, body.planId) : null;
+      if (!plan) return res.status(404).json({ error: "Plan not found" });
+      if (String(subscription.planId) !== String(plan._id)) {
+        const problem = await overLimitMessage(subscription.restaurantId, plan);
+        if (problem) return res.status(409).json({ error: problem, code: "PLAN_LIMIT" });
+        subscription.planId = plan._id;
+        subscription.plan = plan.name;
+        if (changes.pricePiastresPerMonth === undefined) changes.pricePiastresPerMonth = plan.pricePiastresPerMonth;
+      }
+    }
 
     Object.assign(subscription, changes);
     await subscription.save();
     res.json({ subscription: subscriptionReply(subscription) });
   } catch (err) {
+    next(err);
+  }
+});
+
+// ---- plans ---------------------------------------------------------------------
+
+const MAX_TABLES_LIMIT = 1000;
+const MAX_MANAGERS_LIMIT = 100;
+
+// null = unlimited
+function cleanLimit(value, field, max) {
+  if (value === null) return null;
+  if (!Number.isInteger(value) || value < 1 || value > max) {
+    throw new InputError(`${field} must be a whole number from 1 to ${max}, or null for unlimited`);
+  }
+  return value;
+}
+
+function cleanFeatures(value) {
+  if (!Array.isArray(value) || value.length > 10) throw new InputError("features must be a list of at most 10 lines");
+  return value.map((line) => {
+    if (typeof line !== "string" || !line.trim() || line.trim().length > 80) {
+      throw new InputError("each feature must be text of 1 to 80 characters");
+    }
+    return line.trim();
+  });
+}
+
+function pickPlanFields(body) {
+  const fields = {};
+  if (body.name !== undefined) fields.name = cleanText(body.name, "name", 40);
+  if (body.pricePiastresPerMonth !== undefined) fields.pricePiastresPerMonth = cleanPrice(body.pricePiastresPerMonth);
+  if (body.maxTables !== undefined) fields.maxTables = cleanLimit(body.maxTables, "maxTables", MAX_TABLES_LIMIT);
+  if (body.maxManagers !== undefined) fields.maxManagers = cleanLimit(body.maxManagers, "maxManagers", MAX_MANAGERS_LIMIT);
+  if (body.features !== undefined) fields.features = cleanFeatures(body.features);
+  return fields;
+}
+
+const planReply = (p, restaurantCount) => ({
+  _id: p._id,
+  name: p.name,
+  pricePiastresPerMonth: p.pricePiastresPerMonth,
+  maxTables: p.maxTables ?? null,
+  maxManagers: p.maxManagers ?? null,
+  features: p.features,
+  restaurantCount,
+  createdAt: p.createdAt,
+  updatedAt: p.updatedAt
+});
+
+const planNameTaken = (err) => err.code === 11000 && err.keyPattern?.name;
+const PLAN_NAME_TAKEN = "A plan with that name already exists";
+
+// GET /api/v1/admin/plans -> { plans: [{ ..., restaurantCount }] } cheapest first
+router.get("/plans", async (req, res, next) => {
+  try {
+    const [plans, counts] = await Promise.all([
+      Plan.find().sort({ pricePiastresPerMonth: 1, name: 1 }),
+      Subscription.aggregate([{ $match: { planId: { $ne: null } } }, { $group: { _id: "$planId", n: { $sum: 1 } } }])
+    ]);
+    const byPlan = new Map(counts.map((c) => [String(c._id), c.n]));
+    res.json({ plans: plans.map((p) => planReply(p, byPlan.get(String(p._id)) ?? 0)) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/plans { name, pricePiastresPerMonth, maxTables?, maxManagers?, features? } -> 201 { plan }
+router.post("/plans", async (req, res, next) => {
+  try {
+    const fields = pickPlanFields(req.body || {});
+    if (fields.name === undefined) throw new InputError("name is required");
+    if (fields.pricePiastresPerMonth === undefined) throw new InputError("pricePiastresPerMonth is required");
+    const plan = await Plan.create(fields);
+    res.status(201).json({ plan: planReply(plan, 0) });
+  } catch (err) {
+    if (planNameTaken(err)) return res.status(409).json({ error: PLAN_NAME_TAKEN });
+    next(err);
+  }
+});
+
+// PATCH /api/v1/admin/plans/:id { name?, pricePiastresPerMonth?, maxTables?, maxManagers?, features? } -> { plan }
+// A new price applies to restaurants that move onto the plan from now on; what they pay today stays.
+// A rename updates the plan name shown on its subscriptions. Lower limits don't switch anything off:
+// they are checked the next time a restaurant adds a table or manager.
+router.patch("/plans/:id", async (req, res, next) => {
+  try {
+    const fields = pickPlanFields(req.body || {});
+    requireChanges(fields, "name, pricePiastresPerMonth, maxTables, maxManagers, features");
+
+    const plan = await findById(Plan, req.params.id);
+    if (!plan) return res.status(404).json({ error: "Plan not found" });
+    Object.assign(plan, fields);
+    await plan.save();
+    if (fields.name !== undefined) await Subscription.updateMany({ planId: plan._id }, { $set: { plan: plan.name } });
+    const restaurantCount = await Subscription.countDocuments({ planId: plan._id });
+    res.json({ plan: planReply(plan, restaurantCount) });
+  } catch (err) {
+    if (planNameTaken(err)) return res.status(409).json({ error: PLAN_NAME_TAKEN });
     next(err);
   }
 });

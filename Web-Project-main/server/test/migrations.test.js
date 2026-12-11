@@ -79,7 +79,8 @@ async function snapshot() {
     subscriptions: strip(await db.collection("subscriptions").find().sort({ _id: 1 }).toArray()),
     menuitems: strip(await db.collection("menuitems").find().sort({ _id: 1 }).toArray()),
     categories: strip(await db.collection("categories").find().sort({ _id: 1 }).toArray()),
-    orders: strip(await db.collection("orders").find().sort({ _id: 1 }).toArray())
+    orders: strip(await db.collection("orders").find().sort({ _id: 1 }).toArray()),
+    plans: strip(await db.collection("plans").find().sort({ _id: 1 }).toArray())
   };
 }
 
@@ -87,7 +88,7 @@ test("before: every migration is PENDING", async () => {
   const { status } = await migrate("status", config);
   assert.deepEqual(status.map((s) => s.fileName), FILES);
   assert.ok(status.every((s) => s.appliedAt === "PENDING"));
-  assert.equal(FILES.length, 6);
+  assert.equal(FILES.length, 7);
 });
 
 test("up applies all of them, oldest first", async () => {
@@ -110,14 +111,21 @@ test("up applies all of them, oldest first", async () => {
   assert.equal(subs.length, 2);
   const trial = subs.find((s) => String(s.restaurantId) === String(ids.withoutSub));
   assert.equal(trial.status, "trial");
-  assert.equal(trial.plan, "starter");
+  assert.equal(trial.plan, "Starter"); // the plans migration links every subscription to Starter
   assert.equal(trial.pricePiastresPerMonth, 0);
   const trialDays = (trial.currentPeriodEnd - trial.createdAt) / DAY_MS;
   assert.equal(trialDays, 14);
   const paid = subs.find((s) => String(s.restaurantId) === String(ids.withSub));
   assert.equal(paid.status, "active");
-  assert.equal(paid.plan, "pro");
+  assert.equal(paid.plan, "Starter");
+  assert.equal(paid.pricePiastresPerMonth, 50000, "what a restaurant pays today is not touched");
   assert.deepEqual(paid.currentPeriodEnd, ids.paidPeriodEnd);
+
+  // plans: the three sample plans exist once, every subscription is linked to Starter
+  const plans = await db.collection("plans").find().sort({ pricePiastresPerMonth: 1 }).toArray();
+  assert.deepEqual(plans.map((p) => [p.name, p.pricePiastresPerMonth, p.maxTables, p.maxManagers]),
+    [["Starter", 75000, 10, 1], ["Growth", 150000, 25, 5], ["Pro", 300000, null, null]]);
+  assert.ok(subs.every((s) => String(s.planId) === String(plans[0]._id)));
 
   // active default: missing -> true, false stays false
   assert.equal((await db.collection("menuitems").findOne({ _id: ids.oldDish })).active, true);
@@ -188,7 +196,8 @@ test("after up, every index the Mongoose models declare exists (add a migration 
     orders: require("../src/models/Order"),
     payments: require("../src/models/Payment"),
     subscriptions: require("../src/models/Subscription"),
-    ratings: require("../src/models/Rating")
+    ratings: require("../src/models/Rating"),
+    plans: require("../src/models/Plan")
   };
   for (const [collection, Model] of Object.entries(models)) {
     assert.equal(Model.collection.collectionName, collection);

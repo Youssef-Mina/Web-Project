@@ -16,6 +16,9 @@ export const SUBSCRIPTION_LABELS: Record<SubscriptionStatus, string> = {
 
 export interface Subscription {
   _id: string;
+  /** The plan it is on; null for an old subscription the plans migration has not linked yet. */
+  planId?: string | null;
+  /** The plan's name. */
   plan: string;
   pricePiastresPerMonth: number;
   status: SubscriptionStatus;
@@ -66,7 +69,20 @@ export interface AdminPayment {
   receivedAt: string;
 }
 
-export type SubscriptionChanges = Partial<Omit<Subscription, '_id'>>;
+export type SubscriptionChanges = Partial<Omit<Subscription, '_id' | 'plan' | 'planId'>> & { planId?: string };
+
+/** A subscription plan (server/src/models/Plan.js). null limits mean unlimited. */
+export interface Plan {
+  _id: string;
+  name: string;
+  pricePiastresPerMonth: number;
+  maxTables: number | null;
+  maxManagers: number | null;
+  features: string[];
+  restaurantCount: number;
+}
+
+export type PlanFields = Omit<Plan, '_id' | 'restaurantCount'>;
 
 // Analytics (server/src/routes/adminAnalytics.js). Money in piastres, days and months in Cairo time.
 export interface MonthFigures {
@@ -185,6 +201,18 @@ export class AdminApi {
 
   subscriptions() {
     return this.get<AdminSubscription[]>('/subscriptions', 'subscriptions');
+  }
+
+  plans() {
+    return this.get<Plan[]>('/plans', 'plans');
+  }
+
+  addPlan(fields: PlanFields) {
+    return this.save<Plan>('POST', '/plans', fields, 'plan');
+  }
+
+  updatePlan(id: string, fields: Partial<PlanFields>) {
+    return this.save<Plan>('PATCH', `/plans/${id}`, fields, 'plan');
   }
 
   updateSubscription(id: string, changes: SubscriptionChanges) {
