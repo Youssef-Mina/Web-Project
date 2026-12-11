@@ -27,6 +27,9 @@ export interface TrackedOrder {
   orderId: string;
   shortCode: string;
   status: OrderStatus;
+  restaurant: { name: string };
+  placedAt: string;
+  paidAt: string | null;
   table: { number: string };
   items: { name: string; qty: number; unitPricePiastres: number; lineTotalPiastres: number }[];
   totalPiastres: number;
