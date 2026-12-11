@@ -1,0 +1,23 @@
+/* Lists of things a manager changes in place: categories, tables, staff (Mustard design). */
+section { margin-top: 28px; }
+ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.alerts { position: sticky; top: 0; z-index: 1; }
+.alerts .alert, .alerts .done, .load-error { margin-bottom: 14px; }
+.load-error button { margin-top: 12px; }
+.done { padding: 12px 16px; border-radius: 14px; background: var(--ok-bg); color: var(--ok-fg); font-weight: 600; }
+.done a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ok-fg); }
+.empty { margin-top: 12px; padding: 24px 16px; border: 2px dashed var(--line2); border-radius: 16px;
+  color: var(--muted); text-align: center; }
+
+.rows > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 10px 0; }
+.rows > li + li { border-top: 1px solid var(--line); }
+.label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.row-name { font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { min-height: 40px; padding: 0 14px; }
+.tag { padding: 2px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-fg); font-size: 0.8rem;
+  font-weight: 600; white-space: nowrap; }
+.wide { flex: 1 0 100%; }
+.inline { display: flex; flex-wrap: wrap; gap: 8px; }
+.inline input { flex: 1 1 160px; width: auto; min-width: 0; }

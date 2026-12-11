@@ -1,0 +1,127 @@
+@if (notFound()) {
+  <main class="screen cream">
+    <div class="top"><span></span></div>
+    <p role="alert" class="msg">We couldn't find this order. Please ask staff.</p>
+  </main>
+} @else if (order(); as o) {
+  @if (o.status === 'payment_failed') {
+    <main class="screen cream failed-screen">
+      <div class="top">
+        <span>Payment</span>
+        <span>{{ label(o.table.number) }}</span>
+      </div>
+      <div class="x-disc" aria-hidden="true">&#10005;</div>
+      <div aria-live="polite">
+        <h1 class="big state failed">Payment didn't go through</h1>
+        <p class="lead">Your bank declined the card. No money was taken.</p>
+      </div>
+      <div class="saved">
+        <span>Your order is saved<small>{{ o.items.length }} {{ o.items.length === 1 ? 'item' : 'items' }}</small></span>
+        <b>{{ o.totalPiastres | egp }}</b>
+      </div>
+      @if (payError()) {
+        <p class="alert" role="alert">{{ payError() }}</p>
+      }
+      <div class="spacer"></div>
+      <button type="button" class="pay-again" [disabled]="paying()" (click)="payAgain()">
+        {{ paying() ? 'Opening payment…' : 'Try the card again' }}
+      </button>
+      @if (tableToken(); as qrToken) {
+        <a class="outline" [routerLink]="['/t', qrToken, 'menu']">Back to menu</a>
+      }
+    </main>
+  } @else {
+    <main
+      class="screen"
+      [class.dark]="o.status !== 'served'"
+      [class.mustard]="o.status === 'served'"
+    >
+      <div class="top">
+        <span>Order {{ o.shortCode }}</span>
+        <span class="right">
+          @if (live(); as feed) { <app-live-badge [state]="feed.state()" /> }
+          <span class="table-chip" [class.ink]="o.status === 'served'">{{ label(o.table.number) }}</span>
+        </span>
+      </div>
+
+      @if (offline()) {
+        <p class="alert" role="status">Connection lost. Trying again…</p>
+      }
+
+      <div class="spacer"></div>
+
+      <div aria-live="polite" class="status-block">
+        @if (o.status === 'pending_payment') {
+          <p class="kicker">Hold on…</p>
+          <p class="state"><span class="spinner" aria-hidden="true"></span> Checking your payment…</p>
+          @if (showPayNow()) {
+            <button type="button" class="pay-again" [disabled]="paying()" (click)="payAgain()">
+              {{ paying() ? 'Opening payment…' : 'Pay now' }}
+            </button>
+          }
+        } @else if (o.status === 'expired') {
+          <p class="state">This order expired. Please order again.</p>
+          @if (tableToken(); as qrToken) {
+            <a class="pay-again" [routerLink]="['/t', qrToken, 'menu']">Order again</a>
+          }
+        } @else if (o.status === 'refunded') {
+          <p class="state">This order was refunded.</p>
+        } @else if (o.status === 'served') {
+          <h1 class="word">Enjoy!</h1>
+          <p class="lead">Everything is at {{ label(o.table.number) }}. Hungry again? You can order more from the same table.</p>
+        } @else {
+          <p class="kicker">Payment received. Now:</p>
+          <h1 class="word">{{ statusWord(o.status) }}</h1>
+        }
+
+        @if (['paid', 'preparing', 'ready', 'served'].includes(o.status)) {
+          <ol class="steps" aria-label="Order progress">
+            @for (step of steps; track step.status; let i = $index) {
+              <li [class.done]="i <= stepIndex()" [attr.aria-current]="i === stepIndex() ? 'step' : null">
+                <span class="step-name visually-hidden">{{ step.label }}</span>
+                <span class="step-state visually-hidden">{{ stepState(i) }}</span>
+              </li>
+            }
+          </ol>
+        }
+      </div>
+
+      @if (payError()) {
+        <p class="alert" role="alert">{{ payError() }}</p>
+      }
+
+      <ul class="items" aria-label="Ordered items">
+        @for (item of o.items; track $index) {
+          <li>
+            <span>{{ item.qty }} × {{ item.name }}</span>
+            <span class="money">{{ item.lineTotalPiastres | egp }}</span>
+          </li>
+        }
+      </ul>
+      <div class="total">
+        <span>Total</span>
+        <span class="money">{{ o.totalPiastres | egp }}</span>
+      </div>
+
+      @if (o.status === 'served') {
+        <!-- Space kept for the rating stars. -->
+        <div class="rating-slot"></div>
+      }
+
+      <div class="spacer"></div>
+
+      <div class="actions">
+        @if (o.status === 'served' && tableToken(); as qrToken) {
+          <a class="solid" [routerLink]="['/t', qrToken, 'menu']">Order more</a>
+        }
+        @if (['paid', 'preparing', 'ready', 'served'].includes(o.status)) {
+          <a class="outline" [routerLink]="['/orders', id(), 'receipt']" [queryParams]="{ t: t() }">Receipt</a>
+        }
+      </div>
+    </main>
+  }
+} @else {
+  <main class="screen dark" aria-busy="true">
+    <p role="status" class="msg">{{ offline() ? 'Connection lost. Trying again…' : 'Loading your order…' }}</p>
+  </main>
+}
