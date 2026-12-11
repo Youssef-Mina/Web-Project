@@ -1,5 +1,7 @@
 # QR Restaurant Ordering SaaS
 
+[![CI](https://github.com/Youssef-Mina/Web-Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Youssef-Mina/Web-Project/actions/workflows/ci.yml)
+
 Guests scan a table QR code, order and pay by card in EGP, and the kitchen gets one paid ticket.
 Ordering works up to a `pending_payment` order; payment, the kitchen board and staff login come later.
 
@@ -61,7 +63,8 @@ then open `http://localhost:4200/t/<qrToken>`.
 
 ## Tests
 
-Run `npm test` in `server` and in `client`.
+Run `npm test` in `server` and in `client`. GitHub Actions (`.github/workflows/ci.yml` in the repo root)
+runs both and the client build on every push and pull request to `main`.
 
 ## Database migrations
 
