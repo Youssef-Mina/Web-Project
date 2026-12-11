@@ -12,10 +12,17 @@
         }
       </select>
     </div>
-    <button ui-button variant="ghost" class="outline" type="button" disabled title="Coming later">Export CSV</button>
+    <button ui-button variant="ghost" class="outline" type="button" [disabled]="exporting()" (click)="exportCsv()">
+      {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+    </button>
     <button ui-button type="button" disabled title="Coming later">Onboard a restaurant</button>
   </div>
 </header>
+<div aria-live="polite">
+  @if (exportMessage()) {
+    <p class="alert" role="status">{{ exportMessage() }}</p>
+  }
+</div>
 
 <!-- Summary tiles -->
 <section aria-labelledby="dash-summary">

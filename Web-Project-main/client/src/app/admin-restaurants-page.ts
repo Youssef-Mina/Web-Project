@@ -11,6 +11,8 @@ import {
 import { Title } from '@angular/platform-browser';
 import { AdminAccounts } from './admin-accounts';
 import { AdminApi, AdminRestaurant, SUBSCRIPTION_LABELS, periodEndLabel } from './admin-api';
+import { AuthService } from './auth.service';
+import { downloadCsv, exportParams } from './csv-download';
 import { SaveState } from './save-state';
 import { BadgeTone, UiBadge, UiButton, UiChip } from './ui';
 
@@ -43,6 +45,20 @@ const TONES: Record<ShownStatus, BadgeTone> = { Live: 'ok', 'Past due': 'warn', 
 export class AdminRestaurantsPage implements OnInit {
   private readonly api = inject(AdminApi);
   private readonly title = inject(Title);
+  private readonly auth = inject(AuthService);
+  protected readonly exporting = signal(false);
+  protected readonly exportMessage = signal('');
+
+  /** The restaurants the list shows: same status filter and search. */
+  protected async exportCsv(): Promise<void> {
+    this.exporting.set(true);
+    this.exportMessage.set('');
+    const status = this.filter();
+    const query = exportParams({ status: status === 'all' ? '' : status, q: this.search().trim() });
+    const result = await downloadCsv(this.auth, `/api/v1/admin/restaurants/export.csv${query}`, 'restaurants.csv');
+    if (!result.ok) this.exportMessage.set(result.message);
+    this.exporting.set(false);
+  }
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** null until loaded. */

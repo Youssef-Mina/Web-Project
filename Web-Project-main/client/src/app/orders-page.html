@@ -3,8 +3,15 @@
     <h1>Orders</h1>
     <p class="sub">Every order, newest first. Payments come from Paymob.</p>
   </div>
-  <button ui-button type="button" variant="ghost" disabled title="Coming soon">Export CSV</button>
+  <button ui-button type="button" variant="ghost" [disabled]="exporting()" (click)="exportCsv()">
+    {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+  </button>
 </header>
+<div aria-live="polite">
+  @if (exportMessage()) {
+    <p class="alert" role="status">{{ exportMessage() }}</p>
+  }
+</div>
 
 <ui-card class="panel">
   <form class="filters" role="search" aria-label="Filter orders" (submit)="$event.preventDefault()">
