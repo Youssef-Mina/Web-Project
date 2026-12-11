@@ -1,0 +1,22 @@
+:host { max-width: 640px; }
+.back { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 700; }
+h1 { margin-bottom: 20px; }
+.retry { margin-top: 12px; }
+.dish-form { display: grid; gap: 18px; }
+.price { max-width: 200px; font-variant-numeric: tabular-nums; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions .primary { flex: 1 1 200px; min-height: 52px; }
+.actions .button { min-height: 52px; }
+
+.photo-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.photo-preview, .photo-empty { width: 120px; height: 120px; border-radius: 18px; object-fit: cover;
+  background: var(--mustard-light); }
+.photo-empty { display: grid; place-items: center; color: var(--ink); font-weight: 600; font-size: 0.9rem; }
+.photo-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.file-button { position: relative; cursor: pointer; }
+.file-button.busy { opacity: 0.45; cursor: default; }
+/* The real input stays in the page (keyboard + screen readers) but the label is the button. */
+.file-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.file-button:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.hint { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
+.label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 8px; }

@@ -1,0 +1,11 @@
+:host { padding: 14px 0 6px; border-top: 1px dashed var(--line2); }
+h2 { font-size: 1.1rem; }
+h3 { margin: 6px 0 0; font-size: 1rem; }
+.alert, .done { margin-top: 12px; }
+.who { min-width: 0; overflow-wrap: anywhere; }
+.role { color: var(--ok-fg); font-size: 0.9rem; font-weight: 600; }
+.email { color: var(--muted); font-size: 0.95rem; }
+.show { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-weight: 500;
+  cursor: pointer; }
+.show input { width: 22px; min-height: 22px; height: 22px; margin: 0; accent-color: var(--ok-fg); }
+.add-manager { display: grid; gap: 14px; max-width: 480px; margin-top: 12px; }

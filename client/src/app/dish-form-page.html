@@ -1,0 +1,101 @@
+<a class="back" routerLink="/r/menu">← Back to menu</a>
+<h1>{{ dishId() ? 'Edit dish' : 'Add dish' }}</h1>
+
+@if (notFound()) {
+  <p class="alert" role="alert">That dish was not found.</p>
+} @else if (loadError()) {
+  <p class="alert" role="alert">{{ loadError() }}</p>
+  <button type="button" class="retry" (click)="load()">Try again</button>
+} @else if (categories(); as list) {
+  @if (!list.length) {
+    <p class="quiet">Every dish belongs to a category. Add a category on the menu page first.</p>
+  } @else {
+    <ui-card><form class="dish-form" novalidate (submit)="save($event)">
+      <div class="photo-field">
+        <span class="label" id="photo-label">Photo (optional)</span>
+        <div class="photo-row">
+          @if (preview(); as src) {
+            <img class="photo-preview" [src]="src" width="120" height="120" alt="Dish photo preview" />
+          } @else {
+            <div class="photo-empty" aria-hidden="true">No photo</div>
+          }
+          <div class="photo-actions">
+            <label class="button file-button" [class.busy]="photoBusy()">
+              {{ preview() ? 'Replace photo' : 'Add photo' }}
+              <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="photoBusy()"
+                aria-describedby="photo-hint" (change)="pick($event)" />
+            </label>
+            @if (preview()) {
+              <button type="button" [disabled]="photoBusy()" (click)="removePhoto()">Remove</button>
+            }
+          </div>
+        </div>
+        <p class="hint" id="photo-hint" role="status">
+          {{ photoBusy() ? 'Uploading…' : chosen() ? 'Will be uploaded when you save.' : 'JPG, PNG or WebP, up to 2 MB.' }}
+        </p>
+        @if (photoError()) {
+          <p class="field-error" role="alert">{{ photoError() }}</p>
+        }
+      </div>
+
+      <div>
+        <label for="dish-name">Name</label>
+        <input id="dish-name" autocomplete="off" [value]="name()" (input)="name.set(value($event))"
+          [attr.aria-invalid]="!!errors().name" [attr.aria-describedby]="errors().name ? 'name-error' : null" />
+        @if (errors().name) {
+          <p class="field-error" id="name-error">{{ errors().name }}</p>
+        }
+      </div>
+
+      <div>
+        <label for="dish-description">Description (optional)</label>
+        <textarea id="dish-description" rows="3" [value]="description()"
+          (input)="description.set(value($event))" [attr.aria-invalid]="!!errors().description"
+          [attr.aria-describedby]="errors().description ? 'description-error' : null"></textarea>
+        @if (errors().description) {
+          <p class="field-error" id="description-error">{{ errors().description }}</p>
+        }
+      </div>
+
+      <div>
+        <label for="dish-category">Category</label>
+        <select id="dish-category" (change)="categoryId.set(value($event))"
+          [attr.aria-invalid]="!!errors().category"
+          [attr.aria-describedby]="errors().category ? 'category-error' : null">
+          <option value="" [selected]="!categoryId()">Choose a category</option>
+          @for (category of list; track category._id) {
+            <option [value]="category._id" [selected]="category._id === categoryId()">
+              {{ category.name }}{{ category.active ? '' : ' (hidden)' }}
+            </option>
+          }
+        </select>
+        @if (errors().category) {
+          <p class="field-error" id="category-error">{{ errors().category }}</p>
+        }
+      </div>
+
+      <div>
+        <label for="dish-price">Price in EGP</label>
+        <input id="dish-price" class="price" inputmode="decimal" autocomplete="off" [value]="price()"
+          (input)="price.set(value($event))" [attr.aria-invalid]="!!errors().price"
+          [attr.aria-describedby]="errors().price ? 'price-error' : null" />
+        @if (errors().price) {
+          <p class="field-error" id="price-error">{{ errors().price }}</p>
+        }
+      </div>
+
+      @if (saveError()) {
+        <p class="alert" role="alert">{{ saveError() }}</p>
+      }
+
+      <div class="actions">
+        <button type="submit" class="primary" [disabled]="sending()">
+          {{ sending() ? 'Saving…' : dishId() ? 'Save changes' : 'Add dish' }}
+        </button>
+        <a class="button" routerLink="/r/menu">Cancel</a>
+      </div>
+    </form></ui-card>
+  }
+} @else {
+  <p class="quiet" role="status">Loading…</p>
+}

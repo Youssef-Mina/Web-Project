@@ -1,0 +1,35 @@
+.login { display: grid; grid-template-columns: 1fr 1fr; width: min(1100px, calc(100% - 32px)); min-height: 620px;
+  margin: 5vh auto; overflow: hidden; border-radius: 28px; background: var(--cream);
+  box-shadow: 0 12px 40px rgba(30, 27, 22, 0.14); }
+.brand { position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+  padding: 36px; background: var(--mustard); color: var(--ink); }
+.tag { margin: 0; font-weight: 700; }
+.disc { position: absolute; top: 60px; right: -90px; width: 240px; height: 240px; border-radius: 50%;
+  background: var(--mustard-light); }
+.disc svg { position: absolute; top: 50%; left: 40px; width: 72px; height: 72px; margin-top: -36px; }
+.name { margin: 0 0 12px; font-size: clamp(3rem, 7vw, 5rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; }
+.lede { max-width: 26ch; margin: 0 0 20px; font-size: 1.1rem; }
+.roles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.roles span { padding: 4px 12px; border-radius: 999px; background: var(--ink); color: var(--mustard);
+  font-size: 0.8rem; font-weight: 700; }
+.form-side { display: flex; align-items: center; padding: 36px; }
+form { display: flex; flex-direction: column; width: 100%; max-width: 400px; margin: 0 auto; }
+h1 { margin: 0 0 6px; font-size: 2.2rem; line-height: 1.1; letter-spacing: -0.02em; }
+.sub { margin: 0 0 22px; color: var(--muted); }
+label { margin-bottom: 6px; font-weight: 700; font-size: 0.9rem; }
+input { min-height: 54px; margin-bottom: 16px; padding: 0 16px; border: 2px solid var(--line2); border-radius: 16px;
+  background: var(--white); color: var(--ink); font: inherit; }
+input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-color: var(--ink); }
+.error { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: var(--bad-bg); color: var(--bad-fg);
+  font-weight: 600; }
+button { min-height: 60px; border-radius: 999px; }
+button:disabled { opacity: 0.7; cursor: wait; }
+.help { margin: 18px 0 0; color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 799px) {
+  .login { grid-template-columns: 1fr; min-height: 0; margin: 16px auto; }
+  .brand { min-height: 200px; padding: 24px; }
+  .name { font-size: 3rem; }
+  .lede, .roles { display: none; }
+  .form-side { padding: 28px 24px; }
+}
