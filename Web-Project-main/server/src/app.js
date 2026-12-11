@@ -20,6 +20,7 @@ const staffRoutes = require("./routes/staff");
 const adminRoutes = require("./routes/admin");
 const managerRoutes = require("./routes/manager");
 const paymentRoutes = require("./routes/payments");
+const { createDocsRouter, docsEnabled } = require("./routes/docs");
 
 // The built Angular guest app (cd client, then build). CLIENT_DIST lets tests point elsewhere.
 const CLIENT_DIR = process.env.CLIENT_DIST
@@ -72,6 +73,9 @@ v1.use("/auth", authRoutes);
 v1.use("/staff", staffRoutes);
 v1.use("/manager", managerRoutes);
 v1.use("/admin", adminRoutes);
+// Swagger UI + OpenAPI JSON: outside production, or in production only with DOCS_ENABLED=true
+// (Swagger UI works under the app's strict CSP, so the docs path needs no CSP exception.)
+if (docsEnabled()) v1.use("/docs", createDocsRouter());
 app.use("/api/v1", v1);
 // Unversioned alias for uptime monitors and Render's health check: kept, never redirected.
 app.use("/api/health", healthRoutes);

@@ -1,9 +1,70 @@
-# QR Restaurant Ordering SaaS
+# Qflip: QR restaurant ordering
 
 [![CI](https://github.com/Youssef-Mina/Web-Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Youssef-Mina/Web-Project/actions/workflows/ci.yml)
 
-Guests scan a table QR code, order and pay by card in EGP, and the kitchen gets one paid ticket.
-Ordering works up to a `pending_payment` order; payment, the kitchen board and staff login come later.
+Qflip lets guests in Egyptian restaurants and cafés scan the QR code on their table, order from the menu and pay
+by card in EGP, with no account and no app to install. Only after the server has verified the payment with Paymob
+does the kitchen get **one** ticket, with the table number. The kitchen marks it Preparing and Ready, the waiter
+marks it Served, and the guest follows the status live on their phone. Each restaurant's staff see only their own
+restaurant; a platform admin runs all restaurants, their subscriptions and refunds.
+
+## Live demo
+
+- **Address:** LIVE_URL
+- **Test logins:** TEST_LOGINS
+- **Guest:** open a table's QR code (`npm run qr` makes printable ones) or the `/t/<qrToken>` address it holds.
+
+> TODO: fill in `LIVE_URL` and `TEST_LOGINS` before sharing. Do not put real passwords in a public repository.
+
+### Paying in the demo (Paymob test mode)
+
+The demo uses Paymob **test** keys, so no real money moves. At Paymob's checkout use a test card from
+[docs/paymob.md](docs/paymob.md), for example Mastercard `5123456789012346`, name `Test Account`, expiry `01/39`,
+CVV `123`. Paymob publishes no "declined" test card, so a failed payment cannot be shown on demand
+(see [docs/acceptance.md](docs/acceptance.md) for the real decline that was recorded). Never enter a real card.
+
+## Features by role
+
+| Role | What they can do |
+| --- | --- |
+| **Guest** (no login) | Scan the table QR code. Browse the menu with photos; sold-out dishes show greyed. Build a cart, add a note, place the order. Pay by card through Paymob. Follow the order live (paid, preparing, ready, served) and open a receipt. Rate a served order, 1 to 5 stars with an optional comment. |
+| **Kitchen** | Live board of paid orders (one ticket per order, with the table number). Mark Preparing, then Ready. |
+| **Waiter** | Live board of ready orders. Mark Served. |
+| **Manager** | Overview: today's sales, orders per hour, last 7 days against the week before, today's ratings. Menu: categories, dishes, prices, sold-out switch, dish photos. Orders list with filters and CSV export. Tables: add, switch off, print QR codes, replace a QR token. Staff: create and manage kitchen and waiter accounts. Change own password. |
+| **Platform admin** | Dashboard (sales, orders by status, ratings). Orders across all restaurants (CSV export). Restaurants: create, rename, suspend, create a manager, reset or switch off accounts. Subscriptions and plans (table and manager limits). Refunds: payments that Paymob took but that could not pay their order. |
+
+Every role except the guest logs in at `/login`. Rules that hold everywhere: money is whole piastres, the server
+prices every order from the database, and a restaurant's staff can never read another restaurant's records.
+
+## Tech stack
+
+| Part | Technology |
+| --- | --- |
+| Front end | Angular 22 (standalone components, signals), TypeScript, plain CSS, Vitest + jsdom for tests |
+| Back end | Node.js 26, Express 4, Mongoose 8 (JavaScript, CommonJS), `node:test` + supertest + `mongodb-memory-server` for tests |
+| Database | MongoDB Atlas, migrations with migrate-mongo |
+| Live updates | Socket.IO (same server and port) |
+| Payments | Paymob (Egypt), card checkout, HMAC-verified callback |
+| Images | Cloudinary (optional dish photos) |
+| Security | Helmet CSP, httpOnly JWT cookie, bcrypt, rate limits, Origin check on writes |
+| Jobs | node-cron (expire unpaid orders hourly, subscriptions nightly) |
+| API docs | OpenAPI 3 via swagger-jsdoc + swagger-ui-express |
+| CI / hosting | GitHub Actions; Render (`render.yaml`) |
+
+## Documentation
+
+- [Architecture](docs/architecture.md): system diagram and the payment flow (sequence diagram)
+- [Data model / ERD](docs/erd.md): every Mongoose model, relations and indexes
+- **API reference (Swagger UI):** `/api/v1/docs` on a running server, for example `http://localhost:3000/api/v1/docs`;
+  the raw OpenAPI JSON is at `/api/v1/docs/openapi.json`. It is on in development and off in production unless
+  `DOCS_ENABLED=true`. The source is in `server/src/docs/`, and a test fails if a route is added without documenting it.
+- [Paymob integration](docs/paymob.md), [demo day](docs/demo-day.md), [acceptance record](docs/acceptance.md)
+- [CLAUDE.md](CLAUDE.md): project rules
+
+## Team
+
+- Youssef Mina
+- Tawfik Hegazy
 
 ## Layout
 
@@ -26,6 +87,7 @@ Web-Project-main/
       models/               Restaurant, Table, Category, MenuItem, Order
       routes/               health, public (guest) routes
       services/             pricing.js
+      docs/                 OpenAPI source for Swagger UI (swagger-jsdoc)
       scripts/              seed.js, makeQr.js
     migrations/             database migrations (npm run migrate:up / down / status)
     public/                 landing page at /
@@ -61,9 +123,60 @@ Web-Project-main/
 While changing the Angular app, keep the server running and run `npm start` in `Web-Project-main\client`,
 then open `http://localhost:4200/t/<qrToken>`.
 
+## Environment variables
+
+Set in `server/.env` (git-ignored; copy `server/.env.example`). **Names only here; never commit or paste values.**
+
+| Name | Needed | What for |
+| --- | --- | --- |
+| `MONGO_URI` | required | MongoDB Atlas connection string |
+| `JWT_SECRET` | required | signs staff session cookies (at least 32 characters) |
+| `PUBLIC_BASE_URL` | required | address inside the QR codes and Paymob return redirect |
+| `PUBLIC_API_URL` | required | public https address Paymob calls back |
+| `PAYMOB_SECRET_KEY` | required | Paymob secret key (server only) |
+| `PAYMOB_PUBLIC_KEY` | required | Paymob public key (in the checkout address) |
+| `PAYMOB_HMAC_SECRET` | required | verifies Paymob callbacks |
+| `PAYMOB_CARD_INTEGRATION_ID` | required | the Online Card integration (a number) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | optional, all three or none | dish photo uploads |
+| `PORT` | optional | default 3000 (Render sets it) |
+| `NODE_ENV` | optional | `production` turns on secure cookies and HSTS, requires https URLs, blocks `npm run seed` |
+| `TRUST_PROXY` | deploy | number of proxies in front of the API, so rate limits see each guest |
+| `JOBS_ENABLED` | optional | `false` turns the background jobs off on this instance |
+| `DOCS_ENABLED` | optional | `true` serves Swagger UI in production |
+| `ENV_FILE` | optional | scripts only: use another settings file, e.g. `.env.demo` |
+| `CLIENT_DIST` | optional | where the built Angular app is (tests point it elsewhere) |
+
+## npm scripts
+
+From the repo root:
+
+| Script | Does |
+| --- | --- |
+| `npm run build` | installs the client packages and builds the Angular app into `client/dist` |
+| `npm start` | starts the API, which also serves the built app |
+| `npm run demo`, `demo:url`, `demo:create-admin`, `demo:migrate`, `demo:repeat-callback` | the laptop demo (see "Demo from the laptop") |
+
+In `Web-Project-main/server`:
+
+| Script | Does |
+| --- | --- |
+| `npm run dev` / `npm start` | API with nodemon / plain |
+| `npm run seed` | two sample restaurants, each with Table 7 (refuses in production) |
+| `npm run qr` | QR images and `qr-codes/print.html` |
+| `npm run create-admin` | create the platform admin account |
+| `npm run seed-history` | about 60 days of made-up past orders for dashboards (`-- --remove` deletes them) |
+| `npm run job -- expire-orders` (or `subscriptions`) | run a background job by hand |
+| `npm run migrate:status` / `migrate:up` / `migrate:down` | database migrations |
+| `npm run simulate-paid`, `backfill-subscriptions` | helper scripts (see their files) |
+| `npm test` | server tests |
+
+In `Web-Project-main/client`: `npm start` (dev server on port 4200, `/api` proxied to 3000), `npm run build`,
+`npm run watch`, `npm test`.
+
 ## Tests
 
-Run `npm test` in `server` and in `client`. GitHub Actions (`.github/workflows/ci.yml` in the repo root)
+Run `npm test` in `server` and in `client`. The server tests use an in-memory MongoDB, so they need no database or
+secrets. GitHub Actions (`.github/workflows/ci.yml` in the repo root)
 runs both and the client build on every push and pull request to `main`.
 
 ## Database migrations
@@ -158,6 +271,9 @@ deploy brings new migrations.
 public password, so change them). A free service sleeps when idle; open it a few minutes before a demo.
 
 ## API so far
+
+The full, always-current reference (every route, role, body and error) is the Swagger UI at `/api/v1/docs`.
+The tables below are a short summary.
 
 Every route is under **`/api/v1`**. A breaking change would go to `/api/v2` next to it.
 
