@@ -6,6 +6,7 @@ import {
   AdminRestaurant,
   AnalyticsSummary,
   DailySale,
+  RestaurantRating,
   RestaurantSales,
   StatusCount,
   SummaryField,
@@ -91,6 +92,7 @@ export class AdminDashboardPage implements OnInit {
   protected readonly daily = signal<Load<DailySale[]>>({ state: 'loading' });
   protected readonly restaurants = signal<Load<RestaurantSales[]>>({ state: 'loading' });
   protected readonly statuses = signal<Load<StatusCount[]>>({ state: 'loading' });
+  protected readonly ratings = signal<Load<RestaurantRating[]>>({ state: 'loading' });
   /** Every restaurant, for "Needs attention"; not tied to the month picker. */
   protected readonly allRestaurants = signal<Load<AdminRestaurant[]>>({ state: 'loading' });
 
@@ -200,6 +202,7 @@ export class AdminDashboardPage implements OnInit {
     this.loadDaily();
     this.loadRestaurants();
     this.loadStatuses();
+    this.loadRatings();
   }
 
   protected async loadAttention(): Promise<void> {
@@ -218,6 +221,10 @@ export class AdminDashboardPage implements OnInit {
 
   protected loadRestaurants(): void {
     this.load(this.restaurants, (month) => this.api.salesByRestaurant(monthDays(month, this.today)));
+  }
+
+  protected loadRatings(): void {
+    this.load(this.ratings, (month) => this.api.ratingsByRestaurant(monthDays(month, this.today)));
   }
 
   protected loadStatuses(): void {

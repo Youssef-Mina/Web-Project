@@ -24,7 +24,19 @@
 .items li, .total { display: flex; justify-content: space-between; gap: 12px; }
 .total { padding-top: 8px; border-top: 1px solid currentColor; font-weight: 800; }
 .money { font-variant-numeric: tabular-nums; }
-.rating-slot { min-height: 72px; }
+.rating { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.35); color: var(--ink); }
+.rate-title { margin: 0; font-size: 0.8rem; font-weight: 700; }
+.rate-title span { font-weight: 500; }
+.stars { display: flex; gap: 8px; }
+.star { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px;
+  background: var(--white); color: var(--ink); font-size: 1.3rem; line-height: 1; }
+button.star { cursor: pointer; touch-action: manipulation; }
+.star.on { background: var(--ink); color: var(--mustard); }
+.rating textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--white);
+  color: var(--ink); font: inherit; font-size: 0.9rem; resize: none; }
+.count { align-self: flex-end; font-size: 0.7rem; }
+.rate-error { margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--bad-fg); }
+.rate-send { min-height: 48px; }
 
 .actions { display: flex; gap: 10px; }
 .actions a { flex: 1; }

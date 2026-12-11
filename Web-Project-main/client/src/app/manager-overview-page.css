@@ -37,3 +37,6 @@ li + li { border-top: 1px solid var(--line); }
   border-radius: 16px; background: var(--bad-bg); color: var(--bad-fg); font-weight: 600; }
 
 @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+.ratings h2 { margin-bottom: 12px; }
+.rating-stars { flex: none; letter-spacing: 1px; font-size: 0.85rem; color: var(--ink); }
+.ratings .what strong { font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }

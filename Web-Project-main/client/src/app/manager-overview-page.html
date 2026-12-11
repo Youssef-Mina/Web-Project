@@ -41,6 +41,25 @@
       <app-line-chart [days]="days()" />
     </ui-card>
 
+    <ui-card class="ratings">
+      <div class="card-head">
+        <h2>Guest ratings</h2>
+        <span class="pill">{{ ratingText() }}</span>
+      </div>
+      @if (stats()?.ratings?.latest?.length) {
+        <ul>
+          @for (r of stats()!.ratings.latest; track $index) {
+            <li>
+              <span class="rating-stars" [attr.aria-label]="r.stars + ' out of 5 stars'">{{ starsText(r.stars) }}</span>
+              <span class="what"><strong>{{ r.comment }}</strong><small>{{ at(r.createdAt) }}</small></span>
+            </li>
+          }
+        </ul>
+      } @else if (!loading()) {
+        <p class="empty">No comments yet. Guests can rate an order after it is served.</p>
+      }
+    </ui-card>
+
     <ui-card class="recent">
       <div class="card-head">
         <h2>Recent orders</h2>

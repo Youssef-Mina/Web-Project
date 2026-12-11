@@ -226,4 +226,54 @@ describe('OrderStatusPage', () => {
     expect(JSON.parse(init!.body as string)).toEqual({ trackingToken: 'track' });
     expect(redirects).toEqual(['https://pay.example.test/x']);
   });
+  describe('rating', () => {
+    const stars = () => Array.from(root().querySelectorAll<HTMLButtonElement>('.rating button.star'));
+
+    it('shows no stars until the order is served', async () => {
+      server('ready');
+      await render();
+      expect(root().querySelector('.rating')).toBeNull();
+    });
+
+    it('lets the guest pick stars, add a comment and send once; then shows thanks', async () => {
+      const fetchSpy = server('served');
+      await render();
+      expect(text()).toContain('How was everything?');
+      expect(root().querySelector('textarea')).toBeNull(); // the comment box appears after a star is picked
+      stars()[3].click();
+      await wait(0);
+      const box = root().querySelector<HTMLTextAreaElement>('textarea')!;
+      expect(box.getAttribute('maxlength')).toBe('300');
+      box.value = '<b>Great</b> food';
+      box.dispatchEvent(new Event('input'));
+      fetchSpy.mockResolvedValueOnce(json({ rating: { stars: 4 } }, 201));
+      root().querySelector<HTMLButtonElement>('.rate-send')!.click();
+      await wait(0);
+      const [url, init] = fetchSpy.mock.calls.at(-1)!;
+      expect(url).toBe('/api/v1/public/orders/o1/rating');
+      expect(JSON.parse(init!.body as string)).toEqual({ trackingToken: 'track', stars: 4, comment: '<b>Great</b> food' });
+      expect(text()).toContain('Thanks for rating!');
+      expect(root().querySelector('.stars')!.getAttribute('aria-label')).toBe('4 out of 5 stars');
+      expect(stars().length).toBe(0); // no second try, no editing
+    });
+
+    it('shows an order that was already rated as thanks, without the form', async () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ ...order('served'), rating: { stars: 5 } }));
+      await render();
+      expect(text()).toContain('Thanks for rating!');
+      expect(root().querySelector('textarea')).toBeNull();
+    });
+
+    it('keeps the form and says what went wrong when sending fails', async () => {
+      const fetchSpy = server('served');
+      await render();
+      stars()[0].click();
+      await wait(0);
+      fetchSpy.mockResolvedValueOnce(json({ error: 'comment must be plain text of at most 300 characters' }, 400));
+      root().querySelector<HTMLButtonElement>('.rate-send')!.click();
+      await wait(0);
+      expect(root().querySelector('[role="alert"].rate-error')?.textContent).toContain('comment must be plain text');
+      expect(root().querySelector('.rate-send')).not.toBeNull();
+    });
+  });
 });
