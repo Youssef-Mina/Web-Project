@@ -172,6 +172,9 @@ router.post("/orders", guestWriteLimiter, orderLimiter, async (req, res, next) =
 });
 
 const ORDER_NOT_FOUND = "Order not found";
+const LINK_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+const LINK_LIFETIME_DAYS = 30;
+const LINK_EXPIRED = `This link expired after ${LINK_LIFETIME_DAYS} days`;
 // A guest may (re)start paying from these statuses. Never from paid or later.
 const PAYABLE = ["pending_payment", "payment_failed"];
 const EXPIRED_MESSAGE = "This order expired. Please order again.";
@@ -186,14 +189,21 @@ router.get("/orders/:id", async (req, res, next) => {
     if (typeof t !== "string" || !TOKEN_PATTERN.test(t) || !mongoose.isValidObjectId(id)) {
       return res.status(404).json({ error: ORDER_NOT_FOUND });
     }
-    const order = await Order.findOne({ _id: id, trackingToken: t });
+    const order = await Order.findOne({ _id: id, trackingToken: t }).populate("restaurantId", "name");
     if (!order) {
       return res.status(404).json({ error: ORDER_NOT_FOUND });
+    }
+    // The link (tracking token) stops working 30 days after the order was placed
+    if (Date.now() - order.createdAt.getTime() > LINK_LIFETIME_MS) {
+      return res.status(404).json({ error: LINK_EXPIRED });
     }
     res.json({
       orderId: order._id,
       shortCode: order.shortCode,
       status: order.status,
+      restaurant: { name: order.restaurantId ? order.restaurantId.name : "" },
+      placedAt: order.createdAt,
+      paidAt: order.paidAt || null,
       table: { number: order.tableNumber },
       items: order.items.map((line) => ({
         name: line.name,
