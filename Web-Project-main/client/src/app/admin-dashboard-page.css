@@ -51,3 +51,4 @@ tbody th { font-weight: 600; }
   .pair { grid-template-columns: 1fr 1fr; align-items: start; }
   .pair.wide-first { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 }
+.avg { display: inline-flex; align-items: center; gap: 8px; }

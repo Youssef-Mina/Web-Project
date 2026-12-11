@@ -76,7 +76,8 @@ export interface ManagerAnalytics {
   previous7DaysRevenuePiastres: number;
   /** One decimal; null when the 7 days before had no sales to compare with. */
   changePercent: number | null;
-  /** Today's guest ratings; latest = the newest comments (plain text: print it, never as HTML). */
+  /** Today's guest ratings; latest = today's 5 newest, comment "" when the guest left stars only
+   *  (plain text: print it, never as HTML). */
   ratings: {
     averageToday: number | null;
     countToday: number;

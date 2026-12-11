@@ -47,13 +47,20 @@
         <ul>
           @for (r of stats()!.ratings.latest; track $index) {
             <li>
-              <span class="rating-stars" [attr.aria-label]="r.stars + ' out of 5 stars'">{{ starsText(r.stars) }}</span>
-              <span class="what"><strong>{{ r.comment }}</strong><small>{{ at(r.createdAt) }}</small></span>
+              <ui-stars class="rating-stars" [value]="r.stars" />
+              <span class="what">
+                @if (r.comment) {
+                  <strong>{{ r.comment }}</strong>
+                } @else {
+                  <span class="no-comment">No comment</span>
+                }
+                <small>{{ at(r.createdAt) }}</small>
+              </span>
             </li>
           }
         </ul>
       } @else if (!loading()) {
-        <p class="empty">No comments yet. Guests can rate an order after it is served.</p>
+        <p class="empty">No ratings yet today. Guests can rate an order after it is served.</p>
       }
     </ui-card>
 

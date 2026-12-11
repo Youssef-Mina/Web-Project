@@ -29,7 +29,7 @@ import { EgpPipe, egpText } from './egp.pipe';
 import { LineChart } from './line-chart';
 import { Reply } from './manager-api';
 import { STATUS_LABELS } from './order-api';
-import { UiBadge, UiButton } from './ui';
+import { UiBadge, UiButton, UiStars } from './ui';
 
 /** One part of the page: each loads, fails and retries on its own. */
 type Load<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T };
@@ -56,7 +56,7 @@ const orders = (n: number) => `${countText(n)} ${n === 1 ? 'order' : 'orders'}`;
 
 @Component({
   selector: 'app-admin-dashboard-page',
-  imports: [BarList, EgpPipe, LineChart, RouterLink, UiBadge, UiButton],
+  imports: [BarList, EgpPipe, LineChart, RouterLink, UiBadge, UiButton, UiStars],
   templateUrl: './admin-dashboard-page.html',
   styleUrls: ['./manager-forms.css', './manager-list.css', './admin-common.css', './admin-dashboard-page.css'],
 })
