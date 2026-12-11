@@ -1,0 +1,37 @@
+<main class="account">
+  <a class="back" [routerLink]="home()">← Back</a>
+  <h1>My account</h1>
+
+  @if (auth.user(); as user) {
+    <dl class="who">
+      <div><dt>Name</dt><dd>{{ user.name }}</dd></div>
+      <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+      <div><dt>Role</dt><dd>{{ roleLabel() }}{{ auth.restaurantName() ? ' · ' + auth.restaurantName() : '' }}</dd></div>
+    </dl>
+  }
+
+  <h2>Change password</h2>
+  <form #form novalidate (submit)="submit($event, form)">
+    <label for="current">Current password</label>
+    <input id="current" name="current" type="password" autocomplete="current-password" required />
+
+    <label for="next">New password</label>
+    <input id="next" name="next" type="password" autocomplete="new-password" minlength="8" maxlength="72"
+      aria-describedby="next-hint" required />
+    <p id="next-hint" class="hint">8 to 72 characters.</p>
+
+    <label for="confirm">New password again</label>
+    <input id="confirm" name="confirm" type="password" autocomplete="new-password" required />
+
+    <div aria-live="polite">
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      @if (done()) {
+        <p class="done">Password changed. Any other device signed in to this account has been logged out.</p>
+      }
+    </div>
+
+    <button ui-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Change password' }}</button>
+  </form>
+</main>

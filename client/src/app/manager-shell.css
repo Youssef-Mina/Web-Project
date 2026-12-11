@@ -1,0 +1,42 @@
+/* Ink sidebar (a top bar on phones): venue, the pages, the signed-in person and Logout. */
+:host { display: block; min-height: 100vh; min-height: 100dvh; background: var(--cream); }
+.side { display: grid; grid-template: "brand who" "nav nav" / 1fr auto; align-items: center; gap: 8px 12px;
+  padding: 10px 12px; background: var(--ink); color: var(--cream); }
+.brand { grid-area: brand; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.avatar { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--mustard); color: var(--ink); font-weight: 800; text-transform: uppercase; }
+.avatar.small { width: 32px; height: 32px; background: var(--mustard-light); font-size: 0.9rem; }
+.venue { min-width: 0; margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--mustard); overflow-wrap: anywhere; }
+nav { grid-area: nav; display: flex; flex-wrap: wrap; gap: 4px; }
+a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; color: var(--cream);
+  font-weight: 600; text-decoration: none; }
+a:hover { background: rgba(255, 244, 218, 0.12); }
+a.current { background: var(--mustard); color: var(--ink); }
+a:focus-visible, .logout:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.who { grid-area: who; display: flex; align-items: center; gap: 10px; }
+.who-text { display: none; min-width: 0; line-height: 1.2; }
+.who-text strong { display: block; font-size: 0.9rem; overflow-wrap: anywhere; }
+.who-text small { color: var(--line2); text-transform: capitalize; }
+.logout { min-height: 44px; padding: 0 16px; border: 1px solid var(--line2);
+  border-radius: 999px; background: transparent; color: var(--cream); font: inherit; font-weight: 600; cursor: pointer; }
+.logout:disabled { opacity: 0.6; cursor: wait; }
+main { max-width: 1100px; padding: 20px 16px calc(32px + env(safe-area-inset-bottom)); margin: 0 auto; }
+.error { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: var(--bad-bg);
+  color: var(--bad-fg); font-weight: 600; }
+
+@media (min-width: 800px) {
+  :host { display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+  .side { position: sticky; top: 0; display: flex; flex-direction: column; align-items: stretch; gap: 20px;
+    height: 100vh; height: 100dvh; overflow-y: auto; padding: 22px 12px; }
+  .brand { padding: 0 6px; }
+  nav { flex-direction: column; }
+  .who { margin-top: auto; padding: 8px; border-radius: 16px; background: rgba(255, 244, 218, 0.08); flex-wrap: wrap; }
+  .who-text { display: block; flex: 1; }
+  .logout { width: 100%; min-height: 40px; }
+  main { width: 100%; padding: 32px 32px 48px; }
+}
+
+.badge { display: inline-block; min-width: 1.5em; margin-left: 6px; padding: 0 7px; border-radius: 999px;
+  background: var(--bad-bg); color: var(--bad-fg); font-size: 0.8rem; font-weight: 700; line-height: 1.5;
+  text-align: center; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

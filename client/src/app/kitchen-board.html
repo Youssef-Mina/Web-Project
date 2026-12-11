@@ -1,0 +1,76 @@
+<div class="bar">
+  <h1>Tickets</h1>
+  <app-live-badge [state]="live()?.state() ?? 'connecting'" />
+  @if (soundOn()) {
+    <span class="sound-on">Sound on</span>
+  } @else {
+    <button type="button" ui-button variant="secondary" class="sound" (click)="enableSound()">Enable sound</button>
+  }
+</div>
+
+<div aria-live="polite">
+  @if (offline()) {
+    <p class="alert">Can’t reach the server. {{ orders() ? 'These tickets may be out of date.' : '' }} Retrying…</p>
+  }
+  @if (notice()) {
+    <p class="alert">{{ notice() }}</p>
+  }
+</div>
+
+@if (orders()) {
+  <div class="tabs" role="group" aria-label="Ticket columns">
+    @for (column of columns(); track column.status) {
+      <button type="button" ui-chip [selected]="tab() === column.status" (click)="tab.set(column.status)">
+        {{ column.title }} {{ column.orders.length }}
+      </button>
+    }
+  </div>
+
+  <div class="board">
+    @for (column of columns(); track column.status) {
+      <section [class]="column.status" [class.on]="tab() === column.status">
+        <h2>{{ column.title }} <span class="count">{{ column.orders.length }}</span></h2>
+        <ul class="tickets">
+          @for (order of column.orders; track order._id) {
+            <li class="ticket" [class.fresh]="isFresh(order)" [class.late]="isLate(order)">
+              <div class="head">
+                <p class="table" [class.named]="!isTableNumber(order.tableNumber)">{{ isTableNumber(order.tableNumber) ? 'Table ' : '' }}<b>{{ order.tableNumber }}</b></p>
+                <p class="meta">
+                  <span class="code">{{ order.shortCode }}</span>
+                  <span class="time" [class.over]="isLate(order)">{{ minutes(order) }} min</span>
+                </p>
+              </div>
+              <p class="badges">
+                @if (isLate(order)) {
+                  <ui-badge tone="bad">Late</ui-badge>
+                }
+                <ui-badge [status]="order.status === 'paid' ? 'new' : order.status">{{ order.status === 'paid' ? 'New' : order.status === 'preparing' ? 'Preparing' : 'Ready' }}</ui-badge>
+                <span class="paid">Paid {{ minutes(order) }} min ago</span>
+              </p>
+              <ul class="items">
+                @for (item of order.items; track $index) {
+                  <li><b>{{ item.qty }}×</b> {{ item.name }}</li>
+                }
+              </ul>
+              @if (order.note) {
+                <p class="note">Note: {{ order.note }}</p>
+              }
+              @if (column.action) {
+                <button type="button" ui-button class="act" [disabled]="saving().has(order._id)" (click)="advance(order)">
+                  {{ saving().has(order._id) ? 'Saving…' : column.action }}
+                </button>
+              } @else {
+                <p class="waiting">Waiting for waiter</p>
+              }
+            </li>
+          }
+        </ul>
+        @if (!column.orders.length) {
+          <p class="empty">{{ column.empty }}</p>
+        }
+      </section>
+    }
+  </div>
+} @else if (!offline()) {
+  <p class="empty">Loading tickets…</p>
+}
