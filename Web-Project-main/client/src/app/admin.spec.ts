@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AdminPayment, AdminRestaurant, AdminSubscription, AdminUser } from './admin-api';
+import { AdminPayment, AdminRestaurant, AdminSubscription, AdminUser, Plan } from './admin-api';
 import { AdminRefundsPage } from './admin-refunds-page';
 import { AdminShell } from './admin-shell';
 import { AdminRestaurantsPage } from './admin-restaurants-page';
@@ -12,6 +12,7 @@ import { AuthService } from './auth.service';
 const subscription = {
   _id: 's1',
   restaurantId: 'r1',
+  planId: 'p1',
   plan: 'starter',
   pricePiastresPerMonth: 150000,
   status: 'active' as const,
@@ -24,6 +25,25 @@ const restaurant: AdminRestaurant = {
   slug: 'nile-cafe',
   status: 'active',
   subscription,
+};
+
+const starterPlan: Plan = {
+  _id: 'p1',
+  name: 'Starter',
+  pricePiastresPerMonth: 75000,
+  maxTables: 10,
+  maxManagers: 1,
+  features: ['QR menu and card payments'],
+  restaurantCount: 9,
+};
+const proPlan: Plan = {
+  _id: 'p2',
+  name: 'Pro',
+  pricePiastresPerMonth: 300000,
+  maxTables: null,
+  maxManagers: null,
+  features: ['Priority support'],
+  restaurantCount: 3,
 };
 
 const manager: AdminUser = {
@@ -78,6 +98,7 @@ beforeEach(() => {
       if (url === '/api/v1/admin/payments') return json({ payments: [refund, { ...refund, _id: 'p2', orderCode: 'ZZ99', needsRefund: false, reason: null }] });
       if (url === '/api/v1/admin/restaurants') return json({ restaurants: [restaurant] });
       if (url === '/api/v1/admin/restaurants/r1/users') return json({ users: [manager] });
+      if (url === '/api/v1/admin/plans') return json({ plans: [starterPlan, proPlan] });
       if (url === '/api/v1/admin/subscriptions') {
         const row: AdminSubscription = {
           ...subscription,
@@ -101,6 +122,8 @@ beforeEach(() => {
     if (url.startsWith('/api/v1/admin/payments/')) {
       return json({ payment: { ...refund, needsRefund: false, refundNote: body.refundNote, refundedAt: 'now' } });
     }
+    if (url === '/api/v1/admin/plans') return json({ plan: { ...proPlan, _id: 'p3', ...body, restaurantCount: 0 } }, 201);
+    if (url.startsWith('/api/v1/admin/plans/')) return json({ plan: { ...starterPlan, ...body } });
     if (url.startsWith('/api/v1/admin/subscriptions/')) {
       return json({ subscription: { ...subscription, ...body } });
     }
@@ -277,7 +300,8 @@ describe('admin subscriptions', () => {
 
   it('saves the price as piastres and leaves an unchanged date alone', async () => {
     await click('Edit subscription of Nile Café');
-    await type('#sub-plan', 'pro');
+    await type('#sub-plan', 'p2');
+    expect(find<HTMLInputElement>('#sub-price').value).toBe('3000.00'); // the plan's price is filled in
     await type('#sub-price', '1999.9');
     await type('#sub-status', 'past_due');
     await submit('#sub-form');
@@ -286,11 +310,27 @@ describe('admin subscriptions', () => {
       [
         'PATCH',
         '/api/v1/admin/subscriptions/s1',
-        { plan: 'pro', pricePiastresPerMonth: 199990, status: 'past_due' },
+        { planId: 'p2', pricePiastresPerMonth: 199990, status: 'past_due' },
       ],
     ]);
     expect(find('tbody tr').textContent).toContain('Past due');
     expect(root().querySelector('#sub-form')).toBeNull();
+  });
+
+  it('does not send the plan when it was not changed', async () => {
+    await click('Edit subscription of Nile Café');
+    await type('#sub-status', 'trial');
+    await submit('#sub-form');
+    expect(sent[0][2]).not.toHaveProperty('planId');
+  });
+
+  it('shows the server\'s plan-limit message when a plan change is refused', async () => {
+    refuse = { status: 409, error: 'The Starter plan allows 10 active tables but this restaurant has 12. Reduce them first.' };
+    await click('Edit subscription of Nile Café');
+    await type('#sub-plan', 'p2');
+    await submit('#sub-form');
+    expect(text()).toContain('this restaurant has 12');
+    expect(root().querySelector('#sub-form')).not.toBeNull(); // stays open to try again
   });
 
   it('sends a changed period end', async () => {
@@ -308,6 +348,54 @@ describe('admin subscriptions', () => {
 
     expect(sent).toEqual([]);
     expect(text()).toContain('at most 2 decimals');
+  });
+
+  it('shows the plans as cards with price, limits, features and restaurant count', () => {
+    const cards = [...root().querySelectorAll('.plan')].map((c) => c.textContent!.replace(/\s+/g, ' '));
+    expect(cards).toHaveLength(2);
+    for (const part of ['Starter', '9 restaurants', '750', 'EGP a month', 'Up to 10 tables', '1 manager account', 'QR menu and card payments']) {
+      expect(cards[0]).toContain(part);
+    }
+    for (const part of ['Pro', '3,000', 'Unlimited tables', 'Unlimited manager accounts']) expect(cards[1]).toContain(part);
+    expect(root().querySelector('.plan.featured')!.textContent).toContain('Starter'); // most restaurants
+    expect(root().querySelector('.plans [disabled]')).toBeNull(); // nothing is a placeholder any more
+  });
+
+  it('adds a plan: price in piastres, empty limit = unlimited, features one per line', async () => {
+    find<HTMLButtonElement>('header button').click();
+    await settle();
+    await type('#plan-name', ' Growth ');
+    await type('#plan-price', '1500');
+    await type('#plan-maxTables', '25');
+    await type('#plan-features', 'Sales reports\n\n  Arabic menu  ');
+    await submit('#plan-form');
+    expect(sent).toEqual([
+      ['POST', '/api/v1/admin/plans', { name: 'Growth', pricePiastresPerMonth: 150000, maxTables: 25, maxManagers: null, features: ['Sales reports', 'Arabic menu'] }],
+    ]);
+    expect(text()).toContain('Added the Growth plan.');
+    expect(root().querySelector('#plan-form')).toBeNull();
+  });
+
+  it('edits a plan from its card', async () => {
+    await click('Edit plan Starter');
+    expect(find<HTMLInputElement>('#plan-price').value).toBe('750.00');
+    await type('#plan-price', '800');
+    await type('#plan-maxManagers', '');
+    await submit('#plan-form');
+    expect(sent[0][0]).toBe('PATCH');
+    expect(sent[0][1]).toBe('/api/v1/admin/plans/p1');
+    expect(sent[0][2]).toMatchObject({ pricePiastresPerMonth: 80000, maxManagers: null, maxTables: 10 });
+  });
+
+  it('does not send a bad plan', async () => {
+    find<HTMLButtonElement>('header button').click();
+    await settle();
+    await type('#plan-name', 'X');
+    await type('#plan-price', '1.234');
+    await type('#plan-maxTables', '0');
+    await submit('#plan-form');
+    expect(sent).toEqual([]);
+    for (const part of ['2 to 40 characters', 'at most 2 decimals', 'from 1 to 1000']) expect(text()).toContain(part);
   });
 
   it('turns typed EGP into whole piastres without float errors', () => {
