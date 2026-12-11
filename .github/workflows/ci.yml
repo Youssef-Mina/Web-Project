@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      # One source of truth for the Node version: NODE_VERSION in render.yaml
+      - name: Read Node version from render.yaml
+        id: node
+        run: |
+          v=$(awk '/key: NODE_VERSION/ { getline; gsub(/[^0-9.]/, ""); print; exit }' render.yaml)
+          if [ -z "$v" ]; then echo "NODE_VERSION not found in render.yaml" >&2; exit 1; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+          cache: npm
+          cache-dependency-path: |
+            Web-Project-main/server/package-lock.json
+            Web-Project-main/client/package-lock.json
+
+      - name: Install server packages
+        run: npm ci
+        working-directory: Web-Project-main/server
+
+      - name: Install client packages
+        run: npm ci
+        working-directory: Web-Project-main/client
+
+      # Uses an in-memory MongoDB (mongodb-memory-server): no secrets needed
+      - name: Server tests
+        run: npm test
+        working-directory: Web-Project-main/server
+
+      # Vitest + jsdom, no browser; npm test already passes --watch=false
+      - name: Client tests
+        run: npm test
+        working-directory: Web-Project-main/client
+
+      - name: Build client
+        run: npm run build
+        working-directory: Web-Project-main/client
