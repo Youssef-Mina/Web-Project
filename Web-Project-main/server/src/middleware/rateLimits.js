@@ -41,4 +41,7 @@ const payLimiter = limiter({
 // forgeries is cut off but Paymob's real callbacks are never refused for volume.
 const callbackLimiter = limiter({ limit: 60, message: TOO_MANY, skipSuccessfulRequests: true });
 
-module.exports = { guestWriteLimiter, orderLimiter, payLimiter, callbackLimiter };
+// CSV exports (staff, after login): each one reads up to 10,000 orders, so they are limited per account.
+const exportLimiter = limiter({ limit: 30, message: TOO_MANY, key: (req) => String(req.user?._id ?? "") });
+
+module.exports = { guestWriteLimiter, orderLimiter, payLimiter, callbackLimiter, exportLimiter };

@@ -11,6 +11,9 @@ const Payment = require("../models/Payment");
 const { auth, requireRole } = require("../middleware/auth");
 const { InputError, cleanText, cleanBoolean } = require("../services/input");
 const { listOrders } = require("../services/orderList");
+const { exportOrders } = require("../services/orderExport");
+const { sendCsv, egp, cairoDateTime } = require("../services/csv");
+const { exportLimiter } = require("../middleware/rateLimits");
 const analyticsRoutes = require("./adminAnalytics");
 
 const router = express.Router();
@@ -118,6 +121,48 @@ router.get("/restaurants", async (req, res, next) => {
     const byRestaurant = new Map(subscriptions.map((s) => [String(s.restaurantId), s]));
     res.json({ restaurants: restaurants.map((r) => restaurantReply(r, byRestaurant.get(String(r._id)))) });
   } catch (err) {
+    next(err);
+  }
+});
+
+// What the Restaurants page shows: the platform's suspension first, then the subscription.
+function shownStatus(restaurant, subscription) {
+  if (restaurant.status === "suspended" || subscription?.status === "suspended") return "Suspended";
+  if (subscription?.status === "past_due") return "Past due";
+  return "Live";
+}
+
+// GET /api/v1/admin/restaurants/export.csv?status=Live|Past due|Suspended&q=text
+// -> CSV of the restaurants the page shows with the same status filter and search.
+router.get("/restaurants/export.csv", exportLimiter, async (req, res, next) => {
+  try {
+    const { status, q, ...extra } = req.query;
+    if (Object.keys(extra).length) throw new InputError(`Unknown query parameter: ${Object.keys(extra)[0]}`);
+    if (status !== undefined && !["Live", "Past due", "Suspended"].includes(status)) {
+      throw new InputError("status must be one of: Live, Past due, Suspended");
+    }
+    if (q !== undefined && (typeof q !== "string" || q.length > 80)) throw new InputError("q must be text of at most 80 characters");
+
+    const [restaurants, subscriptions] = await Promise.all([Restaurant.find().sort({ name: 1 }), Subscription.find()]);
+    const subs = new Map(subscriptions.map((s) => [String(s.restaurantId), s]));
+    const term = (q ?? "").trim().toLowerCase();
+    const rows = restaurants
+      .filter((r) => (!status || shownStatus(r, subs.get(String(r._id))) === status)
+        && (!term || r.name.toLowerCase().includes(term) || r.slug.includes(term)))
+      .map((r) => {
+        const s = subs.get(String(r._id));
+        return [
+          r.name, r.slug, shownStatus(r, s), s ? s.plan : "", s ? egp(s.pricePiastresPerMonth) : "",
+          s ? s.status.replace("_", " ") : "", s ? cairoDateTime(s.currentPeriodEnd).slice(0, 10) : ""
+        ];
+      });
+    await sendCsv(res, {
+      filename: `restaurants-${new Date().toISOString().slice(0, 10)}.csv`,
+      headers: ["Restaurant", "Slug", "Status", "Plan", "Monthly price (EGP)", "Subscription", "Next renewal"],
+      rows
+    });
+  } catch (err) {
+    if (res.headersSent) return res.destroy(err);
     next(err);
   }
 });
@@ -302,6 +347,16 @@ router.patch("/payments/:id", async (req, res, next) => {
 });
 
 // ---- orders --------------------------------------------------------------------
+
+// GET /api/v1/admin/orders/export.csv?restaurantId&status&from&to&minTotal&maxTotal&q&sort -> CSV, max 10,000 rows
+router.get("/orders/export.csv", exportLimiter, async (req, res, next) => {
+  try {
+    await exportOrders(res, req.query, { admin: true });
+  } catch (err) {
+    if (res.headersSent) return res.destroy(err);
+    next(err);
+  }
+});
 
 // GET /api/v1/admin/orders?page&limit&restaurantId&status&from&to&minTotal&maxTotal&q&sort
 // -> { items, page, limit, total, pages } (checks: services/orderList.js)
