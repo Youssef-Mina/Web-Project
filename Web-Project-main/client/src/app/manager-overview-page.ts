@@ -10,7 +10,7 @@ import { LineChart } from './line-chart';
 import { ManagerAnalytics, ManagerApi } from './manager-api';
 import { STATUS_LABELS } from './order-api';
 import { OrderRow, listOrders } from './orders-api';
-import { UiBadge, UiButton, UiCard } from './ui';
+import { UiBadge, UiButton, UiCard, UiStars } from './ui';
 
 const RECENT = 6;
 
@@ -25,7 +25,7 @@ const cairoHour = () =>
  */
 @Component({
   selector: 'app-manager-overview-page',
-  imports: [HourBars, LineChart, RouterLink, UiBadge, UiButton, UiCard],
+  imports: [HourBars, LineChart, RouterLink, UiBadge, UiButton, UiCard, UiStars],
   templateUrl: './manager-overview-page.html',
   styleUrl: './manager-overview-page.css',
 })
@@ -93,10 +93,6 @@ export class ManagerOverviewPage implements OnInit {
     if (!r || r.averageToday === null) return 'No ratings today';
     return `${r.averageToday} average · ${r.countToday} ${r.countToday === 1 ? 'rating' : 'ratings'} today`;
   });
-
-  protected starsText(stars: number): string {
-    return '★'.repeat(stars) + '☆'.repeat(5 - stars);
-  }
 
   protected at(iso: string): string {
     return time.format(new Date(iso));

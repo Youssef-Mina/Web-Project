@@ -6,3 +6,4 @@ export { UiChip } from './ui-chip';
 export { UiStepper } from './ui-stepper';
 export { UiInput } from './ui-input';
 export { UiEmptyState } from './ui-empty-state';
+export { UiStars, starsLabel, filledStars } from './ui-stars';

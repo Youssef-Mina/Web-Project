@@ -180,6 +180,8 @@ describe('admin dashboard', () => {
       [...tr.children].map((c) => c.textContent?.trim()),
     );
     expect(row).toEqual([['Nile Café', '4.5', '12']]);
+    const stars = root().querySelector('#dash-ratings ~ table tbody ui-stars');
+    expect(stars?.getAttribute('aria-label')).toBe('4.5 out of 5 stars');
   });
 
   it('loads the picked month', async () => {
