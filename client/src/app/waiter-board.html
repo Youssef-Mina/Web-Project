@@ -1,0 +1,62 @@
+<div class="bar">
+  <h1>Ready to serve</h1>
+  <app-live-badge [state]="live()?.state() ?? 'connecting'" />
+</div>
+
+<div class="alerts" aria-live="polite">
+  @if (offline()) {
+    <p class="alert">Can’t reach the server. {{ orders() ? 'This list may be out of date.' : '' }} Retrying…</p>
+  }
+  @if (notice()) {
+    <p class="alert">{{ notice() }}</p>
+  }
+</div>
+
+@if (orders()) {
+  <div class="groups">
+    @for (table of tables(); track table.number) {
+      <section>
+        <h2 class="table" [class.named]="!isTableNumber(table.number)">{{ isTableNumber(table.number) ? 'Table ' : '' }}<b>{{ table.number }}</b></h2>
+        <ul class="orders">
+          @for (order of table.orders; track order._id) {
+            <li>
+              <p class="meta">
+                <span class="code">{{ order.shortCode }}</span>
+                <ui-badge status="ready">Ready {{ minutes(order) }} min ago</ui-badge>
+              </p>
+              <ul class="items">
+                @for (item of order.items; track $index) {
+                  <li><b>{{ item.qty }}×</b> {{ item.name }}</li>
+                }
+              </ul>
+              @if (order.note) {
+                <p class="note">Note: {{ order.note }}</p>
+              }
+              <button type="button" ui-button class="act" [disabled]="saving().has(order._id)" (click)="serve(order)">
+                {{ saving().has(order._id) ? 'Saving…' : 'Mark served' }}
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <ui-empty-state class="none" title="Nothing to serve" text="Nothing to serve. Ready orders appear here." />
+    }
+  </div>
+
+  @if (recent().length) {
+    <h2 class="recent-title">Recently served</h2>
+    <ul class="recent">
+      @for (order of recent(); track order._id) {
+        <li>
+          <span class="where">{{ isTableNumber(order.tableNumber) ? 'Table ' + order.tableNumber : order.tableNumber }}</span>
+          <span class="code">{{ order.shortCode }}</span>
+          <span class="what">{{ order.items.length }} {{ order.items.length === 1 ? 'item' : 'items' }}</span>
+          <ui-badge status="served">Served {{ servedMinutes(order) }} min ago</ui-badge>
+        </li>
+      }
+    </ul>
+  }
+} @else if (!offline()) {
+  <p class="empty">Loading orders…</p>
+}

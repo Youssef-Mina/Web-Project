@@ -1,0 +1,143 @@
+<div class="page">
+<header class="masthead">
+  <a class="back" [routerLink]="['/t', qrToken(), 'menu']" aria-label="Back to menu">&#8592;</a>
+  <div class="title">
+    <h1 class="page-title">Your order</h1>
+    @if (cart.restaurantName()) { <span class="restaurant">{{ cart.restaurantName() }}</span> }
+  </div>
+  @if (cart.restaurantName()) {
+    <ui-badge class="table-chip" tone="new">{{ label(cart.tableNumber()) }}</ui-badge>
+  }
+</header>
+
+@if (soldOut().length) {
+  <p class="alert sold-out-alert" role="alert">
+    Sorry, {{ soldOut().join(', ') }} {{ soldOut().length === 1 ? 'is' : 'are' }} no longer available.
+    New total: {{ cart.subtotalPiastres() | egp }}.
+    @if (cart.lines().length) {
+      Tap Pay to send the rest.
+    }
+  </p>
+}
+
+@if (placed(); as order) {
+  @if (error()) {
+    <main class="empty-state failed">
+      <div class="x-disc" aria-hidden="true">&#10005;</div>
+      <h2>Payment didn't go through</h2>
+      <p class="alert error-alert" role="alert">{{ error() }}</p>
+      <p>Your order is saved. Nothing was charged.</p>
+      <div class="saved"><span>Order {{ order.shortCode }}</span><b>{{ order.totalPiastres | egp }}</b></div>
+      <a [routerLink]="['/orders', order.orderId]" [queryParams]="{ t: order.trackingToken }">Track this order</a>
+    </main>
+  } @else {
+    <main class="empty-state">
+      <p class="confirmation" role="status">Order {{ order.shortCode }} created.</p>
+      <a [routerLink]="['/orders', order.orderId]" [queryParams]="{ t: order.trackingToken }">Track this order</a>
+    </main>
+  }
+
+  <div class="place-order-dock">
+    <button
+      type="button"
+      class="place-order-btn pay-btn"
+      [disabled]="paying()"
+      [attr.aria-busy]="paying()"
+      (click)="pay(order)"
+    >
+      @if (paying()) {
+        <span class="spinner" aria-hidden="true"></span>
+        Opening payment…
+      } @else {
+        {{ error() ? 'Try again' : 'Pay ' + (order.totalPiastres | egp) }}
+      }
+    </button>
+  </div>
+} @else if (cart.lines().length === 0) {
+  <main class="empty-state nothing">
+    <div class="disc" aria-hidden="true"><app-dish-icon /></div>
+    <h2>Nothing here yet</h2>
+    <p>Swipe through the menu and tap Add to order. Everything you add shows up here.</p>
+    <a class="back-btn" [routerLink]="['/t', qrToken(), 'menu']">Back to menu</a>
+  </main>
+} @else {
+  <main class="sheet">
+    <fieldset class="cart-fields" [disabled]="sending()">
+    <ul class="line-list" aria-label="Cart items">
+      @for (line of cart.lines(); track line.itemId) {
+        <li class="line">
+          <span class="tile" aria-hidden="true"><app-dish-icon /></span>
+          <div class="line-name">
+            {{ line.name }}
+            <span class="line-total">{{ line.pricePiastres * line.quantity | egp }}</span>
+          </div>
+          <div class="line-controls">
+            <div class="stepper" role="group" [attr.aria-label]="'Quantity for ' + line.name">
+              <button
+                type="button"
+                [attr.aria-label]="'Remove one ' + line.name"
+                (click)="setQuantity(line.itemId, line.quantity - 1)"
+              >−</button>
+              <span class="quantity">{{ line.quantity }}</span>
+              <button
+                type="button"
+                [attr.aria-label]="'Add one more ' + line.name"
+                [disabled]="line.quantity >= maxQty"
+                (click)="cart.setQuantity(line.itemId, line.quantity + 1)"
+              >+</button>
+            </div>
+            <button
+              type="button"
+              class="remove"
+              [attr.aria-label]="'Remove ' + line.name + ' from cart'"
+              (click)="setQuantity(line.itemId, 0)"
+            >Remove</button>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <a class="add-more" [routerLink]="['/t', qrToken(), 'menu']">+ Add more items</a>
+
+    <div class="note-field">
+      <label for="kitchen-note">Note for the kitchen</label>
+      <textarea
+        id="kitchen-note"
+        name="kitchen-note"
+        rows="2"
+        maxlength="200"
+        placeholder="Allergies, substitutions, special requests…"
+        [value]="cart.orderNote()"
+        (input)="onNoteInput($event)"
+      ></textarea>
+    </div>
+
+    </fieldset>
+
+    <div class="totals">
+      <span>Total</span>
+      <span class="total-amount">{{ cart.subtotalPiastres() | egp }}</span>
+    </div>
+  </main>
+
+  <div class="place-order-dock">
+    @if (error()) {
+      <p class="alert error-alert" role="alert">{{ error() }}</p>
+    }
+    <button
+      type="button"
+      class="place-order-btn"
+      [disabled]="sending()"
+      [attr.aria-busy]="sending()"
+      (click)="placeOrder()"
+    >
+      @if (sending()) {
+        <span class="spinner" aria-hidden="true"></span>
+        Sending order…
+      } @else {
+        {{ error() ? 'Try again' : 'Pay ' + (cart.subtotalPiastres() | egp) }}
+      }
+    </button>
+  </div>
+}
+</div>
