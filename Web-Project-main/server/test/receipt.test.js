@@ -3,7 +3,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 
@@ -13,18 +13,16 @@ const Table = require("../src/models/Table");
 const Order = require("../src/models/Order");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-let mongo, restaurant, table, n = 0;
+let restaurant, table, n = 0;
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   restaurant = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
   table = await Table.create({ restaurantId: restaurant._id, number: "7" });
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 async function makeOrder(ageDays = 0) {

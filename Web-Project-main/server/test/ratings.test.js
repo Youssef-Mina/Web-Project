@@ -4,7 +4,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 
@@ -16,7 +16,7 @@ const Rating = require("../src/models/Rating");
 const User = require("../src/models/User");
 
 const PASSWORD = "test-pass-123";
-let mongo, nile, grill, manager, grillManager, admin, n = 0;
+let nile, grill, manager, grillManager, admin, n = 0;
 const tables = new Map();
 
 const loginAs = async (email) => {
@@ -42,8 +42,7 @@ const rate = (order, body, token = order.trackingToken) =>
   request(app).post(`/api/v1/public/orders/${order._id}/rating`).send({ trackingToken: token, ...body });
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   await Rating.init();
   nile = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
   grill = await Restaurant.create({ name: "Cairo Grill", slug: "cairo-grill" });
@@ -57,8 +56,7 @@ before(async () => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("a guest rates a served order once: 201, then 409; the rating is stored for the order's restaurant", async () => {
@@ -142,7 +140,7 @@ test("the guest rating endpoint is rate limited", async () => {
   assert.ok(last.body.error);
 });
 
-test("manager overview: today's average and latest comments, own restaurant only", async () => {
+test("manager overview: today's average and latest ratings with or without a comment, own restaurant only", async () => {
   await Rating.deleteMany({});
   const a = await makeOrder(nile), b = await makeOrder(nile), c = await makeOrder(nile), g = await makeOrder(grill);
   await rate(a, { stars: 5, comment: "Great" });
@@ -155,7 +153,8 @@ test("manager overview: today's average and latest comments, own restaurant only
   const { ratings } = res.body;
   assert.equal(ratings.averageToday, 4);
   assert.equal(ratings.countToday, 3);
-  assert.deepEqual(ratings.latest.map((r) => r.comment), ["<script>alert(1)</script>", "Great"], "newest first, only commented ratings");
+  assert.deepEqual(ratings.latest.map((r) => [r.stars, r.comment]),
+    [[3, "<script>alert(1)</script>"], [4, ""], [5, "Great"]], "newest first, star-only ratings included");
   assert.ok(!JSON.stringify(res.body).includes("Grill secret"));
   // the comment travels as a JSON string; the page prints it with Angular's escaping (never innerHTML)
   assert.match(res.headers["content-type"], /application\/json/);
@@ -163,6 +162,18 @@ test("manager overview: today's average and latest comments, own restaurant only
   const other = await grillManager.get("/api/v1/manager/analytics");
   assert.equal(other.body.ratings.averageToday, 1);
   assert.deepEqual(other.body.ratings.latest.map((r) => r.comment), ["Grill secret"]);
+});
+
+test("manager overview lists at most 5 ratings, and only today's", async () => {
+  await Rating.deleteMany({});
+  const yesterday = new Date(Date.now() - 36 * 60 * 60 * 1000);
+  await Rating.collection.insertOne({
+    restaurantId: nile._id, orderId: new mongoose.Types.ObjectId(), stars: 2, comment: "Yesterday", createdAt: yesterday
+  });
+  for (let i = 1; i <= 6; i++) await rate(await makeOrder(nile), { stars: 5, comment: `Today ${i}` });
+  const { ratings } = (await manager.get("/api/v1/manager/analytics")).body;
+  assert.equal(ratings.countToday, 6);
+  assert.deepEqual(ratings.latest.map((r) => r.comment), ["Today 6", "Today 5", "Today 4", "Today 3", "Today 2"]);
 });
 
 test("manager overview with no ratings today: average null", async () => {

@@ -6,7 +6,7 @@ const http = require("http");
 const mongoose = require("mongoose");
 const request = require("supertest");
 const { io: connectClient } = require("socket.io-client");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 process.env.PAYMOB_HMAC_SECRET = "TEST_HMAC_SECRET_0123456789ABCDEF";
@@ -28,7 +28,7 @@ const PASSWORD = "test-pass-123";
 // How long to wait before concluding an event did NOT arrive
 const QUIET_MS = 300;
 
-let mongo, server, baseUrl;
+let server, baseUrl;
 let nile, grill, nileTable, grillTable;
 const sockets = [];
 let orderCount = 0;
@@ -112,8 +112,7 @@ const quiet = () => new Promise((resolve) => setTimeout(resolve, QUIET_MS));
 const setStatus = (agent, id, status) => agent.patch(`/api/v1/staff/orders/${id}/status`).send({ status });
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
 
   nile = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
   grill = await Restaurant.create({ name: "Cairo Grill", slug: "cairo-grill" });
@@ -135,8 +134,7 @@ after(async () => {
   for (const socket of sockets) socket.disconnect();
   await live.close();
   await new Promise((resolve) => server.close(resolve));
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("staff socket without a session cookie is rejected", async () => {

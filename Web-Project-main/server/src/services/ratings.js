@@ -3,21 +3,23 @@ const mongoose = require("mongoose");
 const Rating = require("../models/Rating");
 const Restaurant = require("../models/Restaurant");
 
-const LATEST_COMMENTS = 5;
+const LATEST_RATINGS = 5;
 const round1 = (n) => Math.round(n * 10) / 10;
 
-// Manager overview, ONE restaurant (always from req.user): today's average and the latest comments.
+// Manager overview, ONE restaurant (always from req.user): today's average and today's latest ratings,
+// star-only ones included (comment "").
 // -> { averageToday: number|null, countToday, latest: [{ stars, comment, createdAt }] }
 async function managerRatings(restaurantId, todayStart, tomorrowStart) {
   const restaurant = new mongoose.Types.ObjectId(String(restaurantId));
+  const todayOnly = { restaurantId: restaurant, createdAt: { $gte: todayStart, $lt: tomorrowStart } };
   const [today, latest] = await Promise.all([
     Rating.aggregate([
-      { $match: { restaurantId: restaurant, createdAt: { $gte: todayStart, $lt: tomorrowStart } } },
+      { $match: todayOnly },
       { $group: { _id: null, average: { $avg: "$stars" }, count: { $sum: 1 } } }
     ]),
-    Rating.find({ restaurantId: restaurant, comment: { $ne: "" } })
+    Rating.find(todayOnly)
       .sort({ createdAt: -1, _id: -1 })
-      .limit(LATEST_COMMENTS)
+      .limit(LATEST_RATINGS)
       .select("stars comment createdAt")
       .lean()
   ]);

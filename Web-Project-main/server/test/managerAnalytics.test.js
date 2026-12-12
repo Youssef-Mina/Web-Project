@@ -3,7 +3,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 
@@ -18,7 +18,7 @@ const User = require("../src/models/User");
 
 const PASSWORD = "test-pass-123";
 const HOUR = 3600_000;
-let mongo, nile, grill, nileManager, grillManager, kitchen;
+let nile, grill, nileManager, grillManager, kitchen;
 const extras = new Map();
 let n = 0;
 // Short codes are unique per restaurant per day, so each order gets its own.
@@ -65,8 +65,7 @@ async function order(restaurant, status, totalPiastres, placed) {
 }
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   nile = await makeRestaurant("Nile Café", "nile-cafe");
   grill = await makeRestaurant("Cairo Grill", "cairo-grill");
   await makeUser("manager@nile.test", "manager", nile._id);
@@ -97,8 +96,7 @@ before(async () => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("needs a manager login", async () => {

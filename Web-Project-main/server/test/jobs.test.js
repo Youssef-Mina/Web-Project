@@ -4,7 +4,7 @@ const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 process.env.PAYMOB_PUBLIC_KEY = "egy_pk_test_fake";
@@ -16,7 +16,7 @@ const live = require("../src/services/live");
 const paymob = require("../src/services/paymob");
 const { fakeTransaction } = require("../src/scripts/fakeCallback");
 const { isOrderingOpen } = require("../src/services/ordering");
-const { runJob } = require("../src/jobs");
+const { JOBS, runJob } = require("../src/jobs");
 const scheduler = require("../src/jobs/scheduler");
 const jobScript = require("../src/scripts/job");
 const Restaurant = require("../src/models/Restaurant");
@@ -35,7 +35,7 @@ const DAY = 24 * HOUR;
 const ago = (ms) => new Date(NOW.getTime() - ms);
 const quietLog = () => {};
 
-let mongo, restaurant, table, tea;
+let restaurant, table, tea;
 let n = 0;
 let nextPaymobOrderId = 910000;
 let liveOrders, liveSubscriptions;
@@ -43,8 +43,7 @@ const realOrderUpdated = live.orderUpdated;
 const realSubscriptionUpdated = live.subscriptionUpdated;
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   restaurant = await Restaurant.create({ name: "Nile Café", slug: "nile-cafe" });
   table = await Table.create({ restaurantId: restaurant._id, number: "7" });
   const drinks = await Category.create({ restaurantId: restaurant._id, name: "Drinks" });
@@ -52,8 +51,7 @@ before(async () => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 beforeEach(async () => {
@@ -290,9 +288,35 @@ test("subscriptions: an admin status change through save() keeps pastDueSince in
 
 test("two runs at once: one runs, the other is skipped", async () => {
   await makeOrder("pending_payment", ago(3 * HOUR));
-  const [a, b] = await Promise.all([expireNow(), expireNow()]);
-  assert.deepEqual([a.ran, b.ran].sort(), [false, true]);
-  assert.equal((a.result || b.result).expired, 1);
+  // Hold the first run inside the job (lease taken) until the second has tried. Two calls in
+  // Promise.all don't always overlap: on a busy machine the first can finish and free the lease
+  // before the second asks for it, and then running again is correct.
+  const realJob = JOBS["expire-orders"];
+  let entered, finish;
+  const inside = new Promise((resolve) => { entered = resolve; });
+  const gate = new Promise((resolve) => { finish = resolve; });
+  let calls = 0;
+  JOBS["expire-orders"] = async (options) => {
+    calls += 1;
+    if (calls === 1) {
+      entered();
+      await gate;
+    }
+    return realJob(options);
+  };
+  try {
+    const first = expireNow();
+    await inside;
+    const second = await expireNow();
+    finish();
+    const a = await first;
+    assert.equal(a.ran, true);
+    assert.equal(second.ran, false);
+    assert.equal(a.result.expired, 1);
+  } finally {
+    finish();
+    JOBS["expire-orders"] = realJob;
+  }
   assert.equal(liveOrders.length, 1);
 });
 
