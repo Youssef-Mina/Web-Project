@@ -1,0 +1,181 @@
+<header class="page-head">
+  <div>
+    <h1>Menu</h1>
+    <p class="sub">Changes show on guests' phones right away. Switch an item off when it sells out.</p>
+  </div>
+  @if (categories()?.length) {
+    <a ui-button routerLink="/r/menu/dishes/new">+ Add dish</a>
+  }
+</header>
+
+<div class="alerts" aria-live="polite">
+  @if (changes.error()) {
+    <p class="alert">{{ changes.error() }}</p>
+  }
+</div>
+
+@if (loadError()) {
+  <div class="load-error" role="alert">
+    <p class="alert">{{ loadError() }}</p>
+    <button type="button" (click)="load()">Try again</button>
+  </div>
+}
+
+@if (categories(); as list) {
+  <div class="layout">
+    <ui-card class="cats" aria-labelledby="categories-heading">
+      <h2 id="categories-heading">Categories</h2>
+
+      <ul class="rows categories">
+        <li class="all">
+          <button type="button" class="pick" [class.on]="!filter()" [attr.aria-pressed]="!filter()"
+            (click)="filter.set('')">
+            <span>All dishes</span><span class="count">{{ count() }}</span>
+          </button>
+        </li>
+        @for (category of list; track category._id; let i = $index, first = $first, last = $last) {
+          <li>
+            @if (editingId() === category._id) {
+              <form class="rename wide" novalidate (submit)="rename($event, category, renameInput.value)"
+                (keydown.escape)="editingId.set('')">
+                <label for="rename-category">New name for {{ category.name }}</label>
+                <div class="inline">
+                  <input #renameInput id="rename-category" [value]="category.name" autocomplete="off"
+                    [attr.aria-invalid]="!!renameError()"
+                    [attr.aria-describedby]="renameError() ? 'rename-error' : null" />
+                  <button type="submit" class="primary">Save</button>
+                  <button type="button" (click)="editingId.set('')">Cancel</button>
+                </div>
+                @if (renameError()) {
+                  <p class="field-error" id="rename-error" role="alert">{{ renameError() }}</p>
+                }
+              </form>
+            } @else {
+              <button type="button" class="pick wide" [class.on]="filter() === category._id"
+                [attr.aria-pressed]="filter() === category._id" (click)="filter.set(category._id)">
+                <span class="row-name category-name">{{ category.name }}</span>
+                <span class="count">{{ count(category._id) }}</span>
+              </button>
+              @if (!category.active) {
+                <ui-badge tone="done">Hidden from guests</ui-badge>
+              }
+              <div class="actions small">
+                <button type="button" class="arrow" [attr.aria-label]="'Move ' + category.name + ' up'"
+                  [attr.aria-disabled]="first || changes.saving().has('categories')"
+                  (click)="move(i, -1, $event.currentTarget)"><span aria-hidden="true">↑</span></button>
+                <button type="button" class="arrow" [attr.aria-label]="'Move ' + category.name + ' down'"
+                  [attr.aria-disabled]="last || changes.saving().has('categories')"
+                  (click)="move(i, 1, $event.currentTarget)"><span aria-hidden="true">↓</span></button>
+                <button type="button" [attr.aria-label]="'Rename ' + category.name"
+                  (click)="startRename(category)">Rename</button>
+                <button type="button" class="visibility"
+                  [attr.aria-label]="(category.active ? 'Hide ' : 'Show ') + category.name"
+                  [attr.aria-disabled]="changes.saving().has('categories')"
+                  (click)="toggleHidden(category)">{{ category.active ? 'Hide' : 'Show' }}</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (!list.length) {
+        <p class="empty">No categories yet. Add one, such as “Hot drinks”, then add dishes to it.</p>
+      }
+
+      <form class="add-category" novalidate (submit)="addCategory($event, newCategory)">
+        <label for="new-category">New category name</label>
+        <div class="inline">
+          <input #newCategory id="new-category" autocomplete="off" [attr.aria-invalid]="!!addError()"
+            [attr.aria-describedby]="addError() ? 'add-error' : null" />
+          <button type="submit" class="primary" [attr.aria-disabled]="changes.saving().has('categories')">
+            + New category
+          </button>
+        </div>
+        @if (addError()) {
+          <p class="field-error" id="add-error" role="alert">{{ addError() }}</p>
+        }
+      </form>
+    </ui-card>
+
+    <ui-card class="dishes-card" aria-labelledby="dishes-heading">
+      <div class="section-head">
+        <h2 id="dishes-heading">{{ selectedName() }}</h2>
+        @if (list.length) {
+          <a ui-button routerLink="/r/menu/dishes/new">+ Add item</a>
+        }
+      </div>
+      <p class="quiet">
+        Turn off “Available” when a dish is sold out: guests still see it. Turn off “On menu” to hide it.
+      </p>
+
+      @if (rows().length) {
+        <div class="dishes">
+          <table role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Item</th>
+                <th role="columnheader" scope="col" class="price">Price</th>
+                <th role="columnheader" scope="col">Availability</th>
+                <th role="columnheader" scope="col">On menu</th>
+                <th role="columnheader" scope="col"><span class="visually-hidden">Edit</span></th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              @for (row of rows(); track row.dish._id) {
+                <tr role="row">
+                  <td role="cell" class="name">
+                    <span class="thumb" [class.off]="!row.dish.isAvailable" aria-hidden="true">
+                      @if (row.dish.imageUrl) {
+                        <img [src]="thumb(row.dish.imageUrl)" alt="" width="40" height="40" loading="lazy" />
+                      } @else {
+                        <app-dish-icon />
+                      }
+                    </span>
+                    <span class="nm">{{ row.dish.name }}
+                      <small class="category">{{ row.category.name }}@if (!row.category.active) { (hidden) }</small></span>
+                  </td>
+                  <td role="cell" class="price">{{ row.dish.pricePiastres | egp }}</td>
+                  <td role="cell" class="available">
+                    <span class="cell-label" aria-hidden="true">Availability</span>
+                    <button type="button" role="switch" class="switch"
+                      [attr.aria-checked]="row.dish.isAvailable"
+                      [attr.aria-label]="'Available: ' + row.dish.name"
+                      [attr.aria-busy]="changes.saving().has(row.dish._id + ':available')"
+                      (click)="toggleAvailable(row.dish)">
+                      <span class="track" aria-hidden="true"></span>
+                      <span class="state" aria-hidden="true">{{ row.dish.isAvailable ? 'Available' : 'Sold out' }}</span>
+                    </button>
+                  </td>
+                  <td role="cell" class="on-menu">
+                    <span class="cell-label" aria-hidden="true">On menu</span>
+                    <button type="button" role="switch" class="switch"
+                      [attr.aria-checked]="row.dish.active"
+                      [attr.aria-label]="'On menu: ' + row.dish.name"
+                      [attr.aria-busy]="changes.saving().has(row.dish._id + ':active')"
+                      (click)="toggleOnMenu(row.dish)">
+                      <span class="track" aria-hidden="true"></span>
+                      <span class="state" aria-hidden="true">{{ row.dish.active ? 'On menu' : 'Hidden' }}</span>
+                    </button>
+                  </td>
+                  <td role="cell" class="edit">
+                    <a class="button round" [routerLink]="['/r/menu/dishes', row.dish._id]"
+                      [attr.aria-label]="'Edit ' + row.dish.name">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                      </svg>
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="empty">{{ list.length ? 'No dishes here yet. Tap Add item.' : 'Add a category first.' }}</p>
+      }
+    </ui-card>
+  </div>
+} @else if (!loadError()) {
+  <p class="empty" role="status">Loading the menu…</p>
+}

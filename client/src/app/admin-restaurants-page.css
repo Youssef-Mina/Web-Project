@@ -1,0 +1,18 @@
+.list-card { margin-top: 4px; padding: 16px 20px 8px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 40px; padding: 0 14px; border-radius: 999px; }
+.chips button.selected { background: var(--ink); border-color: var(--ink); color: var(--mustard); }
+.search { flex: 0 1 280px; min-height: 44px; border-radius: 999px; border-color: var(--line2); }
+.restaurants { overflow-x: auto; }
+.detail { margin-bottom: 8px; color: var(--muted); font-size: 0.95rem; }
+.blocked { color: var(--bad-fg); font-size: 0.95rem; font-weight: 600; }
+.detail-row td { padding-top: 0 !important; border-top: 0 !important; }
+.empty-cell { padding: 24px 10px; text-align: center; }
+.confirm { display: grid; gap: 10px; padding: 14px; border: 2px solid var(--bad-fg); border-radius: 16px;
+  background: var(--bad-bg); }
+.confirm-title { color: var(--bad-fg); font-weight: 700; }
+.add-card { margin-top: 28px; max-width: 560px; }
+.add-restaurant { display: grid; gap: 14px; margin-top: 12px; }
+.add-restaurant > button { min-height: 52px; }
+@media (max-width: 700px) { .restaurants th:nth-child(2), .restaurants td:nth-child(2) { display: none; } }
