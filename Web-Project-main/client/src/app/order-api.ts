@@ -27,6 +27,11 @@ export interface TrackedOrder {
   orderId: string;
   shortCode: string;
   status: OrderStatus;
+  restaurant: { name: string };
+  /** Set once the guest has rated a served order. */
+  rating?: { stars: number } | null;
+  placedAt: string;
+  paidAt: string | null;
   table: { number: string };
   items: { name: string; qty: number; unitPricePiastres: number; lineTotalPiastres: number }[];
   totalPiastres: number;
@@ -51,6 +56,32 @@ export async function fetchOrder(orderId: string, trackingToken: string): Promis
     return { kind: 'ok', order: (await response.json()) as TrackedOrder };
   } catch {
     return { kind: 'error' };
+  }
+}
+
+export type RatingResult = { kind: 'ok' } | { kind: 'already' } | { kind: 'error'; message: string };
+
+export const MAX_COMMENT = 300;
+const RATING_ERROR = "Couldn't send your rating. Please try again.";
+
+/** POST /api/v1/public/orders/:id/rating. Never throws. */
+export async function sendRating(orderId: string, trackingToken: string, stars: number, comment: string): Promise<RatingResult> {
+  try {
+    const response = await fetch(`/api/v1/public/orders/${encodeURIComponent(orderId)}/rating`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trackingToken, stars, comment: comment.trim() }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (response.status === 201) return { kind: 'ok' };
+    if (response.status === 409) {
+      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      return body?.error?.includes('already') ? { kind: 'already' } : { kind: 'error', message: body?.error ?? RATING_ERROR };
+    }
+    const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+    return { kind: 'error', message: response.status < 500 && typeof body?.error === 'string' ? body.error : RATING_ERROR };
+  } catch {
+    return { kind: 'error', message: RATING_ERROR };
   }
 }
 

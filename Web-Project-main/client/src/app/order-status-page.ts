@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { EgpPipe } from './egp.pipe';
 import { Live, LiveFeed } from './live';
 import { LiveBadge } from './live-badge';
-import { OrderStatus, STATUS_LABELS, TrackedOrder, fetchOrder, tableOfOrder } from './order-api';
+import { MAX_COMMENT, OrderStatus, STATUS_LABELS, TrackedOrder, fetchOrder, sendRating, tableOfOrder } from './order-api';
 import { OrderService } from './order.service';
 import { REDIRECT } from './redirect';
 import { tableLabel } from './table-label';
@@ -44,6 +44,30 @@ export class OrderStatusPage implements OnInit, OnDestroy {
   /** True once the order has stayed pending_payment long enough: the guest may have left checkout. */
   protected readonly showPayNow = signal(false);
   protected readonly label = tableLabel;
+
+  // Rating (served orders): the stars picked, the optional comment, and what the guest has sent.
+  protected readonly starNumbers = [1, 2, 3, 4, 5];
+  protected readonly maxComment = MAX_COMMENT;
+  protected readonly picked = signal(0);
+  protected readonly comment = signal('');
+  protected readonly sendingRating = signal(false);
+  protected readonly ratingError = signal('');
+  private readonly sentStars = signal(0);
+  /** The stars given to this order (now, or earlier: the server tells), 0 if not rated yet. */
+  protected readonly rated = computed(() => this.sentStars() || this.order()?.rating?.stars || 0);
+
+  protected async sendRating(): Promise<void> {
+    const token = this.t();
+    const stars = this.picked();
+    if (this.sendingRating() || !token || !stars) return;
+    this.sendingRating.set(true);
+    this.ratingError.set('');
+    const result = await sendRating(this.id(), token, stars, this.comment());
+    if (result.kind === 'ok') this.sentStars.set(stars);
+    else if (result.kind === 'already') this.start(); // rated on another phone: the order now says so
+    else this.ratingError.set(result.message);
+    this.sendingRating.set(false);
+  }
   /** The live connection while the order can still change; null otherwise. */
   protected readonly live = signal<LiveFeed | null>(null);
   private payNowTimer: ReturnType<typeof setTimeout> | undefined;
