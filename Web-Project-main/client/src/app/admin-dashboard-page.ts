@@ -6,12 +6,15 @@ import {
   AdminRestaurant,
   AnalyticsSummary,
   DailySale,
+  RestaurantRating,
   RestaurantSales,
   StatusCount,
   SummaryField,
   SUBSCRIPTION_LABELS,
   periodEndLabel,
 } from './admin-api';
+import { downloadCsv, exportParams } from './csv-download';
+import { AuthService } from './auth.service';
 import { Bar, BarList } from './bar-list';
 import {
   cairoToday,
@@ -60,6 +63,20 @@ const orders = (n: number) => `${countText(n)} ${n === 1 ? 'order' : 'orders'}`;
 export class AdminDashboardPage implements OnInit {
   private readonly api = inject(AdminApi);
   private readonly title = inject(Title);
+  private readonly auth = inject(AuthService);
+  protected readonly exporting = signal(false);
+  protected readonly exportMessage = signal('');
+
+  /** Every order placed in the month on screen, all restaurants. */
+  protected async exportCsv(): Promise<void> {
+    this.exporting.set(true);
+    this.exportMessage.set('');
+    const range = monthDays(this.month(), this.today);
+    const url = `/api/v1/admin/orders/export.csv${exportParams(range)}`;
+    const result = await downloadCsv(this.auth, url, 'orders.csv');
+    this.exportMessage.set(result.ok ? result.note : result.message);
+    this.exporting.set(false);
+  }
 
   private readonly today = cairoToday();
   protected readonly months = recentMonths(this.today, MONTHS_TO_PICK);
@@ -75,6 +92,7 @@ export class AdminDashboardPage implements OnInit {
   protected readonly daily = signal<Load<DailySale[]>>({ state: 'loading' });
   protected readonly restaurants = signal<Load<RestaurantSales[]>>({ state: 'loading' });
   protected readonly statuses = signal<Load<StatusCount[]>>({ state: 'loading' });
+  protected readonly ratings = signal<Load<RestaurantRating[]>>({ state: 'loading' });
   /** Every restaurant, for "Needs attention"; not tied to the month picker. */
   protected readonly allRestaurants = signal<Load<AdminRestaurant[]>>({ state: 'loading' });
 
@@ -184,6 +202,7 @@ export class AdminDashboardPage implements OnInit {
     this.loadDaily();
     this.loadRestaurants();
     this.loadStatuses();
+    this.loadRatings();
   }
 
   protected async loadAttention(): Promise<void> {
@@ -202,6 +221,10 @@ export class AdminDashboardPage implements OnInit {
 
   protected loadRestaurants(): void {
     this.load(this.restaurants, (month) => this.api.salesByRestaurant(monthDays(month, this.today)));
+  }
+
+  protected loadRatings(): void {
+    this.load(this.ratings, (month) => this.api.ratingsByRestaurant(monthDays(month, this.today)));
   }
 
   protected loadStatuses(): void {

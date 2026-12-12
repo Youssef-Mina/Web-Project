@@ -13,6 +13,7 @@ const app = require("../src/app");
 const paymob = require("../src/services/paymob");
 const Restaurant = require("../src/models/Restaurant");
 const Subscription = require("../src/models/Subscription");
+const Plan = require("../src/models/Plan");
 const Table = require("../src/models/Table");
 const Category = require("../src/models/Category");
 const MenuItem = require("../src/models/MenuItem");
@@ -181,11 +182,13 @@ test("suspended subscription blocks ordering; past_due does not", async () => {
   assert.equal(suspended.body.subscription.status, "suspended");
   await assertOrderingOpen(false);
 
+  const pro = await Plan.create({ name: "Pro", pricePiastresPerMonth: 150000 });
   const pastDue = await admin.patch(`/api/v1/admin/subscriptions/${sub._id}`).send({
-    status: "past_due", plan: "pro", pricePiastresPerMonth: 150000, currentPeriodEnd: "2027-01-31T00:00:00.000Z"
+    status: "past_due", planId: String(pro._id), pricePiastresPerMonth: 150000, currentPeriodEnd: "2027-01-31T00:00:00.000Z"
   });
   assert.equal(pastDue.status, 200);
-  assert.equal(pastDue.body.subscription.plan, "pro");
+  assert.equal(pastDue.body.subscription.plan, "Pro");
+  assert.equal(pastDue.body.subscription.planId, String(pro._id));
   assert.equal(pastDue.body.subscription.pricePiastresPerMonth, 150000);
   assert.equal(pastDue.body.subscription.currentPeriodEnd, "2027-01-31T00:00:00.000Z");
   await assertOrderingOpen(true);

@@ -7,6 +7,7 @@
 const mongoose = require("mongoose");
 const Order = require("../models/Order");
 const { InputError } = require("./input");
+const { managerRatings } = require("./ratings");
 const { TIME_ZONE, SOLD_STATUSES, addDays, cairoDayStart, percentChange } = require("./analytics");
 
 const LIVE_STATUSES = ["paid", "preparing", "ready"];
@@ -74,6 +75,8 @@ async function managerAnalytics(restaurantId, now = new Date()) {
   const previous7Days = range(addDays(today, -(2 * TREND_DAYS - 1)));
   const total = (rows) => rows.reduce((sum, d) => sum + d.revenuePiastres, 0);
 
+  const ratings = await managerRatings(restaurantId, todayStart, tomorrowStart);
+
   return {
     timeZone: TIME_ZONE,
     day: today,
@@ -86,7 +89,8 @@ async function managerAnalytics(restaurantId, now = new Date()) {
     last7Days,
     last7DaysRevenuePiastres: total(last7Days),
     previous7DaysRevenuePiastres: total(previous7Days),
-    changePercent: percentChange(total(last7Days), total(previous7Days)) // null when the week before had no sales
+    changePercent: percentChange(total(last7Days), total(previous7Days)), // null when the week before had no sales
+    ratings // { averageToday, countToday, latest: [{ stars, comment, createdAt }] }
   };
 }
 

@@ -14,6 +14,8 @@ const { InputError, cleanText, cleanBoolean } = require("../services/input");
 const cloudinary = require("../services/cloudinary");
 const { detectImageType } = require("../services/imageType");
 const { listOrders } = require("../services/orderList");
+const { exportOrders } = require("../services/orderExport");
+const { exportLimiter } = require("../middleware/rateLimits");
 const { managerAnalytics, checkNoQuery } = require("../services/managerAnalytics");
 const tableRoutes = require("./managerTables");
 const staffRoutes = require("./managerStaff");
@@ -85,6 +87,17 @@ router.get("/orders", async (req, res, next) => {
   try {
     res.json(await listOrders(req.query, scoped(req)));
   } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/manager/orders/export.csv?status&from&to&minTotal&maxTotal&q&sort -> CSV of the same orders
+// the page lists, this restaurant only (max 10,000 rows).
+router.get("/orders/export.csv", exportLimiter, async (req, res, next) => {
+  try {
+    await exportOrders(res, req.query, scoped(req));
+  } catch (err) {
+    if (res.headersSent) return res.destroy(err); // can't send JSON in the middle of a file
     next(err);
   }
 });

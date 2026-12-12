@@ -8,6 +8,7 @@ const { requireRole, scoped } = require("../middleware/auth");
 const { InputError, cleanText, cleanBoolean } = require("../services/input");
 const { tableUrl, qrPng } = require("../services/qr");
 const { tableLabel } = require("../services/tableLabel");
+const { assertWithinPlan } = require("../services/planLimits");
 
 const router = express.Router();
 
@@ -53,6 +54,7 @@ router.post("/tables", async (req, res, next) => {
   try {
     Object.assign(fields, pickTableFields(req.body || {}));
     if (fields.number === undefined) throw new InputError("number is required");
+    if (fields.active !== false) await assertWithinPlan(scoped(req).restaurantId, "tables"); // 409 at the plan's limit
 
     const table = await Table.create({ ...fields, ...scoped(req) });
     res.status(201).json({ table });
@@ -70,6 +72,12 @@ router.patch("/tables/:id", async (req, res, next) => {
     if (Object.keys(fields).length === 0) throw new InputError("Send at least one of: number, active");
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(404).json({ error: NOT_FOUND });
+    }
+
+    if (fields.active === true) {
+      // Switching a table back on takes a place under the plan, unless it is already on
+      const current = await Table.findOne({ _id: req.params.id, ...scoped(req) }).select("active");
+      if (current && !current.active) await assertWithinPlan(scoped(req).restaurantId, "tables");
     }
 
     const table = await Table.findOneAndUpdate(

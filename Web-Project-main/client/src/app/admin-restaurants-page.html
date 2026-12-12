@@ -3,10 +3,15 @@
     <h1>Restaurants</h1>
     <p class="sub">Each restaurant has its own menu, tables, QR codes, staff and orders.</p>
   </div>
-  <button ui-button type="button" disabled title="Coming later">Onboard a restaurant</button>
+  <button ui-button type="button" variant="ghost" [disabled]="exporting()" (click)="exportCsv()">
+    {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+  </button>
 </header>
 
 <div class="alerts" aria-live="polite">
+  @if (exportMessage()) {
+    <p class="alert">{{ exportMessage() }}</p>
+  }
   @if (changes.error()) {
     <p class="alert">{{ changes.error() }}</p>
   }

@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { EgpPipe } from './egp.pipe';
 import { OrderStatus, STATUS_LABELS } from './order-api';
 import { UiBadge, UiButton, UiCard, UiChip } from './ui';
+import { downloadCsv, exportParams } from './csv-download';
 import { OrderFilters, OrderPage, OrderRow, OrderSort, SORT_LABELS, listOrders } from './orders-api';
 
 const SEARCH_DELAY_MS = 350;
@@ -55,6 +56,19 @@ export class OrdersPage implements OnInit {
 
   protected readonly page = computed(() => this.result()?.page ?? 1);
   protected readonly pages = computed(() => Math.max(1, this.result()?.pages ?? 1));
+
+  protected readonly exporting = signal(false);
+  protected readonly exportMessage = signal('');
+
+  /** The file has the same filters as the list on screen. */
+  protected async exportCsv(): Promise<void> {
+    this.exporting.set(true);
+    this.exportMessage.set('');
+    const base = this.admin ? '/api/v1/admin/orders' : '/api/v1/manager/orders';
+    const result = await downloadCsv(this.auth, `${base}/export.csv${exportParams(this.filters())}`, 'orders.csv');
+    this.exportMessage.set(result.ok ? result.note : result.message);
+    this.exporting.set(false);
+  }
 
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   private requestId = 0;

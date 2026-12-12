@@ -76,6 +76,12 @@ export interface ManagerAnalytics {
   previous7DaysRevenuePiastres: number;
   /** One decimal; null when the 7 days before had no sales to compare with. */
   changePercent: number | null;
+  /** Today's guest ratings; latest = the newest comments (plain text: print it, never as HTML). */
+  ratings: {
+    averageToday: number | null;
+    countToday: number;
+    latest: { stars: number; comment: string; createdAt: string }[];
+  };
 }
 
 export type Reply<T> = { ok: true; data: T } | { ok: false; message: string };

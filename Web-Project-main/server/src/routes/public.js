@@ -7,13 +7,14 @@ const Table = require("../models/Table");
 const Category = require("../models/Category");
 const MenuItem = require("../models/MenuItem");
 const Order = require("../models/Order");
+const Rating = require("../models/Rating");
 const {
   priceOrder, validateItems, unavailableMessage, PricingError
 } = require("../services/pricing");
 const { loadOrderableItems, NOT_HIDDEN } = require("../services/menuAvailability");
 const paymob = require("../services/paymob");
 const { isOrderingOpen, CLOSED_MESSAGE } = require("../services/ordering");
-const { guestWriteLimiter, orderLimiter, payLimiter } = require("../middleware/rateLimits");
+const { guestWriteLimiter, orderLimiter, payLimiter, ratingLimiter } = require("../middleware/rateLimits");
 
 const router = express.Router();
 
@@ -172,6 +173,9 @@ router.post("/orders", guestWriteLimiter, orderLimiter, async (req, res, next) =
 });
 
 const ORDER_NOT_FOUND = "Order not found";
+const LINK_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+const LINK_LIFETIME_DAYS = 30;
+const LINK_EXPIRED = `This link expired after ${LINK_LIFETIME_DAYS} days`;
 // A guest may (re)start paying from these statuses. Never from paid or later.
 const PAYABLE = ["pending_payment", "payment_failed"];
 const EXPIRED_MESSAGE = "This order expired. Please order again.";
@@ -186,14 +190,23 @@ router.get("/orders/:id", async (req, res, next) => {
     if (typeof t !== "string" || !TOKEN_PATTERN.test(t) || !mongoose.isValidObjectId(id)) {
       return res.status(404).json({ error: ORDER_NOT_FOUND });
     }
-    const order = await Order.findOne({ _id: id, trackingToken: t });
+    const order = await Order.findOne({ _id: id, trackingToken: t }).populate("restaurantId", "name");
     if (!order) {
       return res.status(404).json({ error: ORDER_NOT_FOUND });
     }
+    // The link (tracking token) stops working 30 days after the order was placed
+    if (Date.now() - order.createdAt.getTime() > LINK_LIFETIME_MS) {
+      return res.status(404).json({ error: LINK_EXPIRED });
+    }
+    const rating = order.status === "served" ? await Rating.findOne({ orderId: order._id }).select("stars").lean() : null;
     res.json({
       orderId: order._id,
       shortCode: order.shortCode,
       status: order.status,
+      rating: rating ? { stars: rating.stars } : null,
+      restaurant: { name: order.restaurantId ? order.restaurantId.name : "" },
+      placedAt: order.createdAt,
+      paidAt: order.paidAt || null,
       table: { number: order.tableNumber },
       items: order.items.map((line) => ({
         name: line.name,
@@ -203,6 +216,57 @@ router.get("/orders/:id", async (req, res, next) => {
       })),
       totalPiastres: order.totalPiastres
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const MAX_COMMENT = 300;
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+
+// POST /api/v1/public/orders/:id/rating
+// body { trackingToken, stars: 1-5, comment? (max 300) } -> 201 { rating: { stars } }
+// Only a served order, only once (a second try is 409), never edited. The trackingToken proves it is
+// the guest's order; the restaurant comes from the order, never from the body.
+router.post("/orders/:id/rating", guestWriteLimiter, ratingLimiter, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { trackingToken, stars, comment = "" } = req.body ?? {};
+
+    if (typeof trackingToken !== "string" || !TOKEN_PATTERN.test(trackingToken)) {
+      return res.status(400).json({ error: "trackingToken is missing or invalid" });
+    }
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
+      return res.status(400).json({ error: "stars must be a whole number from 1 to 5" });
+    }
+    if (typeof comment !== "string" || comment.trim().length > MAX_COMMENT || CONTROL_CHARS.test(comment)) {
+      return res.status(400).json({ error: `comment must be plain text of at most ${MAX_COMMENT} characters` });
+    }
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ error: ORDER_NOT_FOUND });
+    }
+
+    const order = await Order.findOne({ _id: id, trackingToken }).select("restaurantId status createdAt");
+    if (!order || Date.now() - order.createdAt.getTime() > LINK_LIFETIME_MS) {
+      return res.status(404).json({ error: ORDER_NOT_FOUND });
+    }
+    if (order.status !== "served") {
+      return res.status(409).json({ error: "You can rate an order once it has been served" });
+    }
+
+    try {
+      const rating = await Rating.create({
+        restaurantId: order.restaurantId,
+        orderId: order._id,
+        stars,
+        comment: comment.trim()
+      });
+      return res.status(201).json({ rating: { stars: rating.stars } });
+    } catch (err) {
+      if (err.code === 11000) return res.status(409).json({ error: "This order has already been rated" });
+      throw err;
+    }
   } catch (err) {
     next(err);
   }
