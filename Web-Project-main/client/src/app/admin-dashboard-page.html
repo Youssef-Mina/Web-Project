@@ -236,7 +236,7 @@
             @for (row of r.data; track row.restaurantId) {
               <tr>
                 <th scope="row">{{ row.name }}</th>
-                <td class="num">{{ row.average }}</td>
+                <td class="num"><span class="avg"><ui-stars [value]="row.average" /><span aria-hidden="true">{{ row.average }}</span></span></td>
                 <td class="num">{{ row.count }}</td>
               </tr>
             }

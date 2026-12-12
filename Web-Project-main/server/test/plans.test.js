@@ -4,7 +4,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const request = require("supertest");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { connectTestDb, disconnectTestDb } = require("./support/db");
 
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-123";
 
@@ -16,7 +16,7 @@ const Table = require("../src/models/Table");
 const User = require("../src/models/User");
 
 const PASSWORD = "test-pass-123";
-let mongo, nile, grill, manager, grillManager, admin, starter, growth, sub;
+let nile, grill, manager, grillManager, admin, starter, growth, sub;
 
 const loginAs = async (email) => {
   const agent = request.agent(app);
@@ -31,8 +31,7 @@ async function makeUser(email, role, restaurantId) {
 }
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await connectTestDb();
   await Plan.init();
   starter = await Plan.create({ name: "Starter", pricePiastresPerMonth: 75000, maxTables: 2, maxManagers: 1, features: ["QR menu"] });
   growth = await Plan.create({ name: "Growth", pricePiastresPerMonth: 150000, maxTables: 3, maxManagers: 2 });
@@ -49,8 +48,7 @@ before(async () => {
 });
 
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectTestDb();
 });
 
 test("a new restaurant's trial starts on the Starter plan", async () => {
