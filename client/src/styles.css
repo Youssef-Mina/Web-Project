@@ -1,0 +1,43 @@
+:root {
+  /* Design system R0 */
+  --mustard: #E9B44C;
+  --mustard-light: #F6D58E;
+  --ink: #1E1B16;
+  --cream: #FFF4DA;
+  --white: #FFFFFF;
+  --muted: #5E5545;
+  --line: #F0DFB8;
+  --line2: #D9C391;
+  --ok-bg: #DDF1E3; --ok-fg: #1F6B3A;
+  --warn-bg: #FCEBC4; --warn-fg: #7A5410;
+  --bad-bg: #FBE0D6; --bad-fg: #9A3412;
+  --new-bg: #F6D58E; --new-fg: #1E1B16;
+  --done-bg: #EFE7D3; --done-fg: #5E5545;
+  --radius-btn: 20px; --radius-card: 22px;
+  --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* A date field puts focus on its inner day/month/year parts, so the field itself needs :focus-within. */
+:focus-visible,
+input[type='date']:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+h1, h2, h3 { font-weight: 800; }
+button, input, select, textarea { font-family: inherit; }
+button { font-weight: 600; }
