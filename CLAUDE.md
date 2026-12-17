@@ -11,19 +11,18 @@ Roles: guest (no login), manager, kitchen, waiter, platform_admin. Each restaura
 
 ## Stack and layout
 
-The git repo root holds one project folder, `Web-Project-main/`. The app lives there:
+The app lives at the repo root:
 
 ```
-<repo root>/                 .gitignore, package.json (production build/start), render.yaml
-  Web-Project-main/          CLAUDE.md, README.md
-    client/                  Angular guest app
-    server/                  Express API
-    docs/                    design specs and plans
+<repo root>/                 .gitignore, package.json (production build/start), render.yaml, CLAUDE.md, README.md
+  client/                    Angular guest app
+  server/                    Express API
+  docs/                      design specs and plans
 ```
 
-- `Web-Project-main/server/` — Node.js, Express 4, Mongoose 8, **JavaScript CommonJS** (`require` / `module.exports`). MongoDB Atlas.
-- `Web-Project-main/client/` — Angular (latest stable), TypeScript, standalone components, plain CSS, signals for local state.
-- All other paths in this file (`server/...`, `client/...`) are relative to `Web-Project-main/`.
+- `server/` — Node.js, Express 4, Mongoose 8, **JavaScript CommonJS** (`require` / `module.exports`). MongoDB Atlas.
+- `client/` — Angular (latest stable), TypeScript, standalone components, plain CSS, signals for local state.
+- All paths in this file (`server/...`, `client/...`) are relative to the repo root.
 - Developer machine: Windows + VS Code + PowerShell. Give Windows commands.
 
 ## How code is written here (follows the CSC3101 lectures, weeks 6–9)
@@ -80,7 +79,7 @@ Full plan: the "QR Restaurant Ordering SaaS — Work Plan" doc.
 From the repo root, in one terminal:
 
 ```
-cd Web-Project-main\server
+cd server
 npm run dev     # API on http://localhost:3000 (nodemon)
 npm run seed    # sample restaurants: Nile Café + Cairo Grill, each with Table 7
 npm run qr      # QR images + server/qr-codes/print.html
@@ -92,7 +91,7 @@ npm test
 And in a second terminal:
 
 ```
-cd Web-Project-main\client
+cd client
 npm start       # Angular on http://localhost:4200, /api is proxied to port 3000
 npm run build   # output in client/dist, served by the API for every non-/api page
 npm test

@@ -26,27 +26,27 @@ jobs:
           node-version: ${{ steps.node.outputs.version }}
           cache: npm
           cache-dependency-path: |
-            Web-Project-main/server/package-lock.json
-            Web-Project-main/client/package-lock.json
+            server/package-lock.json
+            client/package-lock.json
 
       - name: Install server packages
         run: npm ci
-        working-directory: Web-Project-main/server
+        working-directory: server
 
       - name: Install client packages
         run: npm ci
-        working-directory: Web-Project-main/client
+        working-directory: client
 
       # Uses an in-memory MongoDB (mongodb-memory-server): no secrets needed
       - name: Server tests
         run: npm test
-        working-directory: Web-Project-main/server
+        working-directory: server
 
       # Vitest + jsdom, no browser; npm test already passes --watch=false
       - name: Client tests
         run: npm test
-        working-directory: Web-Project-main/client
+        working-directory: client
 
       - name: Build client
         run: npm run build
-        working-directory: Web-Project-main/client
+        working-directory: client

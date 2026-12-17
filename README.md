@@ -1,6 +1,6 @@
 # Qflip: QR restaurant ordering
 
-[![CI](https://github.com/Youssef-Mina/Web-Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Youssef-Mina/Web-Project/actions/workflows/ci.yml)
+[![CI](https://github.com/Youssef-Mina/qflip/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Youssef-Mina/qflip/actions/workflows/ci.yml)
 
 Qflip lets guests in Egyptian restaurants and cafés scan the QR code on their table, order from the menu and pay
 by card in EGP, with no account and no app to install. Only after the server has verified the payment with Paymob
@@ -14,13 +14,7 @@ restaurant; a platform admin runs all restaurants, their subscriptions and refun
 
 <video src="https://github.com/Youssef-Mina/qflip/raw/main/docs/demo/Qflip-Terrace-demo.mp4" controls muted width="100%"></video>
 
-## Live demo
-
-- **Address:** LIVE_URL
-- **Test logins:** TEST_LOGINS
 - **Guest:** open a table's QR code (`npm run qr` makes printable ones) or the `/t/<qrToken>` address it holds.
-
-> TODO: fill in `LIVE_URL` and `TEST_LOGINS` before sharing. Do not put real passwords in a public repository.
 
 ### Paying in the demo (Paymob test mode)
 
@@ -86,11 +80,10 @@ prices every order from the database, and a restaurant's staff can never read an
 
 ## Layout
 
-The git repo root holds one project folder, `Web-Project-main/`, plus `package.json` (production
-build and start) and `render.yaml` (deployment). Paths below are relative to the project folder.
+The repo root holds the app folders `client/` and `server/`, plus `package.json` (production
+build and start) and `render.yaml` (deployment). Paths below are relative to the repo root.
 
 ```
-Web-Project-main/
   CLAUDE.md                 project rules and how we work
   README.md
   client/                   Angular guest app
@@ -120,12 +113,12 @@ Web-Project-main/
 1. Check Node: `node -v` and `npm -v` should print versions.
 2. Install packages:
    ```
-   cd Web-Project-main\server
+   cd server
    npm install
    cd ..\client
    npm install
    ```
-3. Create `Web-Project-main\server\.env` with:
+3. Create `server\.env` with:
    - `MONGO_URI` — Atlas: Connect → Drivers. Use your **database user**, and put `qr_ordering` as the database name.
    - `PORT` — optional, default `3000`.
    - `PUBLIC_BASE_URL` — the address inside the QR codes. Run `ipconfig`, take the **IPv4 Address** of your Wi-Fi adapter, e.g. `http://192.168.1.10:3000`.
@@ -138,7 +131,7 @@ Web-Project-main/
 10. The first time, Windows asks whether Node.js may use the network: allow **Private networks**.
 11. Connect your phone to the same Wi-Fi and scan each Table 7 code.
 
-While changing the Angular app, keep the server running and run `npm start` in `Web-Project-main\client`,
+While changing the Angular app, keep the server running and run `npm start` in `client`,
 then open `http://localhost:4200/t/<qrToken>`.
 
 ## Environment variables
@@ -174,7 +167,7 @@ From the repo root:
 | `npm start` | starts the API, which also serves the built app |
 | `npm run demo`, `demo:url`, `demo:create-admin`, `demo:migrate`, `demo:repeat-callback` | the laptop demo (see "Demo from the laptop") |
 
-In `Web-Project-main/server`:
+In `server`:
 
 | Script | Does |
 | --- | --- |
@@ -188,7 +181,7 @@ In `Web-Project-main/server`:
 | `npm run simulate-paid`, `backfill-subscriptions` | helper scripts (see their files) |
 | `npm test` | server tests |
 
-In `Web-Project-main/client`: `npm start` (dev server on port 4200, `/api` proxied to 3000), `npm run build`,
+In `client`: `npm start` (dev server on port 4200, `/api` proxied to 3000), `npm run build`,
 `npm run watch`, `npm test`.
 
 ## Tests
@@ -242,7 +235,7 @@ and `npm run demo:create-admin`. Follow `docs/demo-day.md`.
 | Setting | Value |
 | --- | --- |
 | Root directory | repo root (leave empty) |
-| Build command | `npm ci --prefix Web-Project-main/server --omit=dev && npm run build` |
+| Build command | `npm ci --prefix server --omit=dev && npm run build` |
 | Start command | `npm start` |
 | Health check path | `/api/health` (unversioned alias of `/api/v1/health`) |
 | Node version | `26.13.1` (`NODE_VERSION`) |
