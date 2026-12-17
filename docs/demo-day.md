@@ -11,8 +11,8 @@ All commands are PowerShell, run **from the repo root** (the folder with `packag
 1. Install the Cloudflare CLI: `npm install --global cf`.
 2. Install the packages:
    ```
-   npm install --prefix Web-Project-main/server
-   npm install --prefix Web-Project-main/client
+   npm install --prefix server
+   npm install --prefix client
    ```
 3. Check `server/.env.demo` exists. It is not in git and holds secrets: never share or print it.
    To make it again, copy `server/.env` to `server/.env.demo` and set:
@@ -153,15 +153,15 @@ the audience.
 2. In `server/.env` set `PUBLIC_BASE_URL=http://<that address>:3000`.
 3. Stop the demo server, then:
    ```
-   npm run build --prefix Web-Project-main/client
-   npm run seed --prefix Web-Project-main/server
-   npm run dev --prefix Web-Project-main/server
+   npm run build --prefix client
+   npm run seed --prefix server
+   npm run dev --prefix server
    ```
    `seed` rebuilds the sample restaurants and prints their staff logins.
-4. In another terminal: `npm run qr --prefix Web-Project-main/server`, then open
-   `Web-Project-main/server/qr-codes/print.html`. If Windows asks, allow Node.js on private networks.
+4. In another terminal: `npm run qr --prefix server`, then open
+   `server/qr-codes/print.html`. If Windows asks, allow Node.js on private networks.
 5. Order on the phone and tap *Pay by card*, then on the laptop run
-   `npm run simulate-paid --prefix Web-Project-main/server -- <4-character order code>`.
+   `npm run simulate-paid --prefix server -- <4-character order code>`.
    Reopen the order page on the phone.
 
 ### No internet at all

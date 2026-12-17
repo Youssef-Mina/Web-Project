@@ -1,5 +1,5 @@
 # Render Blueprint: one web service. Express serves the API and the built Angular app.
-# Steps and notes: Web-Project-main/README.md, "Deploy to Render".
+# Steps and notes: README.md, "Deploy to Render".
 # Values marked "sync: false" are secrets or per-deploy: Render asks for them; never write them here.
 services:
   - type: web
@@ -7,7 +7,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    buildCommand: npm ci --prefix Web-Project-main/server --omit=dev && npm run build
+    buildCommand: npm ci --prefix server --omit=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
