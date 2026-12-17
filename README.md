@@ -36,6 +36,18 @@ CVV `123`. Paymob publishes no "declined" test card, so a failed payment cannot 
 Every role except the guest logs in at `/login`. Rules that hold everywhere: money is whole piastres, the server
 prices every order from the database, and a restaurant's staff can never read another restaurant's records.
 
+## Security design
+
+| Risk | How Qflip handles it |
+| --- | --- |
+| Forged "payment succeeded" requests | Paymob callbacks are verified with an HMAC (SHA-512, constant-time compare). The kitchen gets a ticket only after the server has verified the payment |
+| Price tampering by the client | The server prices every order from the database. Money is stored as whole piastres |
+| One restaurant reading another's data | Tenant isolation: `restaurantId` for staff queries comes only from the verified session, never from the request |
+| Script injection (XSS) | Helmet with a Content Security Policy |
+| Stolen or guessed credentials | Passwords hashed with bcrypt, sessions in an httpOnly JWT cookie, rate limiting on the API |
+| Cross-site requests that change data | Origin check on every write (on top of SameSite=Lax cookies) |
+| Untested or undocumented API routes | A test fails if a route is added without OpenAPI documentation |
+
 ## Tech stack
 
 | Part | Technology |
