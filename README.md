@@ -8,6 +8,12 @@ does the kitchen get **one** ticket, with the table number. The kitchen marks it
 marks it Served, and the guest follows the status live on their phone. Each restaurant's staff see only their own
 restaurant; a platform admin runs all restaurants, their subscriptions and refunds.
 
+## Demo video
+
+[Watch the demo (MP4, about 10 MB)](docs/demo/Qflip-Terrace-demo.mp4)
+
+<video src="https://github.com/Youssef-Mina/qflip/raw/main/docs/demo/Qflip-Terrace-demo.mp4" controls muted width="100%"></video>
+
 ## Live demo
 
 - **Address:** LIVE_URL
